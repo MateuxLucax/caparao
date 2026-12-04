@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
+import dev.mateux.caparao.ui.screens.captureFreshImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -90,7 +90,7 @@ class BrewChartTest {
                 }
             }
             compose.waitForIdle()
-            val bitmap = compose.onNodeWithTag("chart").captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag("chart").captureFreshImage().asAndroidBitmap()
             val argb = weightColor.toArgb()
             // The weight curve runs from 0 g at the bottom left corner of the plot to 10 g at the top right one.
             assertTrue("the start of the curve should show", bitmap.hasColorNear(36f * density, 200f * density, argb))
