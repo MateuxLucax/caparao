@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.data.diagnostics.DiagnosticBrewMode
@@ -361,6 +363,51 @@ class BrewViewModelTest {
         assertEquals("from the first screen, back to Beans", BrewStep.WEIGH, vm.uiState.value.step)
         vm.setDose(18.0)
         assertEquals("weighing again starts the preparation over", 0, vm.uiState.value.prepIndex)
+        vm.end()
+    }
+
+    /** Turning WDT off in Settings: espresso walks Grind → Tamp, four screens, and Ready stays on the last (#571). */
+    @Test
+    fun aStepTurnedOffInSettingsLeavesTheWalk() {
+        settings.setHiddenPrepSteps(BrewMode.ESPRESSO, setOf(PrepStep.WDT.name))
+        val vm = viewModel(BrewMode.ESPRESSO)
+        assertEquals(listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.TAMP, PrepStep.PUCK_SCREEN), vm.uiState.value.prepSteps)
+        vm.begin()
+        vm.setDose(18.0)
+        vm.nextPrep()
+        assertEquals(PrepStep.GRIND, vm.uiState.value.prepSteps[vm.uiState.value.prepIndex])
+        vm.nextPrep()
+        assertEquals("Grind goes straight to Tamp", PrepStep.TAMP, vm.uiState.value.prepSteps[vm.uiState.value.prepIndex])
+        repeat(3) { vm.nextPrep() }
+        assertEquals("Next stops on the fourth screen", 3, vm.uiState.value.prepIndex)
+        vm.end()
+    }
+
+    /** With every optional step off only Grind is left, and Ready is on it; Settings can't hide Grind (#571). */
+    @Test
+    fun everyOptionalStepOffLeavesGrindAlone() {
+        BrewMode.entries.forEach { mode ->
+            settings.setHiddenPrepSteps(mode, PrepStep.entries.map { it.name }.toSet())
+            val vm = viewModel(mode)
+            assertEquals("$mode", listOf(PrepStep.GRIND), vm.uiState.value.prepSteps)
+            vm.begin()
+            vm.setDose(18.0)
+            vm.nextPrep()
+            assertEquals("$mode: one screen, so Next has nowhere to go", 0, vm.uiState.value.prepIndex)
+            vm.backOneStep()
+            assertEquals("$mode: back from Grind to Beans", BrewStep.WEIGH, vm.uiState.value.step)
+            vm.end()
+        }
+    }
+
+    /** A change in Settings reaches the next preparation without reopening the brew (#571). */
+    @Test
+    fun theStepsAreReadAgainWhenThePreparationStarts() {
+        val vm = viewModel(BrewMode.FRENCH_PRESS)
+        vm.begin()
+        settings.setHiddenPrepSteps(BrewMode.FRENCH_PRESS, setOf(PrepStep.RDT.name))
+        vm.setDose(20.0)
+        assertEquals(listOf(PrepStep.GRIND, PrepStep.PRESS_GROUNDS, PrepStep.PRESS_SCALE), vm.uiState.value.prepSteps)
         vm.end()
     }
 

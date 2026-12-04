@@ -616,6 +616,23 @@
         <item quantity="one">Adjustments for %1$d recipe come along</item>
         <item quantity="other">Adjustments for %1$d recipes come along</item>
     </plurals>
+    <string name="prep_rdt_label">RDT</string>
+    <string name="prep_grind_label">Grind</string>
+    <string name="prep_wdt_label">WDT</string>
+    <string name="prep_tamp_label">Tamp</string>
+    <string name="prep_puck_screen_label">Puck screen</string>
+    <string name="prep_dripper_label">Dripper and server</string>
+    <string name="prep_rinse_label">Rinse</string>
+    <string name="prep_grounds_label">Grounds</string>
+    <string name="prep_press_scale_label">Press on the scale</string>
+    <string name="settings_prep_steps">Preparation steps</string>
+    <string name="settings_prep_steps_text">Steps you turn off leave the preparation. Grind always stays; Ready moves to the last step left on.</string>
+    <string name="settings_prep_steps_all">All on</string>
+    <string name="settings_prep_step_always">Always</string>
+    <plurals name="settings_prep_steps_off">
+        <item quantity="one">%1$d off</item>
+        <item quantity="other">%1$d off</item>
+    </plurals>
     <string name="coffee_start_title">Start with the label</string>
     <string name="coffee_start_text">The phone reads the bag and fills in what it can. Nothing is sent and no photo is kept.</string>
     <string name="coffee_fill_by_hand">Fill in by hand</string>

@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.PrepStep
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -668,7 +669,7 @@ fun PreparationStep(
 @Composable
 private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
     val locale = LocalConfiguration.current.locales[0]
-    val steps = prepSteps(state.mode)
+    val steps = state.prepSteps
     val index = state.prepIndex.coerceIn(0, steps.lastIndex)
     val last = index == steps.lastIndex
     var choosingDose by rememberSaveable { mutableStateOf(false) }

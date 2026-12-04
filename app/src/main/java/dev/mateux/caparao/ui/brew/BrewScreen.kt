@@ -291,7 +291,7 @@ fun BrewScreen(
                 steps = if (state.recipe != null) state.steps else emptyList(),
                 stepIndex = state.guide?.index,
                 coffee = state.bags.isNotEmpty(),
-                prepCount = prepSteps(state.mode).size,
+                prep = state.prepSteps,
                 prepIndex = state.prepIndex,
             )
             val still = animationsOff()

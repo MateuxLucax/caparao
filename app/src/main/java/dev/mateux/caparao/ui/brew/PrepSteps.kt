@@ -2,34 +2,45 @@ package dev.mateux.caparao.ui.brew
 
 import androidx.annotation.StringRes
 import dev.mateux.caparao.R
+import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.model.BrewMode
 
+/** What a preparation screen asks for (#567). */
+@get:StringRes
+val PrepStep.title: Int
+    get() = when (this) {
+        PrepStep.RDT -> R.string.prep_rdt_title
+        PrepStep.GRIND -> R.string.prep_grind_title
+        PrepStep.WDT -> R.string.prep_wdt_title
+        PrepStep.TAMP -> R.string.prep_tamp_title
+        PrepStep.PUCK_SCREEN -> R.string.prep_puck_screen_title
+        PrepStep.DRIPPER -> R.string.prep_dripper_title
+        PrepStep.RINSE -> R.string.prep_rinse_title
+        PrepStep.FILTER_GROUNDS, PrepStep.PRESS_GROUNDS -> R.string.prep_grounds_title
+        PrepStep.PRESS_SCALE -> R.string.prep_press_scale_title
+    }
+
 /**
- * One screen of the preparation step (#567): what to do, and the instruction under it when the title alone doesn't
- * say enough. [tag] names the screen for tests.
+ * The instruction under the title in [mode], when the title alone doesn't say enough: only espresso has a basket to
+ * fill after grinding (#569).
  */
-enum class PrepStep(@StringRes val title: Int, @StringRes val text: Int?, val tag: String) {
-    RDT(R.string.prep_rdt_title, R.string.prep_rdt_text, "rdt"),
-    GRIND(R.string.prep_grind_title, R.string.prep_grind_text, "grind"),
-    WDT(R.string.prep_wdt_title, R.string.prep_wdt_text, "wdt"),
-    TAMP(R.string.prep_tamp_title, R.string.prep_tamp_text, "tamp"),
-    PUCK_SCREEN(R.string.prep_puck_screen_title, R.string.prep_puck_screen_text, "puck-screen"),
-    DRIPPER(R.string.prep_dripper_title, R.string.prep_dripper_text, "dripper"),
-    /** Water on the paper, weighed from where the screen opened against a target (#569). */
-    RINSE(R.string.prep_rinse_title, R.string.prep_rinse_text, "rinse"),
-    FILTER_GROUNDS(R.string.prep_grounds_title, R.string.prep_filter_grounds_text, "grounds"),
-    PRESS_GROUNDS(R.string.prep_grounds_title, R.string.prep_press_grounds_text, "grounds"),
-    PRESS_SCALE(R.string.prep_press_scale_title, R.string.prep_press_scale_text, "press-scale"),
-    ;
-
-    /** The instruction in [mode]: only espresso has a basket to fill after grinding (#569). */
-    @StringRes
-    fun text(mode: BrewMode): Int? = if (this == GRIND && mode != BrewMode.ESPRESSO) R.string.prep_grind_brew_text else text
+@StringRes
+fun PrepStep.text(mode: BrewMode): Int? = when (this) {
+    PrepStep.RDT -> R.string.prep_rdt_text
+    PrepStep.GRIND -> if (mode == BrewMode.ESPRESSO) R.string.prep_grind_text else R.string.prep_grind_brew_text
+    PrepStep.WDT -> R.string.prep_wdt_text
+    PrepStep.TAMP -> R.string.prep_tamp_text
+    PrepStep.PUCK_SCREEN -> R.string.prep_puck_screen_text
+    PrepStep.DRIPPER -> R.string.prep_dripper_text
+    PrepStep.RINSE -> R.string.prep_rinse_text
+    PrepStep.FILTER_GROUNDS -> R.string.prep_filter_grounds_text
+    PrepStep.PRESS_GROUNDS -> R.string.prep_press_grounds_text
+    PrepStep.PRESS_SCALE -> R.string.prep_press_scale_text
 }
 
-/** The preparation screens of [mode], in order (#567, #569); Ready is on the last one. */
-fun prepSteps(mode: BrewMode): List<PrepStep> = when (mode) {
-    BrewMode.ESPRESSO -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.WDT, PrepStep.TAMP, PrepStep.PUCK_SCREEN)
-    BrewMode.FILTER -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.DRIPPER, PrepStep.RINSE, PrepStep.FILTER_GROUNDS)
-    BrewMode.FRENCH_PRESS -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.PRESS_GROUNDS, PrepStep.PRESS_SCALE)
-}
+/** Names the screen for tests. */
+val PrepStep.tag: String
+    get() = when (this) {
+        PrepStep.FILTER_GROUNDS, PrepStep.PRESS_GROUNDS -> "grounds"
+        else -> name.lowercase().replace('_', '-')
+    }

@@ -9,7 +9,8 @@ class FakePreferences : SharedPreferences {
 
     override fun getAll(): Map<String, *> = values.toMap()
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
-    override fun getStringSet(key: String, defValues: Set<String>?) = defValues
+    @Suppress("UNCHECKED_CAST")
+    override fun getStringSet(key: String, defValues: Set<String>?) = (values[key] as Set<String>?)?.toMutableSet() ?: defValues
     override fun getInt(key: String, defValue: Int) = values[key] as Int? ?: defValue
     override fun getLong(key: String, defValue: Long) = values[key] as Long? ?: defValue
     override fun getFloat(key: String, defValue: Float) = values[key] as Float? ?: defValue
@@ -30,7 +31,7 @@ class FakePreferences : SharedPreferences {
 
     override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
         override fun putString(key: String, value: String?) = apply { set(key, value) }
-        override fun putStringSet(key: String, values: Set<String>?) = this
+        override fun putStringSet(key: String, values: Set<String>?) = apply { set(key, values?.toSet()) }
         override fun putInt(key: String, value: Int) = apply { set(key, value) }
         override fun putLong(key: String, value: Long) = apply { set(key, value) }
         override fun putFloat(key: String, value: Float) = apply { set(key, value) }

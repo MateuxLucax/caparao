@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.BrewReadingState
 import dev.mateux.caparao.brew.BrewClockState
@@ -63,6 +65,8 @@ data class BrewUiState(
     val recipes: List<Recipe> = emptyList(),
     /** The one being followed; null for a free brew. */
     val recipe: Recipe? = null,
+    /** The preparation screens this brew walks: the mode's, without those turned off in Settings (#571). */
+    val prepSteps: List<PrepStep> = prepSteps(mode),
     /** On the preparation step: which of [prepSteps] is shown (#567, #569). */
     val prepIndex: Int = 0,
     /** On the rinse screen: the weight when it opened, so the water poured on the paper counts from there (#569). */

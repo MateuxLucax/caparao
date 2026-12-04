@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import androidx.compose.ui.test.performTextReplacement
@@ -327,6 +329,44 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         // The dose is still the user's to set.
         compose.onNodeWithText("${Format.grams(18.0, locale)} ${text(R.string.unit_grams)}").performClick()
         compose.onNodeWithText(text(R.string.dose_field)).assertExists()
+    }
+
+    /**
+     * Preparation steps in Settings (#571): WDT turned off leaves espresso Grind → Tamp, counted out of four; Grind has
+     * no switch, and the Settings row says how many are off.
+     */
+    @Test
+    fun aPreparationStepTurnedOffInSettingsLeavesTheWalk() {
+        open("synthetic-espresso-guide", 0)
+        compose.onNodeWithContentDescription(text(R.string.tab_settings)).performClick()
+        compose.onNodeWithTag("prep-steps").performScrollTo().assert(hasText(text(R.string.settings_prep_steps_all), substring = true)).performClick()
+        waitFor(R.string.settings_prep_steps_text)
+        compose.onAllNodesWithText(text(R.string.settings_prep_step_always)).assertCountEquals(3)
+        compose.onNodeWithTag("prep-espresso-wdt").assertIsOn().performClick()
+        compose.onNodeWithTag("prep-espresso-wdt").assertIsOff()
+        compose.onNodeWithTag("prep-filter-rinse").performScrollTo().assertIsOn()
+        assertEquals(setOf("WDT"), settings.hiddenPrepSteps(dev.mateux.caparao.model.BrewMode.ESPRESSO))
+        Espresso.pressBack()
+        val oneOff = context.resources.getQuantityString(R.plurals.settings_prep_steps_off, 1, 1)
+        compose.waitUntilAtLeastOneExists(hasText(oneOff), 5_000)
+        Espresso.pressBack()
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
+            .forEachIndexed { i, title ->
+                compose.onNodeWithText(text(title)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 4)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_wdt_title)).assertDoesNotExist()
+                if (i < 3) {
+                    compose.onNodeWithTag("prep-next").performClick()
+                    compose.waitForIdle()
+                }
+            }
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed()
     }
 
     /** The 320dp runner width from #145: keep the weigh action in the rendered viewport. */
