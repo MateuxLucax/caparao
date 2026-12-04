@@ -118,7 +118,7 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
                     Modifier.widthIn(min = 120.dp)
                         .clickable(onClickLabel = typeLabel, role = Role.Button) { typing = true }
                         .semantics(mergeDescendants = true) { contentDescription = "$name $value" }
-                        .testTag("portafilter-grind"),
+                        .testTag("prep-grind"),
                     transitionSpec = {
                         if (still) {
                             EnterTransition.None togetherWith ExitTransition.None
@@ -158,7 +158,7 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
             ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, tempName)) }
             Text(
                 text,
-                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("portafilter-temp"),
+                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
                 style = MaterialTheme.typography.titleMedium.merge(TabularFlex),
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,

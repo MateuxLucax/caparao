@@ -65,8 +65,8 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithText(context.getString(R.string.weigh_dose_for, "Caparaó natural")).assertIsDisplayed()
         compose.onNodeWithTag("weigh-step-next").performClick()
         waitFor(R.string.prepare_ready)
-        compose.onNodeWithTag("portafilter-dose").assertTextContains(context.getString(R.string.brew_strip_grind, "9"), substring = true)
-        compose.onNodeWithTag("portafilter-dose").assertTextContains("91 ${text(R.string.unit_celsius)}", substring = true)
+        compose.onNodeWithTag("prep-dose").assertTextContains(context.getString(R.string.brew_strip_grind, "9"), substring = true)
+        compose.onNodeWithTag("prep-dose").assertTextContains("91 ${text(R.string.unit_celsius)}", substring = true)
         click(R.string.prepare_ready)
         play(scale, 21_000)
         playUntilShown(scale, R.string.brew_saved, 60_000)
@@ -90,7 +90,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("weigh-dose-source").assertDoesNotExist()
         compose.onNodeWithTag("weigh-step-next").performClick()
         waitFor(R.string.prepare_ready)
-        compose.onNodeWithTag("portafilter-dose").assertTextContains(Format.grams(19.0, locale), substring = true)
+        compose.onNodeWithTag("prep-dose").assertTextContains(Format.grams(19.0, locale), substring = true)
         // The adjustment itself is untouched.
         assertEquals(9, runBlocking { adjustments.get("bag-1", BuiltInRecipes.ESPRESSO_ID) }?.grind)
     }

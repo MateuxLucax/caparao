@@ -113,13 +113,13 @@ class EndToEndTest {
             if (afterIdle?.step != BrewStep.PREPARE_PORTAFILTER) {
                 throw AssertionError("Weigh Next did not enter portafilter preparation: before=$beforeNext, afterClick=$afterNext, afterIdle=$afterIdle")
             }
-            compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-rdt"), 10_000)
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
             // One screen per preparation step (#567): Next through them to Ready on the last one.
-            while (compose.onAllNodes(hasTestTag("portafilter-next")).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithTag("portafilter-next").performClick()
+            while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("prep-next").performClick()
                 compose.waitForIdle()
             }
-            val readyButton = compose.onNodeWithTag("portafilter-ready").assertIsEnabled().assertIsDisplayed()
+            val readyButton = compose.onNodeWithTag("prep-ready").assertIsEnabled().assertIsDisplayed()
             readyButton.performClick()
             compose.waitUntil(10_000) { brewState()?.step == BrewStep.LIVE }
             val dao = (context.applicationContext as CaparaoApplication).container.database.brews()

@@ -155,13 +155,13 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly
         compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
         click(R.string.next)
         click(R.string.next)
-        waitForPortafilter()
+        waitForPreparation()
         compose.onNodeWithTag("portafilter-picture").assertDoesNotExist()
-        compose.onNodeWithTag("portafilter-dose").assertIsDisplayed()
-        compose.onNodeWithTag("portafilter-step-rdt").assertIsDisplayed()
-        compose.onNodeWithTag("portafilter-next").assertIsDisplayed().assertIsEnabled()
-        walkPortafilter()
-        compose.onNodeWithTag("portafilter-ready").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
     }
 
     /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */

@@ -707,7 +707,7 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
             shape = MaterialTheme.shapes.small,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp).clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("portafilter-dose"),
+                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
         ) {
             Text(
                 prepareStrip(state, locale),
@@ -725,13 +725,13 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
         ) { shown ->
             val step = steps[shown]
             Column(
-                Modifier.fillMaxSize().testTag("portafilter-step-${step.tag}"),
+                Modifier.fillMaxSize().testTag("prep-step-${step.tag}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 Text(
                     stringResource(R.string.prep_step_count, shown + 1, steps.size),
-                    Modifier.testTag("portafilter-step-count"),
+                    Modifier.testTag("prep-step-count"),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -751,7 +751,7 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                     onNext()
                 }
             },
-            modifier = Modifier.testTag(if (last) "portafilter-ready" else "portafilter-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
+            modifier = Modifier.testTag(if (last) "prep-ready" else "prep-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
                 .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
             shapes = ButtonDefaults.shapes(),
         ) {
