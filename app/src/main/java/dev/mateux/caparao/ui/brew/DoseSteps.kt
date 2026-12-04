@@ -668,7 +668,7 @@ fun PreparationStep(
 @Composable
 private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
     val locale = LocalConfiguration.current.locales[0]
-    val steps = prepSteps(state.mode)
+    val steps = state.prepSteps
     val index = state.prepIndex.coerceIn(0, steps.lastIndex)
     val last = index == steps.lastIndex
     var choosingDose by rememberSaveable { mutableStateOf(false) }

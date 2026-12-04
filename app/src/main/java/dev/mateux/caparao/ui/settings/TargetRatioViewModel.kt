@@ -3,9 +3,11 @@ package dev.mateux.caparao.ui.settings
 import androidx.lifecycle.ViewModel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.local.VibrationTarget
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.brew.PrepStep
 
 /**
- * The Settings tab's brew preferences: the guide's alerts. Ratios live in the recipes and, for a
+ * The Settings tab's brew preferences: the guide's alerts and the preparation steps shown. Ratios live in the recipes and, for a
  * free brew, on the dose step.
  */
 class TargetRatioViewModel(private val settings: SettingsStore) : ViewModel() {
@@ -34,4 +36,14 @@ class TargetRatioViewModel(private val settings: SettingsStore) : ViewModel() {
     var bedtimeMinutes: Int
         get() = settings.bedtimeMinutes
         set(value) { settings.bedtimeMinutes = value }
+
+    /** The preparation screens turned off in [mode], by step name (#571). */
+    fun hiddenPrepSteps(mode: BrewMode): Set<String> = settings.hiddenPrepSteps(mode)
+
+    /** Shows or hides one preparation screen in [mode]; Grind always stays (#571). */
+    fun setPrepStepShown(mode: BrewMode, step: PrepStep, shown: Boolean) {
+        if (!step.optional) return
+        val hidden = settings.hiddenPrepSteps(mode)
+        settings.setHiddenPrepSteps(mode, if (shown) hidden - step.name else hidden + step.name)
+    }
 }

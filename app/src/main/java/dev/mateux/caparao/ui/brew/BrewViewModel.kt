@@ -84,7 +84,7 @@ class BrewViewModel(
     /** What each coffee changes in a recipe (#463); null brews every bag as the recipe says. */
     private val adjustments: BagRecipeAdjustmentRepository? = null,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(BrewUiState(mode))
+    private val _uiState = MutableStateFlow(BrewUiState(mode, prepSteps = shownPrepSteps()))
     val uiState: StateFlow<BrewUiState> = _uiState.asStateFlow()
 
     private val _alerts = MutableSharedFlow<GuideAlert>(extraBufferCapacity = 16)
@@ -339,7 +339,8 @@ class BrewViewModel(
         chosenDose = null
         if (mode == BrewMode.ESPRESSO || mode == BrewMode.FILTER || mode == BrewMode.FRENCH_PRESS) {
             usePlan(brewPlan)
-            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams) }
+            // Settings may have changed since the brew opened: each preparation walks the steps on now (#571).
+            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams, prepSteps = shownPrepSteps()) }
             showPrep(0)
             return
         }
@@ -349,7 +350,7 @@ class BrewViewModel(
     /** Next on a preparation screen (#567): the following one; the last screen arms with [ready] instead. */
     fun nextPrep() {
         val state = _uiState.value
-        if (state.step != BrewStep.PREPARE_PORTAFILTER || state.prepIndex >= prepSteps(mode).lastIndex || state.trimTo != null) return
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || state.prepIndex >= state.prepSteps.lastIndex || state.trimTo != null) return
         if (askToSave(state)) return
         showPrep(state.prepIndex + 1)
     }
@@ -415,7 +416,7 @@ class BrewViewModel(
         tweakAnswered = tweak
         _uiState.update { it.copy(savePrompt = null) }
         if (save) storeTweak(state)
-        if (state.prepIndex >= prepSteps(mode).lastIndex) ready() else nextPrep()
+        if (state.prepIndex >= state.prepSteps.lastIndex) ready() else nextPrep()
     }
 
     /** The question was dismissed without an answer: stay on this screen; Next asks again. */
@@ -470,12 +471,15 @@ class BrewViewModel(
         _uiState.update { it.copy(rinseTargetGrams = (it.rinseTargetGrams + by * RINSE_STEP_GRAMS).coerceIn(RINSE_GRAMS)) }
     }
 
+    /** The mode's preparation screens without those turned off in Settings (#571). */
+    private fun shownPrepSteps(): List<PrepStep> = prepSteps(mode, settings.hiddenPrepSteps(mode))
+
     /**
      * Shows preparation screen [index]. Opening the rinse takes the weight on the scale as where its water counts from,
      * whichever way it is reached; any other screen lets it go (#569).
      */
     private fun showPrep(index: Int) = _uiState.update {
-        it.copy(prepIndex = index.coerceIn(0, prepSteps(mode).lastIndex.coerceAtLeast(0))).withRinseBaseline()
+        it.copy(prepIndex = index.coerceIn(0, it.prepSteps.lastIndex.coerceAtLeast(0))).withRinseBaseline()
     }
 
     /**
@@ -483,7 +487,7 @@ class BrewViewModel(
      * no new dose being weighed; otherwise none, and the next reading on the rinse sets it (#569).
      */
     private fun BrewUiState.withRinseBaseline(): BrewUiState {
-        val onRinse = step == BrewStep.PREPARE_PORTAFILTER && trimTo == null && prepSteps(mode).getOrNull(prepIndex) == PrepStep.RINSE
+        val onRinse = step == BrewStep.PREPARE_PORTAFILTER && trimTo == null && prepSteps.getOrNull(prepIndex) == PrepStep.RINSE
         return copy(rinseFromGrams = weightGrams.takeIf { onRinse && connected })
     }
 
@@ -537,7 +541,7 @@ class BrewViewModel(
         _uiState.update {
             it.copy(
                 step = BrewStep.PREPARE_PORTAFILTER,
-                prepIndex = prepSteps(mode).lastIndex.coerceAtLeast(0),
+                prepIndex = it.prepSteps.lastIndex.coerceAtLeast(0),
                 rinseFromGrams = null,
                 trimTo = null,
                 savePrompt = null,
@@ -666,7 +670,7 @@ class BrewViewModel(
             )
         }
         // Back on the last screen, where Ready is; never on the rinse (#569).
-        showPrep(prepSteps(mode).lastIndex)
+        showPrep(_uiState.value.prepSteps.lastIndex)
     }
 
     private fun onRecipes(list: List<Recipe>) {
@@ -862,6 +866,7 @@ class BrewViewModel(
         brewPlan = BrewPlan.create(mode, null, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs())
         _uiState.value = BrewUiState(
             mode,
+            prepSteps = shownPrepSteps(),
             dose = settings.lastDose(mode),
             targetRatio = settings.targetRatio(mode),
             steepMs = settings.lastSteepMs(),

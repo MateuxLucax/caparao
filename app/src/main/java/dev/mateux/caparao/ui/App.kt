@@ -360,6 +360,7 @@ private fun Main(
                     settingsServer,
                     settingsScale,
                     settingsDiagnostics,
+                    viewModel(factory = viewModelFactory),
                     actions,
                     onClose = { backStack.popEntry(shown) },
                 )

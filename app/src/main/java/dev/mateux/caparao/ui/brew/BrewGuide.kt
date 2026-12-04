@@ -168,7 +168,7 @@ fun milestoneIndex(milestones: List<GuideMilestone>, stage: GuideStage): Int =
 
 /**
  * The mode's progress: its named milestones, with Brew split per recipe step for filter and French press, and the
- * preparation milestone split per preparation screen when there are [prepCount] of them (#567). The Coffee milestone
+ * preparation milestone split per screen in [prep] (#567, #571). The Coffee milestone
  * shows only when [coffee] is on, as the step is skipped without open bags (#291).
  */
 @Composable
@@ -179,11 +179,11 @@ fun GuideIndicator(
     steps: List<RecipeStep> = emptyList(),
     stepIndex: Int? = null,
     coffee: Boolean = false,
-    prepCount: Int = 0,
+    prep: List<PrepStep> = emptyList(),
     prepIndex: Int = 0,
 ) {
     val milestones = guideMilestones(mode).filter { coffee || GuideStage.COFFEE !in it.stages }
-    val prepNames = prepSteps(mode).take(prepCount).map { stringResource(it.title) }
+    val prepNames = prep.map { stringResource(it.title) }
     Milestones(milestones, stage, modifier, steps, stepIndex, splitBrew = mode != BrewMode.ESPRESSO, prepNames = prepNames, prepIndex = prepIndex)
 }
 
