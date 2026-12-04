@@ -235,43 +235,107 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         click(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).assertIsDisplayed()
+        compose.onNodeWithTag("coffee-segment-origin").performClick()
+        waitFor(R.string.coffee_step_origin_title)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).performScrollTo().performTextReplacement("Alta")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).assertTextContains("Alta")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).performScrollTo().performTextReplacement("3001")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).assertTextContains("")
     }
 
-    /** Seeds one open bag, roasted 12 days ago, and opens its detail from the Coffees tab. */
+    /**
+     * Adding a coffee as steps (#528): Start offers the label or the form by hand; Coffee needs name and roaster;
+     * Origin, Bag and Tasting can be skipped; Bag starts from the usual 250 g; Review shows each part and saves.
+     */
     @Test
     fun coffeeBagAddScreen() {
         open("press-ramp", 38_300)
         clickLast(R.string.tab_coffees)
         waitFor(R.string.coffees_empty)
         compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
-        waitFor(R.string.coffee_add)
-        waitFor(R.string.coffee_weight)
+        waitFor(R.string.coffee_start_title)
         compose.onNodeWithTag("coffee-bag-editor").assertIsDisplayed()
         compose.onNodeWithTag("coffee-label-camera").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.coffee_read_label)).assertIsDisplayed()
+        compose.onNodeWithTag("coffee-step-progress").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.tab_home)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.tab_brews)).assertDoesNotExist()
         compose.onNodeWithContentDescription(text(R.string.tab_settings)).assertDoesNotExist()
-        compose.onAllNodesWithText(text(R.string.coffee_section)).onFirst().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.coffee_package_section)).performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText(text(R.string.coffee_notes_section)).onFirst().performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
-        compose.onAllNodesWithText(text(R.string.coffee_country)).onFirst().performScrollTo().assertIsDisplayed()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        compose.onNodeWithTag("coffee-step-progress")
+            .assert(hasContentDescription(context.getString(R.string.coffee_step_progress, 1, 5, text(R.string.coffee_section))))
+        compose.onNodeWithTag("coffee-save-now").assertIsNotEnabled()
+        compose.onNodeWithTag("coffee-next").assertIsNotEnabled()
+        compose.onNodeWithTag("coffee-skip").assertDoesNotExist()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).performTextReplacement("Mantiqueira")
-        compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).performScrollTo().performTextReplacement("250")
-        compose.onNodeWithText(text(R.string.save)).assertIsEnabled()
-        compose.onAllNodesWithText(text(R.string.coffee_tasting_notes)).onFirst().performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("coffee-next").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
+        compose.onNodeWithTag("coffee-save-now").assertIsEnabled()
+        compose.onNodeWithTag("coffee-next").performClick()
+        waitFor(R.string.coffee_step_origin_title)
+        compose.onNodeWithTag("coffee-skip").performClick()
+        waitFor(R.string.coffee_step_bag_title)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("250")
+        compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
+        compose.onNodeWithTag("coffee-next").performClick()
+        waitFor(R.string.coffee_step_tasting_title)
         compose.onNodeWithText(text(R.string.tasting_chocolate)).performClick()
-        compose.onNodeWithText(text(R.string.save)).performClick()
+        compose.onNodeWithTag("coffee-next").performClick()
+        waitFor(R.string.coffee_step_review_title)
+        compose.onNodeWithTag("coffee-save-now").assertDoesNotExist()
+        compose.onNodeWithTag("coffee-review-coffee").assert(hasText("Mantiqueira · Torra Alta", substring = true))
+        compose.onNodeWithTag("coffee-review-origin").assert(hasText(text(R.string.coffee_step_empty), substring = true))
+        compose.onNodeWithTag("coffee-review-bag").assert(hasText("250 g", substring = true))
+        compose.onNodeWithTag("coffee-review-tasting").assert(hasText(text(R.string.tasting_chocolate), substring = true))
+        compose.onNodeWithTag("coffee-save").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
         clickLast(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Mantiqueira", substring = true), 5_000)
         compose.onNodeWithText("Mantiqueira", substring = true).assertIsDisplayed()
+    }
+
+    /** The quick add (#528): name and roaster, Save now, and the bag weighs the usual 250 g. */
+    @Test
+    fun aCoffeeSavesFromItsFirstStep() {
+        open("press-ramp", 38_300)
+        clickLast(R.string.tab_coffees)
+        waitFor(R.string.coffees_empty)
+        compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).performTextReplacement("Quick coffee")
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
+        compose.onNodeWithTag("coffee-save-now").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "Quick coffee" } }
+        val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "Quick coffee" }
+        assertEquals("Torra Alta", saved.roaster)
+        assertEquals(250.0, saved.weightGrams, 0.0)
+    }
+
+    /** A new bag starts from the weight of the same roaster's last bag, and says so (#528). */
+    @Test
+    fun theBagStepStartsFromTheRoastersLastBag() {
+        val now = System.currentTimeMillis()
+        runBlocking {
+            val bags = CoffeeBagRepository(db.coffeeBags())
+            bags.save(CoffeeBag("aurora", "Aurora", roaster = "Café Aurora", weightGrams = 340.0, createdAt = now - 1_000))
+            bags.save(CoffeeBag("other", "Other", roaster = "Torra Alta", weightGrams = 500.0, createdAt = now))
+        }
+        open("press-ramp", 38_300)
+        clickLast(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Aurora", substring = true), 5_000)
+        compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).performTextReplacement("Second Aurora")
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Café Aurora")
+        compose.onNodeWithTag("coffee-segment-bag").performClick()
+        waitFor(R.string.coffee_step_bag_title)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("340")
+        compose.onNodeWithText(context.getString(R.string.coffee_weight_from_roaster, "Café Aurora")).assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).performTextReplacement("1000")
+        compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
     }
 
     @Test
@@ -321,6 +385,29 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         } finally { photo.delete() }
     }
 
+    /** Reading the label moves on to Coffee and says how many fields it filled, long enough to read (#528). */
+    @Test
+    fun readingTheLabelSaysHowManyFieldsItFilled() {
+        val editor = CoffeeEditorViewModel(
+            androidx.lifecycle.SavedStateHandle(),
+            dev.mateux.caparao.ui.coffees.BagForm(),
+            dev.mateux.caparao.ui.coffees.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
+        )
+        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
+        waitFor(R.string.coffee_start_title)
+        val photo = java.io.File.createTempFile("label", ".jpg")
+        try {
+            runBlocking { editor.readLabel(photo, listOf("Torra Alta"), emptyList(), LocalDate.of(2026, 11, 16)) }
+        } finally { photo.delete() }
+        assertEquals("Torra Alta", editor.form.value.roaster)
+        val filled = context.resources.getQuantityString(R.plurals.coffee_label_filled, 1, 1)
+        compose.waitUntilAtLeastOneExists(hasText(filled), 5_000)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(filled).assertIsDisplayed()
+        waitFor(R.string.coffee_step_coffee_text)
+    }
+
     @Test
     fun labelReadingKeepsExistingValuesAndAssignedChipsDoNotReturn() {
         var lines = listOf(
@@ -329,7 +416,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         )
         val editor = CoffeeEditorViewModel(
             androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(name = "Typed coffee", weight = "340"),
+            dev.mateux.caparao.ui.coffees.BagForm(id = "typed", name = "Typed coffee", roaster = "Torra Alta", weight = "340"),
             dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
         )
         val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
@@ -337,8 +424,12 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         val photo = java.io.File.createTempFile("label", ".jpg")
         try {
             runBlocking { editor.readLabel(photo, emptyList(), emptyList(), LocalDate.of(2026, 11, 16)) }
+            // Coffee is full, so the line waits for a step it fits.
+            compose.onNodeWithTag("coffee-label-Blueberry").assertDoesNotExist()
+            compose.onNodeWithTag("coffee-segment-origin").performClick()
+            waitFor(R.string.coffee_step_origin_title)
             compose.onNodeWithText(text(R.string.coffee_label_review)).assertIsDisplayed()
-            compose.onNodeWithText("Blueberry").performClick()
+            compose.onNodeWithTag("coffee-label-Blueberry").performClick()
             compose.onAllNodes(hasText(text(R.string.coffee_region)) and hasClickAction()).onLast().performClick()
             compose.onNodeWithTag("coffee-label-Blueberry").assertDoesNotExist()
             assertEquals("Typed coffee", editor.form.value.name)
@@ -428,7 +519,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         openCoffeeBag(withBrew = false)
         click(R.string.edit)
         waitFor(R.string.coffee_edit)
-        // Origin and tasting notes are part of the full-screen form.
+        compose.onNodeWithTag("coffee-segment-tasting").performClick()
+        waitFor(R.string.coffee_step_tasting_title)
 
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_tasting_notes)))
             .performScrollTo().performTextReplacement("Blueberry")
@@ -455,23 +547,31 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
-        waitFor(R.string.coffee_add)
-        waitFor(R.string.coffee_weight)
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).performTextReplacement("New coffee")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performScrollTo().performTextReplacement("cafe")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).assertIsFocused()
         compose.onNode(hasText("Café Aurora") and isSelectable()).performScrollTo().assertIsDisplayed().performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).assertTextContains("Café Aurora")
         compose.onNode(hasText("Café Aurora") and isSelectable()).assertDoesNotExist()
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).performScrollTo().performTextReplacement("250")
+        compose.onNodeWithTag("coffee-next").performClick()
+        waitFor(R.string.coffee_step_origin_title)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_variety))).performScrollTo().performTextReplacement("catuai")
         compose.onNode(hasText("Catuaí") and isSelectable()).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.coffee_variety_topazio)).performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_variety))).assertTextContains(text(R.string.coffee_variety_topazio))
+        compose.onNodeWithTag("coffee-segment-tasting").performClick()
+        waitFor(R.string.coffee_step_tasting_title)
+        compose.onNodeWithText("Jasmim").assertIsDisplayed()
         compose.onNodeWithText("Floral").performScrollTo().assertIsDisplayed().performClick()
-        click(R.string.save)
+        compose.onNodeWithTag("coffee-save-now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        assertTrue("valid bag was saved", true)
+        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "New coffee" } }
+        val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "New coffee" }
+        assertEquals("Café Aurora", saved.roaster)
+        assertEquals(text(R.string.coffee_variety_topazio), saved.variety)
+        assertEquals(listOf("Floral"), saved.tastingNotes)
     }
 
     /**

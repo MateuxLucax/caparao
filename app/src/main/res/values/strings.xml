@@ -473,11 +473,10 @@
     <string name="coffee_add">Add coffee</string>
     <string name="coffee_section">Coffee</string>
     <string name="coffee_package_section">Bag</string>
-    <string name="coffee_tasting_notes_section">Tasting notes</string>
     <string name="coffee_notes_section">Notes</string>
     <string name="coffee_edit">Edit coffee</string>
     <string name="coffee_read_label">Read label</string>
-    <string name="coffee_label_review">From the label</string>
+    <string name="coffee_label_review">From the label · tap to use</string>
     <string name="coffee_read_another_side">Read another side</string>
     <string name="coffee_label_nothing_new">Nothing new on this side.</string>
     <string name="coffee_label_could_not_read">Couldn\'t read the label.</string>
@@ -633,5 +632,25 @@
     <plurals name="settings_prep_steps_off">
         <item quantity="one">%1$d off</item>
         <item quantity="other">%1$d off</item>
+    </plurals>
+    <string name="coffee_start_title">Start with the label</string>
+    <string name="coffee_start_text">The phone reads the bag and fills in what it can. Nothing is sent and no photo is kept.</string>
+    <string name="coffee_fill_by_hand">Fill in by hand</string>
+    <string name="coffee_save_now">Save now</string>
+    <string name="coffee_step_coffee_text">Name and roaster are all it takes to save.</string>
+    <string name="coffee_step_origin_title">Where is it from?</string>
+    <string name="coffee_step_optional">Optional. Skip it if the bag doesn\'t say.</string>
+    <string name="coffee_step_bag_title">About the bag</string>
+    <string name="coffee_step_tasting_title">How does it taste?</string>
+    <string name="coffee_step_tasting">Tasting</string>
+    <string name="coffee_step_review">Review</string>
+    <string name="coffee_step_review_title">Check and save</string>
+    <string name="coffee_step_review_text">Tap a part to change it.</string>
+    <string name="coffee_step_empty">Nothing yet</string>
+    <string name="coffee_step_progress">Step %1$d of %2$d: %3$s</string>
+    <string name="coffee_weight_from_roaster">From your last bag of %1$s</string>
+    <plurals name="coffee_label_filled">
+        <item quantity="one">Filled %1$d field from the label</item>
+        <item quantity="other">Filled %1$d fields from the label</item>
     </plurals>
 </resources>

@@ -467,11 +467,10 @@
     <string name="coffee_add">Adicionar café</string>
     <string name="coffee_section">Café</string>
     <string name="coffee_package_section">Pacote</string>
-    <string name="coffee_tasting_notes_section">Notas sensoriais</string>
     <string name="coffee_notes_section">Anotações</string>
     <string name="coffee_edit">Editar café</string>
     <string name="coffee_read_label">Ler rótulo</string>
-    <string name="coffee_label_review">Do rótulo</string>
+    <string name="coffee_label_review">Do rótulo · toque para usar</string>
     <string name="coffee_read_another_side">Ler outro lado</string>
     <string name="coffee_label_nothing_new">Nada novo neste lado.</string>
     <string name="coffee_label_could_not_read">Não foi possível ler o rótulo.</string>
@@ -630,5 +629,26 @@
         <item quantity="one">%1$d desligada</item>
         <item quantity="many">%1$d desligadas</item>
         <item quantity="other">%1$d desligadas</item>
+    </plurals>
+    <string name="coffee_start_title">Comece pelo rótulo</string>
+    <string name="coffee_start_text">O celular lê o pacote e preenche o que conseguir. Nada é enviado e nenhuma foto é guardada.</string>
+    <string name="coffee_fill_by_hand">Preencher à mão</string>
+    <string name="coffee_save_now">Salvar agora</string>
+    <string name="coffee_step_coffee_text">Nome e torrefação bastam para salvar.</string>
+    <string name="coffee_step_origin_title">De onde ele vem?</string>
+    <string name="coffee_step_optional">Opcional. Pule se o pacote não disser.</string>
+    <string name="coffee_step_bag_title">Sobre o pacote</string>
+    <string name="coffee_step_tasting_title">Qual é o sabor?</string>
+    <string name="coffee_step_tasting">Sabor</string>
+    <string name="coffee_step_review">Revisão</string>
+    <string name="coffee_step_review_title">Confira e salve</string>
+    <string name="coffee_step_review_text">Toque em uma parte para mudar.</string>
+    <string name="coffee_step_empty">Nada ainda</string>
+    <string name="coffee_step_progress">Passo %1$d de %2$d: %3$s</string>
+    <string name="coffee_weight_from_roaster">Do seu último pacote de %1$s</string>
+    <plurals name="coffee_label_filled">
+        <item quantity="one">%1$d campo preenchido pelo rótulo</item>
+        <item quantity="many">%1$d campos preenchidos pelo rótulo</item>
+        <item quantity="other">%1$d campos preenchidos pelo rótulo</item>
     </plurals>
 </resources>
