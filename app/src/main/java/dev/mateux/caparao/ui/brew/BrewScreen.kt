@@ -203,6 +203,7 @@ fun BrewScreen(
             changeDose = viewModel::changeDose,
             confirmDose = viewModel::confirmDose,
             tare = viewModel::tare,
+            vibrate = viewModel.phoneVibrates,
         )
     }
     state.savePrompt?.let { prompt -> SaveAdjustmentSheet(state, prompt, viewModel::answerSave, viewModel::dismissSave) }

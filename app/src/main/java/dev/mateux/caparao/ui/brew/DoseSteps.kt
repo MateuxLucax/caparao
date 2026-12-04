@@ -658,7 +658,7 @@ fun PortafilterStep(
         label = "trim",
     ) { trimTo ->
         if (trimTo != null) {
-            TrimDose(state, trimTo, actions.tare, actions.confirmDose)
+            TrimDose(state, trimTo, actions.tare, actions.confirmDose, actions.vibrate)
         } else {
             PortafilterScreens(state, onNext, onReady, onEditAdjustment, actions)
         }

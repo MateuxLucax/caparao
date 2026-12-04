@@ -85,6 +85,8 @@ class PrepTweakActions(
     val changeDose: (Double) -> Unit = {},
     val confirmDose: (Double) -> Unit = {},
     val tare: () -> Unit = {},
+    /** Settings allows the phone to buzz, as on the beans step. */
+    val vibrate: Boolean = false,
 )
 
 /**
@@ -229,10 +231,11 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
 
 /**
  * Bringing the beans to a new dose (#568): how much to remove or add, the live weight against the new dose on a ring,
- * Tare for the container, and Done with what the scale reads. Reaching the dose springs the ring and Done once.
+ * Tare for the container, and Done with what the scale reads. The first reach of the dose springs the ring and Done and
+ * buzzes if Settings allows, as the beans step does (#198); a scale jittering around it stays quiet after that.
  */
 @Composable
-internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, onDone: (Double) -> Unit) {
+internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, onDone: (Double) -> Unit, vibrate: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
     val g = stringResource(R.string.unit_grams)
     val weighed = state.dose ?: target
@@ -242,11 +245,14 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     val reached = state.connected && abs(state.weightGrams - target) < 0.05
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
+    val openedAtDose = remember { reached }
+    var latched by remember { mutableStateOf(false) }
+    LaunchedEffect(reached) { if (reached) latched = true }
     val pulse = remember { Animatable(1f) }
     val doneScale = remember { Animatable(1f) }
-    LaunchedEffect(reached) {
-        if (!reached) return@LaunchedEffect
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    LaunchedEffect(latched) {
+        if (!latched || openedAtDose) return@LaunchedEffect
+        if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (still) return@LaunchedEffect
         val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
         launch {
