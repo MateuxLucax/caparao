@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Android 13+: asked when a saved brew's rating reminder is first enabled (#465). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Schedules the pending rating reminder again after a reboot, which drops alarms (#553). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Android 17+: needed to reach a server on the local network, asked at runtime (#101). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
@@ -112,5 +114,15 @@
         <receiver
             android:name=".ui.RatingReminderActionReceiver"
             android:exported="false" />
+
+        <!-- The rating reminder's alarm, and the reboot and app update that drop alarms (#553). -->
+        <receiver
+            android:name=".ui.RatingReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
