@@ -86,8 +86,32 @@ data class BagForm(
     }
 }
 
-/** The full-screen editor draft is saved with its navigation entry across process death. */
-data class LabelDraft(val candidates: List<String> = emptyList(), val message: LabelMessage? = null, val hasRead: Boolean = false, val assigned: List<String> = emptyList())
+/**
+ * The full-screen editor draft is saved with its navigation entry across process death. [filled] is how many fields
+ * the last reading filled in, shown once and not saved.
+ */
+data class LabelDraft(
+    val candidates: List<String> = emptyList(),
+    val message: LabelMessage? = null,
+    val hasRead: Boolean = false,
+    val assigned: List<String> = emptyList(),
+    val filled: Int = 0,
+)
+
+/**
+ * The coffee form's steps (#528): Start (adding only: read the label or fill in by hand), then one topic per screen
+ * and a review. Only Coffee is required; Origin, Bag and Tasting can be skipped.
+ */
+enum class CoffeeStep {
+    START, COFFEE, ORIGIN, BAG, TASTING, REVIEW;
+
+    val optional: Boolean get() = this == ORIGIN || this == BAG || this == TASTING
+
+    companion object {
+        /** The steps on the progress bar: all but Start. */
+        val shown = entries.drop(1)
+    }
+}
 enum class LabelMessage { NOTHING_NEW, COULD_NOT_READ, MODEL_UNAVAILABLE }
 
 class CoffeeEditorViewModel(
@@ -106,6 +130,75 @@ class CoffeeEditorViewModel(
     val dirty: Boolean get() = _form.value != opened
     fun change(form: BagForm) { _form.value = form; savedState["form"] = Json.encodeToString(form) }
     fun reset(form: BagForm) { opened = form; change(form) }
+
+    /** A new coffee, not an edit or another bag of one: it starts on Start and needs a roaster to save. */
+    val adding: Boolean = target.id == null && target.sourceBagId == null
+
+    /** Editing opens on Coffee; another bag of a coffee opens on Bag, the rest copied (#495, #528). */
+    private val firstStep = when {
+        adding -> CoffeeStep.START
+        target.sourceBagId != null -> CoffeeStep.BAG
+        else -> CoffeeStep.COFFEE
+    }
+    private val _step = MutableStateFlow(savedState.get<String>("step")?.let(CoffeeStep::valueOf) ?: firstStep)
+    val step: StateFlow<CoffeeStep> = _step.asStateFlow()
+
+    /** The step was opened from Review: Next says Done and returns there. */
+    private val _fromReview = MutableStateFlow(savedState.get<Boolean>("fromReview") ?: false)
+    val fromReview: StateFlow<Boolean> = _fromReview.asStateFlow()
+
+    /** The step moved forward: the screens slide in from the right. */
+    var forward: Boolean = true
+        private set
+
+    /** Coffee and roaster for a new coffee; an edit keeps a bag saved without a roaster savable. */
+    fun coffeeDone(form: BagForm = _form.value): Boolean = form.name.isNotBlank() && (!adding || form.roaster.isNotBlank())
+
+    /** What Save writes: a blank weight takes the usual bag's (#528), so a quick add needs no Bag step. */
+    fun toSave(bags: List<CoffeeBag>, form: BagForm = _form.value): BagForm? =
+        form.withUsualWeight(bags).takeIf { it.valid && coffeeDone(form) }
+
+    fun next() {
+        val current = _step.value
+        when {
+            _fromReview.value -> show(CoffeeStep.REVIEW, fromReview = false, forward = true)
+            current == CoffeeStep.COFFEE && !coffeeDone() -> Unit
+            current != CoffeeStep.REVIEW -> show(CoffeeStep.entries[current.ordinal + 1], fromReview = false, forward = true)
+        }
+    }
+
+    /** One step back; false on the first step, where Back leaves the form. A step opened from Review returns there. */
+    fun back(): Boolean {
+        val current = _step.value
+        if (_fromReview.value) {
+            show(CoffeeStep.REVIEW, fromReview = false, forward = false)
+            return true
+        }
+        val first = if (adding) CoffeeStep.START else CoffeeStep.COFFEE
+        if (current.ordinal <= first.ordinal) return false
+        show(CoffeeStep.entries[current.ordinal - 1], fromReview = false, forward = false)
+        return true
+    }
+
+    /** A segment of the progress bar: any step once Coffee is filled. */
+    fun goTo(target: CoffeeStep) {
+        if (target == CoffeeStep.START || target == _step.value || (target != CoffeeStep.COFFEE && !coffeeDone())) return
+        show(target, fromReview = false, forward = target.ordinal > _step.value.ordinal)
+    }
+
+    /** A card on Review opens its step; Done there comes back. */
+    fun editFromReview(target: CoffeeStep) = show(target, fromReview = true, forward = false)
+
+    /** Start's "Fill in by hand", and where the label reading lands. */
+    fun startCoffee() { if (_step.value == CoffeeStep.START) show(CoffeeStep.COFFEE, fromReview = false, forward = true) }
+
+    private fun show(target: CoffeeStep, fromReview: Boolean, forward: Boolean) {
+        this.forward = forward
+        _step.value = target
+        _fromReview.value = fromReview
+        savedState["step"] = target.name
+        savedState["fromReview"] = fromReview
+    }
 
     suspend fun readLabel(photo: java.io.File, knownRoasters: List<String>, knownNotes: List<String>, now: java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC)) {
         val lines = runCatching { labelRecognizer.recognize(photo) }.getOrElse {
@@ -133,8 +226,14 @@ class CoffeeEditorViewModel(
         if (next != current) change(next)
         val newCandidates = candidates - oldCandidates.toSet()
         val message = if (next == current && newCandidates.isEmpty()) LabelMessage.NOTHING_NEW else null
-        updateLabelDraft(LabelDraft(candidates, message, hasRead = true, assigned = _labelDraft.value.assigned))
+        val filled = listOf(next.weight != current.weight, next.roastedAt != current.roastedAt, next.roaster != current.roaster)
+            .count { it } + (next.tastingNotes.size - current.tastingNotes.size)
+        updateLabelDraft(LabelDraft(candidates, message, hasRead = true, assigned = _labelDraft.value.assigned, filled = filled))
+        startCoffee()
     }
+
+    /** The "filled from the label" note was shown. */
+    fun clearFilled() { _labelDraft.value = _labelDraft.value.copy(filled = 0) }
 
     fun assignLabelCandidate(candidate: String, destination: LabelDestination) {
         if (candidate !in _labelDraft.value.candidates) return
@@ -169,6 +268,44 @@ class CoffeeEditorViewModel(
 }
 
 enum class LabelDestination { COFFEE, ROASTER, COUNTRY, REGION, FARM, VARIETY, PROCESS, TASTING_NOTE }
+
+/** Where a label line can go on each step, in order (#528). */
+internal fun labelDestinations(step: CoffeeStep): List<LabelDestination> = when (step) {
+    CoffeeStep.COFFEE -> listOf(LabelDestination.COFFEE, LabelDestination.ROASTER)
+    CoffeeStep.ORIGIN -> listOf(LabelDestination.COUNTRY, LabelDestination.REGION, LabelDestination.FARM, LabelDestination.VARIETY, LabelDestination.PROCESS)
+    CoffeeStep.TASTING -> listOf(LabelDestination.TASTING_NOTE)
+    else -> emptyList()
+}
+
+/** Whether [destination] still has room for [candidate] in [form]: a blank field, or a tasting note not taken yet. */
+internal fun BagForm.accepts(destination: LabelDestination, candidate: String): Boolean = when (destination) {
+    LabelDestination.COFFEE -> name.isBlank()
+    LabelDestination.ROASTER -> roaster.isBlank()
+    LabelDestination.COUNTRY -> country.isBlank()
+    LabelDestination.REGION -> region.isBlank()
+    LabelDestination.FARM -> farm.isBlank()
+    LabelDestination.VARIETY -> variety.isBlank()
+    LabelDestination.PROCESS -> process.isBlank()
+    LabelDestination.TASTING_NOTE -> tastingNotes.size < 6 && tastingNotes.none { it.equals(candidate, ignoreCase = true) }
+}
+
+/** The bag weight people usually buy when nothing else says: 250 g. */
+internal const val USUAL_BAG_GRAMS = 250.0
+
+/**
+ * The weight a new bag starts from (#528): the newest bag of the same roaster's, else the newest bag's, else
+ * [USUAL_BAG_GRAMS]. The roaster's name comes back when the weight is that roaster's, for the line that says so.
+ */
+internal fun usualBagWeight(bags: List<CoffeeBag>, roaster: String): Pair<Double, String?> {
+    val newest = bags.sortedByDescending(CoffeeBag::createdAt)
+    val key = roaster.coffeeKey()
+    newest.firstOrNull { key.isNotEmpty() && it.roaster?.coffeeKey() == key }?.let { return it.weightGrams to it.roaster }
+    return (newest.firstOrNull()?.weightGrams ?: USUAL_BAG_GRAMS) to null
+}
+
+/** This form with a blank weight filled from [usualBagWeight]. */
+internal fun BagForm.withUsualWeight(bags: List<CoffeeBag>): BagForm =
+    if (weight.isNotBlank()) this else copy(weight = RecipeForm.plain(usualBagWeight(bags, roaster).first, Locale.ROOT))
 
 private fun String.labelKey() = Normalizer.normalize(trim(), Normalizer.Form.NFD)
     .replace(Regex("\\p{Mn}+"), "").lowercase(Locale.ROOT)
