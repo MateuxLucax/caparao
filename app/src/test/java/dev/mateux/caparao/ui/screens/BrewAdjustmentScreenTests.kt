@@ -133,7 +133,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("weigh-dose-source").assertIsDisplayed()
         compose.onNodeWithTag("weigh-step-next").performClick()
         waitFor(R.string.prepare_ready)
-        compose.onNodeWithTag("filter-prepare-dose").assertTextContains(context.getString(R.string.brew_strip_grind, "23"), substring = true)
+        compose.onNodeWithTag("prep-dose").assertTextContains(context.getString(R.string.brew_strip_grind, "23"), substring = true)
     }
 }
 

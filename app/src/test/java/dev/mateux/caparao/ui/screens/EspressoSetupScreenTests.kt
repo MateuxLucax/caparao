@@ -175,11 +175,15 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly
         compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
         click(R.string.next)
         click(R.string.next)
-        waitFor(R.string.prepare_filter_title)
-        compose.onNodeWithTag("filter-prepare-picture").assertDoesNotExist()
-        compose.onNodeWithTag("filter-prepare-dose").assertIsDisplayed()
-        repeat(5) { compose.onNodeWithTag("filter-prepare-row-$it").assertIsDisplayed() }
-        compose.onNodeWithTag("filter-prepare-ready").assertIsDisplayed().assertIsEnabled()
+        waitForPreparation()
+        compose.onNodeWithTag("filter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        repeat(3) { compose.onNodeWithTag("prep-next").performClick() }
+        compose.waitUntilAtLeastOneExists(hasTestTag("rinse-ring"), 5_000)
+        listOf("rinse-ring", "rinse-less", "rinse-more", "prep-next").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
     }
 
     /**

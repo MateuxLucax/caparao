@@ -167,6 +167,7 @@
     <string name="prep_rinse_title">Escalde o filtro</string>
     <string name="prep_rinse_text">Molhe todo o papel e depois descarte a água da jarra.</string>
     <string name="prep_rinse_of">de %1$s g</string>
+    <string name="prep_rinse_poured">%1$s de %2$s g despejados</string>
     <string name="prep_rinse_target">Água do escalde</string>
     <string name="prep_grounds_title">Coloque o café moído</string>
     <string name="prep_filter_grounds_text">Nivele a cama com uma batida leve.</string>

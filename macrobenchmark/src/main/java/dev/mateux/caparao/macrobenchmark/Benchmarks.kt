@@ -35,7 +35,11 @@ internal fun MacrobenchmarkScope.openFilterBrewToLive() {
         device.awaitText("Weigh the beans")
     }
     device.clickText("Next")
-    device.awaitText("Prepare the filter")
+    // One screen per preparation step (#569): Next through each title to Ready on the last one.
+    listOf("Spritz the beans", "Grind the beans", "Dripper and server on the scale", "Rinse the filter", "Add the grounds").forEachIndexed { i, title ->
+        device.awaitText(title)
+        if (i < 4) device.clickText("Next")
+    }
     device.clickText("Ready")
     device.awaitText("Taring…")
 }

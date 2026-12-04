@@ -425,7 +425,7 @@ abstract class ScreenRecipesTests(lang: String, theme: String, compactOnly: Bool
         click(R.string.next)
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        waitFor(R.string.prepare_press_title)
+        waitForPreparation()
         click(R.string.prepare_ready)
 
         // The first water: the ring pours under a title of its own, with no steep yet.

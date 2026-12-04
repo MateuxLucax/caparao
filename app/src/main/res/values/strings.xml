@@ -171,6 +171,7 @@
     <string name="prep_rinse_title">Rinse the filter</string>
     <string name="prep_rinse_text">Wet all the paper, then pour the water out of the server.</string>
     <string name="prep_rinse_of">of %1$s g</string>
+    <string name="prep_rinse_poured">%1$s of %2$s g poured</string>
     <string name="prep_rinse_target">Rinse water</string>
     <string name="prep_grounds_title">Add the grounds</string>
     <string name="prep_filter_grounds_text">Level the bed with a light tap.</string>

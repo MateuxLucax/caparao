@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -343,8 +344,11 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
         pulse.animateTo(1.08f, bounce)
         pulse.animateTo(1f, bounce)
     }
+    // One TalkBack node for the ring: what was poured of the target, not two separate numbers.
+    val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
     Box(
-        Modifier.padding(top = 4.dp).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }.testTag("rinse-ring"),
+        Modifier.padding(top = 4.dp).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+            .testTag("rinse-ring").clearAndSetSemantics { contentDescription = ringDescription },
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(

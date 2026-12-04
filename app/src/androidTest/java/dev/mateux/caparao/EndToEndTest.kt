@@ -197,9 +197,14 @@ class EndToEndTest {
             compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 10_000)
             compose.onNodeWithTag("weigh-step-next").assertIsEnabled().performClick()
             // Prepare waits for Ready; only then does the tare go out and the live step start.
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_press_title)), 10_000)
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
             assertEquals(BrewStep.PREPARE_PORTAFILTER, viewModel.get()?.uiState?.value?.step)
-            compose.onNodeWithTag("press-prepare-ready").assertIsEnabled().performClick()
+            // One screen per preparation step (#569): Next through them to Ready on the last one.
+            while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("prep-next").performClick()
+                compose.waitForIdle()
+            }
+            compose.onNodeWithTag("prep-ready").assertIsEnabled().performClick()
             compose.waitUntil(10_000) { viewModel.get()?.uiState?.value?.step == BrewStep.LIVE }
 
             replay.resume()
