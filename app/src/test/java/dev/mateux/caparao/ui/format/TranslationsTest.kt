@@ -29,7 +29,7 @@ class TranslationsTest {
         val allowed = setOf(
             "unit_grams", "unit_grams_per_second", "mode_espresso", "battery_percent", "permissions_title", "label_dose", "ratio_value",
             "recipe_dose", "adjustment_change_dose", "step_bloom", "mode_manual", "recipe_summary_espresso", "recipe_summary_espresso_no_window", "espresso_window", "unit_ml",
-            "prepare_rdt", "prepare_wdt", "prepare_dose",
+            "prepare_dose",
             "milestone_and_step",
             "settings_app", "settings_about",
             "tasting_chocolate", "tasting_floral",

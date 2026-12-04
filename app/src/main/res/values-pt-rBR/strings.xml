@@ -141,15 +141,6 @@
     <string name="prepare_filter_title">Prepare o filtro</string>
     <string name="prepare_press_title">Prepare a prensa</string>
     <string name="prepare_dose">%1$s g</string>
-    <string name="prepare_rdt">RDT</string>
-    <string name="prepare_grind">Moer</string>
-    <string name="prepare_wdt">WDT</string>
-    <string name="prepare_tamp">Compactar</string>
-    <string name="prepare_puck_screen">Tela do puck</string>
-    <string name="prepare_rinse_filter">Escalde o filtro</string>
-    <string name="prepare_add_grounds">Coloque o café moído</string>
-    <string name="prepare_dripper_server">Coloque o coador e a jarra na balança</string>
-    <string name="prepare_press_scale">Coloque a prensa na balança</string>
     <string name="prepare_ready">Pronto</string>
     <string name="prep_rdt_title">Borrife os grãos</string>
     <string name="prep_rdt_text">Uma gota de água antes de moer reduz a estática.</string>
