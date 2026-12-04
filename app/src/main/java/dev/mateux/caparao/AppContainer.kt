@@ -150,6 +150,11 @@ class AppContainer(context: Context) {
                 if (error is CancellationException) throw error
                 Log.w(TAG, "could not reschedule upload jobs", error)
             }
+            // A force stop drops the app's alarms too: schedule the pending rating reminder again (#553).
+            runCatching { ratingReminders.restore() }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "could not restore the rating reminder", error)
+            }
         }
     }
 
