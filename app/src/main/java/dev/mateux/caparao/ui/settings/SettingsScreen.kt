@@ -68,7 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import androidx.compose.ui.res.pluralStringResource
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.brew.allPrepSteps
+import dev.mateux.caparao.brew.allPrepSteps
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.data.diagnostics.CaptureIncompleteReason
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
@@ -421,7 +421,7 @@ private fun PrepStepsSection(viewModel: TargetRatioViewModel) {
                         viewModel.setPrepStepShown(mode, step, shown)
                         hidden = viewModel.hiddenPrepSteps(mode)
                     },
-                    testTag = "prep-${mode.name.lowercase()}-${step.tag}",
+                    testTag = "prep-${mode.name.lowercase()}-${step.name.lowercase().replace('_', '-')}",
                 )
             } else {
                 SettingsRow(stringResource(step.label), value = stringResource(R.string.settings_prep_step_always))

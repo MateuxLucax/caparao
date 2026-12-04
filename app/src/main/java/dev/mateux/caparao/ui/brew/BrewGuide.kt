@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.PrepStep
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition

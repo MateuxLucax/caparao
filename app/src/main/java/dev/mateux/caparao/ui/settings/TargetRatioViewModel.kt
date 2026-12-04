@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.local.VibrationTarget
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.brew.PrepStep
+import dev.mateux.caparao.brew.PrepStep
 
 /**
  * The Settings tab's brew preferences: the guide's alerts and the preparation steps shown. Ratios live in the recipes and, for a

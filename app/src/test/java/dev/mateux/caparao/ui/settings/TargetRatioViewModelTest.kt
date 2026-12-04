@@ -4,8 +4,8 @@ import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.local.VibrationTarget
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.FakePreferences
-import dev.mateux.caparao.ui.brew.PrepStep
-import dev.mateux.caparao.ui.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
+import dev.mateux.caparao.brew.prepSteps
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

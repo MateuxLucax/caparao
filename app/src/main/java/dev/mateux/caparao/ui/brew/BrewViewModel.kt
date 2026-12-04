@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import android.os.SystemClock
 import androidx.compose.animation.core.Easing
 import androidx.lifecycle.ViewModel
