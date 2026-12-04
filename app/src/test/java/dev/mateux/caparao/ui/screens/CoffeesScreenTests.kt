@@ -348,11 +348,13 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
             dev.mateux.caparao.model.LabelLine("Chocolate", 18f),
             dev.mateux.caparao.model.LabelLine("Validade 12/11/2027", 12f),
         )
-        val editor = CoffeeEditorViewModel(
-            androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(name = "Typed name", weight = "340"),
-            dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
-        )
+        val editor = keep {
+            CoffeeEditorViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                dev.mateux.caparao.ui.coffees.BagForm(name = "Typed name", weight = "340"),
+                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+            )
+        }
         runBlocking { editor.readLabel(java.io.File("fake.jpg"), listOf("Torra Alta"), listOf("Chocolate"), today) }
         assertEquals("Typed name", editor.form.value.name)
         assertEquals("340", editor.form.value.weight)
@@ -370,12 +372,14 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
             dev.mateux.caparao.model.LabelLine("Caparaó natural", 28f),
             dev.mateux.caparao.model.LabelLine("Jasmim", 24f),
         )
-        val editor = CoffeeEditorViewModel(
-            androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(),
-            dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
-        )
-        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        val editor = keep {
+            CoffeeEditorViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                dev.mateux.caparao.ui.coffees.BagForm(),
+                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+            )
+        }
+        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
         compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
         val photo = java.io.File.createTempFile("label", ".jpg")
         try {
@@ -388,12 +392,14 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
     /** Reading the label moves on to Coffee and says how many fields it filled, long enough to read (#528). */
     @Test
     fun readingTheLabelSaysHowManyFieldsItFilled() {
-        val editor = CoffeeEditorViewModel(
-            androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(),
-            dev.mateux.caparao.ui.coffees.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
-        )
-        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        val editor = keep {
+            CoffeeEditorViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                dev.mateux.caparao.ui.coffees.BagForm(),
+                dev.mateux.caparao.ui.coffees.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
+            )
+        }
+        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
         compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
         waitFor(R.string.coffee_start_title)
         val photo = java.io.File.createTempFile("label", ".jpg")
@@ -414,12 +420,14 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
             dev.mateux.caparao.model.LabelLine("250 g", 20f),
             dev.mateux.caparao.model.LabelLine("Blueberry", 10f),
         )
-        val editor = CoffeeEditorViewModel(
-            androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(id = "typed", name = "Typed coffee", roaster = "Torra Alta", weight = "340"),
-            dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
-        )
-        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        val editor = keep {
+            CoffeeEditorViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                dev.mateux.caparao.ui.coffees.BagForm(id = "typed", name = "Typed coffee", roaster = "Torra Alta", weight = "340"),
+                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+            )
+        }
+        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
         compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
         val photo = java.io.File.createTempFile("label", ".jpg")
         try {
@@ -454,18 +462,20 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
     fun emptyOrFailedLabelRecognitionLeavesTheFormUnchanged() {
         var fail = false
         var modelUnavailable = false
-        val editor = CoffeeEditorViewModel(
-            androidx.lifecycle.SavedStateHandle(),
-            dev.mateux.caparao.ui.coffees.BagForm(name = "Typed coffee", weight = "340"),
-            dev.mateux.caparao.ui.coffees.LabelRecognizer {
-                when {
-                    modelUnavailable -> throw dev.mateux.caparao.ui.coffees.LabelModelUnavailableException(IllegalStateException())
-                    fail -> error("recognition failed")
-                    else -> emptyList()
-                }
-            },
-        )
-        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        val editor = keep {
+            CoffeeEditorViewModel(
+                androidx.lifecycle.SavedStateHandle(),
+                dev.mateux.caparao.ui.coffees.BagForm(name = "Typed coffee", weight = "340"),
+                dev.mateux.caparao.ui.coffees.LabelRecognizer {
+                    when {
+                        modelUnavailable -> throw dev.mateux.caparao.ui.coffees.LabelModelUnavailableException(IllegalStateException())
+                        fail -> error("recognition failed")
+                        else -> emptyList()
+                    }
+                },
+            )
+        }
+        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
         compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
         val photo = java.io.File.createTempFile("label", ".jpg")
         try {
