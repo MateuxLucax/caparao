@@ -72,8 +72,9 @@ object BagLabelReader {
     }
 
     private fun weights(text: String): List<Double> = WEIGHT.findAll(text).mapNotNull { match ->
-        val number = match.groupValues[1].let { if (THOUSANDS.matches(it)) it.replace(".", "") else it.replace(',', '.') }
         val kilos = match.groupValues[2].lowercase(Locale.ROOT).first() in "kq"
+        // "1.000 g" is a thousand grams; "1.250 kg" is one and a quarter kilos.
+        val number = match.groupValues[1].let { if (!kilos && THOUSANDS.matches(it)) it.replace(".", "") else it.replace(',', '.') }
         number.toDoubleOrNull()?.let { if (kilos) it * 1000 else it }
     }.toList()
 
