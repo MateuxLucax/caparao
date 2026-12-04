@@ -155,6 +155,7 @@
     <string name="prep_rdt_text">Uma gota de água antes de moer reduz a estática.</string>
     <string name="prep_grind_title">Moa os grãos</string>
     <string name="prep_grind_text">Moa logo antes de encher a cesta.</string>
+    <string name="prep_grind_brew_text">Moa logo antes de preparar.</string>
     <string name="prep_wdt_title">Distribua com a agulha</string>
     <string name="prep_wdt_text">Solte os grumos até o fundo da cesta.</string>
     <string name="prep_tamp_title">Compacte</string>

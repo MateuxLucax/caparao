@@ -20,6 +20,11 @@ enum class PrepStep(@StringRes val title: Int, @StringRes val text: Int?, val ta
     FILTER_GROUNDS(R.string.prep_grounds_title, R.string.prep_filter_grounds_text, "grounds"),
     PRESS_GROUNDS(R.string.prep_grounds_title, R.string.prep_press_grounds_text, "grounds"),
     PRESS_SCALE(R.string.prep_press_scale_title, R.string.prep_press_scale_text, "press-scale"),
+    ;
+
+    /** The instruction in [mode]: only espresso has a basket to fill after grinding (#569). */
+    @StringRes
+    fun text(mode: BrewMode): Int? = if (this == GRIND && mode != BrewMode.ESPRESSO) R.string.prep_grind_brew_text else text
 }
 
 /** The preparation screens of [mode], in order (#567, #569); Ready is on the last one. */

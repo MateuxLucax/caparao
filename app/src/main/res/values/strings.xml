@@ -159,6 +159,7 @@
     <string name="prep_rdt_text">A drop of water before grinding cuts the static.</string>
     <string name="prep_grind_title">Grind the beans</string>
     <string name="prep_grind_text">Grind right before you fill the basket.</string>
+    <string name="prep_grind_brew_text">Grind right before you brew.</string>
     <string name="prep_wdt_title">Stir with the needle</string>
     <string name="prep_wdt_text">Break up the clumps down to the bottom of the basket.</string>
     <string name="prep_tamp_title">Tamp</string>

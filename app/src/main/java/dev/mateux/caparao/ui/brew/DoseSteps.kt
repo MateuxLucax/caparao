@@ -737,7 +737,7 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
-                step.text?.let {
+                step.text(state.mode)?.let {
                     Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 if (step == PrepStep.GRIND) GrindTweak(state, actions)
