@@ -71,14 +71,16 @@ class AppTest {
     private val actions = AppActions(requestBluetoothPermissions = { true }, bluetoothPermissionGranted = { true }, enableBluetooth = {}, openAppSettings = {}, requestLocalNetwork = { true })
 
     /**
-     * A connected scale whose replay stays paused, as EndToEndTest holds its replay during navigation: readings keep
-     * the Compose test from going idle on the emulator (#583).
+     * A connected scale playing the end of a press brew once, at 8×: about two seconds of live readings, the weight
+     * reaching 0.0 g only once the press is lifted. The readings end, so even a slow emulator lets Compose settle; Home
+     * itself goes still as soon as the weight holds (#583).
      */
     private val scale = ReplayScaleSource(
         scope,
         context.assets.open("sessions/press-ramp.jsonl").bufferedReader().use { it.readLines() },
         startAtMs = 38_300,
-        startPaused = true,
+        playbackSpeed = 8.0,
+        repeat = false,
     )
 
     private fun text(id: Int) = context.getString(id)
@@ -153,6 +155,8 @@ class AppTest {
         compose.setContent { AppTheme { App(factory(scale), scale, onboardingDone = true, actions, "1.0-test") } }
 
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.scale_connected)), 5_000)
+        // Live readings reach Home until the press ends on an empty scale.
+        compose.waitUntil(10_000) { scale.reading.value?.weightGrams == 0.0 }
         compose.onNodeWithContentDescription(text(R.string.tare)).assertIsEnabled()
         compose.onNodeWithText(text(R.string.mode_manual)).assertIsSelected()
         compose.onNodeWithText(text(R.string.mode_espresso)).assertIsEnabled()
@@ -178,11 +182,12 @@ class AppTest {
     fun espressoOpensTheDoseStepAndBackCloses() {
         compose.setContent { AppTheme { App(factory(scale), scale, onboardingDone = true, actions, "1.0-test") } }
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.scale_connected)), 5_000)
+        compose.waitUntil(10_000) { scale.reading.value?.weightGrams == 0.0 }
 
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertExists()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
+        // Weigh the beans: the press ended on an empty scale, so Next keeps the planned dose.
         compose.onNodeWithText(text(R.string.next)).performClick()
         // The preparation opens on its first screen; Ready waits on the last one (#567).
         compose.onNodeWithText(text(R.string.prep_rdt_title)).assertExists()
