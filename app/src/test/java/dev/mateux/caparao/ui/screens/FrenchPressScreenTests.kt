@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -397,7 +396,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
 
         compose.onAllNodesWithText(text(R.string.guide_remove_press)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.guide_time_up)).assertCountEquals(0)
-        val bitmap = compose.onNodeWithTag("brew-screen").captureToImage().asAndroidBitmap()
+        val bitmap = compose.onNodeWithTag("brew-screen").captureFreshImage().asAndroidBitmap()
         val deadlineColors = listOf(dynamicLightColorScheme(context).errorContainer, dynamicDarkColorScheme(context).errorContainer).map { it.toArgb() }
         assertTrue(
             "the deadline error color is off while the press is being confirmed",

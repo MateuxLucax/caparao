@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
+import dev.mateux.caparao.ui.screens.captureFreshImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -74,7 +74,7 @@ class ScaleReadoutRingTest {
 
     /** Whether the ring's track colour shows at the top of the ring, where a closed ring draws nothing. */
     private fun trackDrawn(track: Color): Boolean {
-        val bitmap = compose.onNodeWithTag("readout").captureToImage().asAndroidBitmap()
+        val bitmap = compose.onNodeWithTag("readout").captureFreshImage().asAndroidBitmap()
         val argb = bitmap.getPixel(bitmap.width / 2, bitmap.width / 20)
         val pixel = Color(argb)
         return abs(pixel.red - track.red) < 0.02f && abs(pixel.green - track.green) < 0.02f && abs(pixel.blue - track.blue) < 0.02f
