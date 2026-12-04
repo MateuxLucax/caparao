@@ -57,7 +57,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import org.junit.rules.ExternalResource
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import kotlin.reflect.KClass
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -173,6 +181,47 @@ internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
 }
 
 /**
+ * A screen test's in-memory database, closed only once nothing can query it any more (#581).
+ *
+ * Make it the outermost rule. JUnit runs `@After` inside every rule, so a database closed there closes while the
+ * compose rule's activity is still alive and its ViewModels still collect Room flows. A query running at that moment
+ * fails with "connection pool has been closed", on whichever test is tearing down. By the time this rule closes the
+ * database, the compose rule has destroyed the activity and cleared its ViewModels. This rule then clears the
+ * ViewModels a test built itself ([keep]) and waits for the queries already running to finish.
+ */
+class ScreenDatabase(
+    configure: RoomDatabase.Builder<BrewDatabase>.() -> RoomDatabase.Builder<BrewDatabase> = { this },
+) : ExternalResource() {
+    /** Room's query and transaction executor, so teardown can see when the last query has finished. */
+    private val queries = Executors.newCachedThreadPool() as ThreadPoolExecutor
+    private val viewModels = ViewModelStore()
+    private var kept = 0
+
+    val db: BrewDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrewDatabase::class.java)
+        .configure()
+        .setQueryExecutor(queries)
+        .build()
+
+    /** A ViewModel built by the test rather than by a screen, cleared before the database closes. */
+    fun <T : ViewModel> keep(type: KClass<T>, create: () -> T): T =
+        ViewModelProvider.create(viewModels, viewModelFactory { addInitializer(type) { create() } })["kept-${kept++}", type]
+
+    override fun after() {
+        viewModels.clear()
+        val main = shadowOf(Looper.getMainLooper())
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (true) {
+            main.idle()
+            if (queries.activeCount == 0 && main.isIdle) break
+            check(System.nanoTime() < deadline) { "Room queries still running 5 s after the test" }
+            Thread.sleep(10)
+        }
+        db.close()
+        queries.shutdown()
+    }
+}
+
+/**
  * The app's screens on the JVM (Robolectric) instead of an emulator: onboarding, every tab, espresso and filter
  * brews, the guided flows and both home-screen widget sizes. The recorded sessions are played frame by frame
  * ([SessionScale]), so every flow is deterministic.
@@ -194,10 +243,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             AppTypography.labelLargeEmphasized, AppTypography.labelMediumEmphasized, AppTypography.labelSmallEmphasized,
         ).forEach { assertEquals(RobotoFlex, it.fontFamily) }
     }
-    @get:Rule
+    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
+    @get:Rule(order = 0)
+    val database = ScreenDatabase { addCallback(SeedBuiltInRecipes).allowMainThreadQueries() }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    @get:Rule
+    @get:Rule(order = 2)
     val testName = TestName()
 
     protected val context = ApplicationProvider.getApplicationContext<Context>()
@@ -216,7 +269,11 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         requestNotificationsPermission = { notificationPermissionRequests++; notificationsGranted = notificationPermissionRequestResult; notificationsGranted },
         notificationsPermissionGranted = { notificationsGranted },
     )
-    protected val db = Room.inMemoryDatabaseBuilder(context, BrewDatabase::class.java).addCallback(SeedBuiltInRecipes).allowMainThreadQueries().build()
+    protected val db = database.db
+
+    /** A ViewModel the test builds itself instead of a screen, cleared before the database closes (#581). */
+    protected inline fun <reified T : ViewModel> keep(noinline create: () -> T): T = database.keep(T::class, create)
+
     protected val brews = BrewRepository(db.brews())
     protected val recipes = RecipeRepository(db.recipes())
     protected val brewSuggestions = BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
@@ -255,7 +312,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     fun tearDown() {
         runBlocking { diagnostics.stop() }
         diagnosticScope.cancel()
-        db.close()
     }
 
     protected fun text(id: Int) = context.getString(id)

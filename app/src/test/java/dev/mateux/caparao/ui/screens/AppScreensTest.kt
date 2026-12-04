@@ -36,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.ui.App
@@ -48,7 +47,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -105,7 +103,11 @@ import org.junit.Test
 // A phone-sized screen: Robolectric's default (320x470 px) leaves the guide's buttons off screen.
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class AppScreensTest {
-    @get:Rule
+    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
+    @get:Rule(order = 0)
+    val database = ScreenDatabase()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -121,7 +123,7 @@ abstract class AppScreensTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private val db = Room.inMemoryDatabaseBuilder(context, BrewDatabase::class.java).build()
+    private val db = database.db
     private val brews = BrewRepository(db.brews())
     private val recipes = RecipeRepository(db.recipes())
     private val coffeeBags = CoffeeBagRepository(db.coffeeBags())
@@ -174,7 +176,6 @@ abstract class AppScreensTest {
     @After
     fun tearDown() {
         scope.cancel()
-        db.close()
     }
 
     /** [seconds] of readings at 10 Hz moving from [from] to [to] grams; the brew clock moves with them. */
