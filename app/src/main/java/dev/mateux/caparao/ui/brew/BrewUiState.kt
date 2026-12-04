@@ -52,6 +52,8 @@ data class BrewUiState(
     val recipe: Recipe? = null,
     /** Filter and French press preparation checklist marks, kept if setup needs to be lifted and tared again. */
     val preparationChecks: Set<Int> = emptySet(),
+    /** On the preparation step: which of [prepSteps] is shown (#567); 0 for modes still on one checklist screen. */
+    val prepIndex: Int = 0,
     /** Filter or French press with a recipe's steps, once brewing: where the guide stands (#103, #125). */
     val guide: StepState? = null,
     /** The post-4:00 French press removal was confirmed by stable near-zero scale readings. */

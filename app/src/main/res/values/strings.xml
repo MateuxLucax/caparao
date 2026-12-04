@@ -155,6 +155,17 @@
     <string name="prepare_dripper_server">Dripper and server on the scale</string>
     <string name="prepare_press_scale">Press on the scale</string>
     <string name="prepare_ready">Ready</string>
+    <string name="prep_rdt_title">Spritz the beans</string>
+    <string name="prep_rdt_text">A drop of water before grinding cuts the static.</string>
+    <string name="prep_grind_title">Grind the beans</string>
+    <string name="prep_grind_text">Grind right before you fill the basket.</string>
+    <string name="prep_wdt_title">Stir with the needle</string>
+    <string name="prep_wdt_text">Break up the clumps down to the bottom of the basket.</string>
+    <string name="prep_tamp_title">Tamp</string>
+    <string name="prep_tamp_text">Level the bed, then press firmly.</string>
+    <string name="prep_puck_screen_title">Add the puck screen</string>
+    <string name="prep_puck_screen_text">Then lock the portafilter in.</string>
+    <string name="prep_step_count">%1$d of %2$d</string>
     <string name="espresso_place_cup">Put the cup on the scale</string>
     <string name="espresso_place_cup_text">The scale tares once the cup is steady.</string>
     <string name="tare_now">Tare now</string>

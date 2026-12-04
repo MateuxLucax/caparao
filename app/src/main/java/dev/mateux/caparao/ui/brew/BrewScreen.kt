@@ -183,7 +183,7 @@ fun BrewScreen(
     val closeBrew = {
         if (state.step == BrewStep.LIVE && (state.phase == BrewPhase.BREWING || state.phase == BrewPhase.PAUSED)) confirmStop = true else onClose()
     }
-    // Back goes one step back before Live (#185): Beans to Coffee or Dose, Coffee to Dose, Prepare to Beans; on the Dose step it closes the brew.
+    // Back goes one step back before Live (#185): Beans to Coffee or Dose, Coffee to Dose, Prepare to Beans (one screen at a time, #567); on the Dose step it closes the brew.
     // In Live it asks to restart the brew, which drops what was recorded (#287); the X keeps the stop dialog above.
     var confirmRestart by rememberSaveable { mutableStateOf(false) }
     val back = {
@@ -278,6 +278,8 @@ fun BrewScreen(
                 steps = if (state.recipe != null) state.steps else emptyList(),
                 stepIndex = state.guide?.index,
                 coffee = state.bags.isNotEmpty(),
+                prepCount = prepSteps(state.mode).size,
+                prepIndex = state.prepIndex,
             )
             val still = animationsOff()
             val density = LocalDensity.current
@@ -306,7 +308,7 @@ fun BrewScreen(
                     BrewStep.WEIGH -> WeighStep(state, viewModel::tare, viewModel::setDose, vibrate = viewModel.phoneVibrates)
                     BrewStep.PREPARE_PORTAFILTER -> when (state.mode) {
                         BrewMode.FILTER, BrewMode.FRENCH_PRESS -> PrepareStep(state, viewModel::setPreparationCheck, viewModel::ready)
-                        BrewMode.ESPRESSO -> PortafilterStep(state, viewModel::ready, onEditAdjustment = {
+                        BrewMode.ESPRESSO -> PortafilterStep(state, viewModel::nextPrep, viewModel::ready, onEditAdjustment = {
                             state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
                         })
                     }

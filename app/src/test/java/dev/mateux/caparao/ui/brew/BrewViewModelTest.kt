@@ -343,6 +343,42 @@ class BrewViewModelTest {
         }
     }
 
+    /** Espresso prepares on one screen per step (#567): Next walks them, Back walks them back, then returns to Beans. */
+    @Test
+    fun espressoPreparationWalksItsScreensForwardAndBack() {
+        val vm = viewModel(BrewMode.ESPRESSO)
+        vm.begin()
+        vm.setDose(18.0)
+        assertEquals(0, vm.uiState.value.prepIndex)
+        repeat(6) { vm.nextPrep() }
+        assertEquals("Next stops on the last screen", 4, vm.uiState.value.prepIndex)
+        vm.backOneStep()
+        assertEquals(3, vm.uiState.value.prepIndex)
+        assertEquals(BrewStep.PREPARE_PORTAFILTER, vm.uiState.value.step)
+        repeat(3) { vm.backOneStep() }
+        assertEquals(0, vm.uiState.value.prepIndex)
+        vm.backOneStep()
+        assertEquals("from the first screen, back to Beans", BrewStep.WEIGH, vm.uiState.value.step)
+        vm.setDose(18.0)
+        assertEquals("weighing again starts the preparation over", 0, vm.uiState.value.prepIndex)
+        vm.end()
+    }
+
+    /** Filter and French press still prepare on one checklist screen: Next does nothing there (#567). */
+    @Test
+    fun nextPrepDoesNothingOnAChecklistPreparation() {
+        listOf(BrewMode.FILTER, BrewMode.FRENCH_PRESS).forEach { mode ->
+            val vm = viewModel(mode)
+            vm.begin()
+            vm.setDose(20.0)
+            vm.nextPrep()
+            assertEquals(0, vm.uiState.value.prepIndex)
+            vm.backOneStep()
+            assertEquals("$mode: Back still returns to Beans", BrewStep.WEIGH, vm.uiState.value.step)
+            vm.end()
+        }
+    }
+
     /** Dose has no step before it: Back closes the brew on the screen, and the ViewModel stays on Dose (#185). */
     @Test
     fun backOneStepOnTheDoseStepDoesNothing() {
@@ -392,6 +428,7 @@ class BrewViewModelTest {
         assertTrue(diagnostics.events.contains(DiagnosticEvent.BrewInterrupted))
         val prepare = vm.uiState.value
         assertEquals(BrewStep.PREPARE_PORTAFILTER, prepare.step)
+        assertEquals("restart lands on the last preparation screen (#567)", 4, prepare.prepIndex)
         assertEquals(BrewPhase.WAITING_FOR_CUP, prepare.phase)
         assertEquals(0L, prepare.elapsedMs)
         assertEquals(18.0, prepare.dose!!, 0.0)

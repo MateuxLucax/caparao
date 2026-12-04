@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.clickable
@@ -636,33 +637,37 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
     }
 }
 
-/** Espresso puck preparation; checks are local to this visit and never affect the Ready action. */
+/**
+ * Espresso puck preparation, one screen per step (#567): Next walks RDT, Grind, WDT, Tamp and Puck screen, and Ready on
+ * the last one arms the shot. Back walks the screens back through the view model.
+ */
 @Composable
-fun PortafilterStep(state: BrewUiState, onReady: () -> Unit, onEditAdjustment: () -> Unit = {}) {
+fun PortafilterStep(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit = {}) {
     val locale = LocalConfiguration.current.locales[0]
-    var checked by remember { mutableStateOf(setOf<Int>()) }
+    val steps = prepSteps(state.mode)
+    val index = state.prepIndex.coerceIn(0, steps.lastIndex)
+    val last = index == steps.lastIndex
     val grind = state.recipe?.grind?.let { recipeGrind -> (state.activeAdjustment?.grind ?: recipeGrind).toString() }
     val temp = state.recipe?.waterTempCelsius?.let { recipeTemp -> "${state.activeAdjustment?.waterTempCelsius ?: recipeTemp} ${stringResource(R.string.unit_celsius)}" }
-    val items = listOf(
-        PrepRowData(stringResource(R.string.prepare_rdt)),
-        PrepRowData(stringResource(R.string.prepare_grind), grind),
-        PrepRowData(stringResource(R.string.prepare_wdt)),
-        PrepRowData(stringResource(R.string.prepare_tamp)),
-        PrepRowData(stringResource(R.string.prepare_puck_screen)),
-    )
     val still = animationsOff()
-    val allChecked = checked.size == items.size
-    // Ready springs once when every item is checked (#198). It rests in the default color and stays enabled: the checks never block it.
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    // Each new screen springs the picture once; Ready springs as it arrives on the last screen, as it did when the checklist filled (#198).
     val readyScale = remember { Animatable(1f) }
     val pictureScale = remember { Animatable(1f) }
-    LaunchedEffect(allChecked) {
-        if (allChecked && !still) {
+    var seen by remember { mutableStateOf(index) }
+    LaunchedEffect(index) {
+        val forward = index > seen
+        seen = index
+        if (forward && !still) {
             launch {
                 pictureScale.animateTo(1.06f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
                 pictureScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
             }
-            readyScale.snapTo(1.06f)
-            readyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
+            if (last) {
+                readyScale.snapTo(1.06f)
+                readyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
+            }
         } else {
             pictureScale.snapTo(1f)
             readyScale.snapTo(1f)
@@ -671,8 +676,7 @@ fun PortafilterStep(state: BrewUiState, onReady: () -> Unit, onEditAdjustment: (
     Box(Modifier.fillMaxSize().padding(24.dp)) {
       val compact = LocalConfiguration.current.screenHeightDp < 700
       Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        GuideHeader(GuideStage.PREPARE_PORTAFILTER)
-        if (!compact) PortafilterPicture(checked.size, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
+        if (!compact) PortafilterPicture(index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.small,
@@ -688,26 +692,60 @@ fun PortafilterStep(state: BrewUiState, onReady: () -> Unit, onEditAdjustment: (
             )
         }
         if (state.bagId != null) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(top = if (compact) 12.dp else 16.dp).testTag("portafilter-list"),
-            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-        ) {
-            items.forEachIndexed { index, item ->
-                PrepItem(item, index, checked = index in checked, still = still) { isChecked ->
-                    checked = if (isChecked) checked + index else checked - index
+        AnimatedContent(
+            index,
+            Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else Motion.springAxisX(targetState > initialState, density) },
+            label = "prep step",
+        ) { shown ->
+            val step = steps[shown]
+            Column(
+                Modifier.fillMaxSize().testTag("portafilter-step-${step.tag}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            ) {
+                Text(
+                    stringResource(R.string.prep_step_count, shown + 1, steps.size),
+                    Modifier.testTag("portafilter-step-count"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
+                step.text?.let {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
+                if (step == PrepStep.GRIND && grind != null) GrindSetting(grind, temp)
             }
         }
         Button(
-            onClick = onReady,
-            modifier = Modifier.testTag("portafilter-ready").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
+            onClick = {
+                if (last) {
+                    onReady()
+                } else {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onNext()
+                }
+            },
+            modifier = Modifier.testTag(if (last) "portafilter-ready" else "portafilter-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
                 .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
             shapes = ButtonDefaults.shapes(),
         ) {
-            Text(stringResource(R.string.prepare_ready), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (last) R.string.prepare_ready else R.string.next), style = MaterialTheme.typography.titleMedium)
         }
       }
     }
+}
+
+/** The grind to set on the grinder, large, with the water temperature under it when the recipe has one. */
+@Composable
+private fun GrindSetting(grind: String, temp: String?) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = 8.dp)) {
+        Column(Modifier.padding(horizontal = 32.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.recipe_grind), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(grind, Modifier.testTag("portafilter-grind"), style = MaterialTheme.typography.displayMedium.merge(flex(700, 85)), color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+    temp?.let { Text(it, Modifier.testTag("portafilter-temp"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** Filter or French press preparation; checklist marks survive a return, and never gate Ready. */
