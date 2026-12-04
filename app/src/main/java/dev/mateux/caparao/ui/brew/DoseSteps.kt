@@ -638,11 +638,11 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
 }
 
 /**
- * Espresso puck preparation, one screen per step (#567): Next walks RDT, Grind, WDT, Tamp and Puck screen, and Ready on
- * the last one arms the shot. Back walks the screens back through the view model.
+ * The preparation, one screen per step (#567, #569): Next walks the mode's [prepSteps], and Ready on the last one tares
+ * and arms as before. Back walks the screens back through the view model.
  */
 @Composable
-fun PortafilterStep(
+fun PreparationStep(
     state: BrewUiState,
     onNext: () -> Unit,
     onReady: () -> Unit,
@@ -660,13 +660,13 @@ fun PortafilterStep(
         if (trimTo != null) {
             TrimDose(state, trimTo, actions.tare, actions.confirmDose, actions.vibrate)
         } else {
-            PortafilterScreens(state, onNext, onReady, onEditAdjustment, actions)
+            PreparationScreens(state, onNext, onReady, onEditAdjustment, actions)
         }
     }
 }
 
 @Composable
-private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
+private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
     val locale = LocalConfiguration.current.locales[0]
     val steps = prepSteps(state.mode)
     val index = state.prepIndex.coerceIn(0, steps.lastIndex)
@@ -699,7 +699,7 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
     Box(Modifier.fillMaxSize().padding(24.dp)) {
       val compact = LocalConfiguration.current.screenHeightDp < 700
       Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!compact) PortafilterPicture(index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
+        if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
         // The dose chip: tapping it changes this brew's dose (#568).
         val changeDose = stringResource(R.string.prep_dose_change)
         Surface(
@@ -707,7 +707,7 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
             shape = MaterialTheme.shapes.small,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp).clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("portafilter-dose"),
+                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
         ) {
             Text(
                 prepareStrip(state, locale),
@@ -716,7 +716,8 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (state.bagId != null) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
+        // French press brews leave the coffee's adjustment out, so there is nothing to edit here.
+        if (state.bagId != null && state.mode != BrewMode.FRENCH_PRESS) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
         AnimatedContent(
             index,
             Modifier.weight(1f).fillMaxWidth(),
@@ -725,21 +726,25 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
         ) { shown ->
             val step = steps[shown]
             Column(
-                Modifier.fillMaxSize().testTag("portafilter-step-${step.tag}"),
+                Modifier.fillMaxSize().testTag("prep-step-${step.tag}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 Text(
                     stringResource(R.string.prep_step_count, shown + 1, steps.size),
-                    Modifier.testTag("portafilter-step-count"),
+                    Modifier.testTag("prep-step-count"),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
-                step.text?.let {
+                step.text(state.mode)?.let {
                     Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 if (step == PrepStep.GRIND) GrindTweak(state, actions)
+                if (step == PrepStep.GRIND && state.mode == BrewMode.FRENCH_PRESS && state.recipe != null) {
+                    Text(stringResource(R.string.prep_this_brew_only), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (step == PrepStep.RINSE) RinseWater(state, actions, compact)
             }
         }
         Button(
@@ -751,7 +756,7 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                     onNext()
                 }
             },
-            modifier = Modifier.testTag(if (last) "portafilter-ready" else "portafilter-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
+            modifier = Modifier.testTag(if (last) "prep-ready" else "prep-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
                 .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
             shapes = ButtonDefaults.shapes(),
         ) {
@@ -764,157 +769,17 @@ private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
     }
 }
 
-/** Filter or French press preparation; checklist marks survive a return, and never gate Ready. */
+/** The preparation's picture: the portafilter, the dripper assembling screen by screen, or the press. */
 @Composable
-fun PrepareStep(state: BrewUiState, onCheck: (Int, Boolean) -> Unit, onReady: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val grind = state.recipe?.grind?.toString()
-    val items = when (state.mode) {
-        BrewMode.FILTER -> listOf(
-            PrepRowData(stringResource(R.string.prepare_rdt)),
-            PrepRowData(stringResource(R.string.prepare_grind), grind),
-            PrepRowData(stringResource(R.string.prepare_dripper_server)),
-            PrepRowData(stringResource(R.string.prepare_rinse_filter)),
-            PrepRowData(stringResource(R.string.prepare_add_grounds)),
-        )
-        BrewMode.FRENCH_PRESS -> listOf(
-            PrepRowData(stringResource(R.string.prepare_rdt)),
-            PrepRowData(stringResource(R.string.prepare_grind), grind),
-            PrepRowData(stringResource(R.string.prepare_add_grounds)),
-            PrepRowData(stringResource(R.string.prepare_press_scale)),
-        )
-        BrewMode.ESPRESSO -> error("Espresso uses PortafilterStep")
-    }
-    val still = animationsOff()
-    val allChecked = state.preparationChecks.size == items.size
-    val readyScale = remember { Animatable(1f) }
-    val pictureScale = remember { Animatable(1f) }
-    LaunchedEffect(allChecked) {
-        if (allChecked && !still) {
-            launch {
-                pictureScale.animateTo(1.06f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-                pictureScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            }
-            readyScale.snapTo(1.06f)
-            readyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-        } else {
-            pictureScale.snapTo(1f)
-            readyScale.snapTo(1f)
-        }
-    }
-    Box(Modifier.fillMaxSize().padding(24.dp)) {
-        val compact = LocalConfiguration.current.screenHeightDp < 700
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            val press = state.mode == BrewMode.FRENCH_PRESS
-            GuideHeader(if (press) GuideStage.PREPARE_FRENCH_PRESS else GuideStage.PREPARE_FILTER)
-            if (!compact) {
-                if (press) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.padding(top = 4.dp).size(128.dp).testTag("press-prepare-picture"),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_french_press), null, Modifier.padding(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                } else {
-                    FilterPicture(
-                        state.preparationChecks.size,
-                        Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value },
-                    )
-                }
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = MaterialTheme.shapes.small,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp),
-            ) {
-                Text(
-                    prepareStrip(state, locale),
-                    Modifier.testTag(if (press) "press-prepare-dose" else "filter-prepare-dose").padding(horizontal = 14.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(top = if (compact) 12.dp else 16.dp).testTag(if (press) "press-prepare-list" else "filter-prepare-list"),
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
-            ) {
-                items.forEachIndexed { index, item ->
-                    PrepItem(
-                        item,
-                        index,
-                        checked = index in state.preparationChecks,
-                        still = still,
-                        tagPrefix = if (press) "press-prepare" else "filter-prepare",
-                    ) { isChecked -> onCheck(index, isChecked) }
-                }
-            }
-            Button(
-                onClick = onReady,
-                modifier = Modifier.testTag(if (press) "press-prepare-ready" else "filter-prepare-ready").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                    .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(R.string.prepare_ready), style = MaterialTheme.typography.titleMedium)
-            }
-        }
+private fun PrepPicture(mode: BrewMode, index: Int, modifier: Modifier) = when (mode) {
+    BrewMode.ESPRESSO -> PortafilterPicture(index, modifier)
+    BrewMode.FILTER -> FilterPicture(index + 1, modifier)
+    BrewMode.FRENCH_PRESS -> MorphingShape(index, modifier.testTag("press-picture"), MaterialTheme.colorScheme.primaryContainer) {
+        Icon(painterResource(R.drawable.ic_french_press), null, Modifier.fillMaxSize().padding(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 
-private data class PrepRowData(val label: String, val setting: String? = null)
-
-/** Each row owns a switchable portafilter layer; the row itself is the whole touch target. */
-@Composable
-private fun PrepItem(item: PrepRowData, index: Int, checked: Boolean, still: Boolean, tagPrefix: String = "portafilter", onCheckedChange: (Boolean) -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    val tick = remember { Animatable(if (still || !checked) 1f else 0.8f) }
-    val corner by animateFloatAsState(if (checked) 50f else if (index == 0 || index == 4) 22f else 8f, if (still) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "prep corner")
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) .98f else 1f, if (still) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "prep press")
-    LaunchedEffect(checked) {
-        if (checked && !still) {
-            tick.snapTo(0.8f)
-            tick.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).graphicsLayer { scaleX = press; scaleY = press }
-            .clip(RoundedCornerShape(corner.dp))
-            .background(if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .toggleable(value = checked, role = Role.Checkbox, interactionSource = interactionSource, indication = null, onValueChange = { isChecked ->
-                if (isChecked) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onCheckedChange(isChecked)
-            })
-            .testTag("$tagPrefix-row-$index")
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(28.dp).graphicsLayer { scaleX = tick.value; scaleY = tick.value }, contentAlignment = Alignment.Center) {
-            val primary = MaterialTheme.colorScheme.primary
-            val onPrimary = MaterialTheme.colorScheme.onPrimary
-            val outline = MaterialTheme.colorScheme.outline
-            Canvas(Modifier.size(26.dp)) {
-                if (checked) {
-                    val path = Path().apply { addOval(Rect(Offset.Zero, Size(size.width, size.height))) }
-                    drawPath(path, primary)
-                    val p = Path().apply { moveTo(size.width * .25f, size.height * .52f); lineTo(size.width * .43f, size.height * .68f); lineTo(size.width * .76f, size.height * .34f) }
-                    drawPath(p, onPrimary, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                } else drawCircle(outline, style = Stroke(width = 1.7.dp.toPx()))
-            }
-        }
-        Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-        item.setting?.let { setting ->
-            Surface(color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.small) {
-                Text(setting, Modifier.testTag("$tagPrefix-grind-setting").padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge, color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-/** The portafilter picture and its morphing shape pulse together when preparation is complete. */
+/** The portafilter picture; its shape morphs with each preparation screen. */
 @Composable
 private fun PortafilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -938,7 +803,7 @@ private fun FilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
         ).value
     }
     val colors = MaterialTheme.colorScheme
-    MorphingShape(checkedCount, modifier.testTag("filter-prepare-picture"), colors.primaryContainer) {
+    MorphingShape(checkedCount, modifier.testTag("filter-picture"), colors.primaryContainer) {
         Canvas(Modifier.fillMaxSize()) {
             with(DripperArt) { drawDripper(reveal, colors.primary, colors.onPrimaryContainer) }
         }

@@ -312,16 +312,19 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         assertMilestone(R.string.milestone_beans)
         compose.onNodeWithTag("weigh-step-next").performClick()
 
-        waitFor(R.string.prepare_press_title)
+        waitForPreparation()
         assertMilestone(R.string.milestone_prepare_press)
         val beanWeighTares = scale.tareCommands
-        compose.onNodeWithTag("press-prepare-picture").assertIsDisplayed()
-        listOf(R.string.prepare_rdt, R.string.prepare_grind, R.string.prepare_add_grounds, R.string.prepare_press_scale)
-            .forEach { compose.onNodeWithText(text(it)).assertIsDisplayed() }
-        compose.onNodeWithTag("press-prepare-ready").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("press-picture").assertIsDisplayed()
+        listOf("rdt", "grind", "grounds", "press-scale").forEachIndexed { index, tag ->
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
+            if (index < 3) compose.onNodeWithTag("prep-next").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
         play(scale, 0) // a reading after Beans cannot start the brew; the zeros after Ready finish the tare
         compose.waitForIdle()
-        waitFor(R.string.prepare_press_title)
+        compose.onNodeWithTag("prep-step-press-scale").assertIsDisplayed()
         assertEquals("only Ready starts the tare", beanWeighTares, scale.tareCommands)
         click(R.string.prepare_ready)
         assertTrue("Ready starts the tare", scale.tareCommands > beanWeighTares)

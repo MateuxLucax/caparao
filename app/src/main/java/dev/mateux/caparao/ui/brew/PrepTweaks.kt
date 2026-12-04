@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +68,7 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.GrindInputDialog
+import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.TabularFlex
@@ -85,6 +87,7 @@ class PrepTweakActions(
     val changeDose: (Double) -> Unit = {},
     val confirmDose: (Double) -> Unit = {},
     val tare: () -> Unit = {},
+    val stepRinseTarget: (Int) -> Unit = {},
     /** Settings allows the phone to buzz, as on the beans step. */
     val vibrate: Boolean = false,
 )
@@ -118,7 +121,7 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
                     Modifier.widthIn(min = 120.dp)
                         .clickable(onClickLabel = typeLabel, role = Role.Button) { typing = true }
                         .semantics(mergeDescendants = true) { contentDescription = "$name $value" }
-                        .testTag("portafilter-grind"),
+                        .testTag("prep-grind"),
                     transitionSpec = {
                         if (still) {
                             EnterTransition.None togetherWith ExitTransition.None
@@ -158,7 +161,7 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
             ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, tempName)) }
             Text(
                 text,
-                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("portafilter-temp"),
+                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
                 style = MaterialTheme.typography.titleMedium.merge(TabularFlex),
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -311,6 +314,83 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
                 Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+/**
+ * The filter rinse (#569): the water poured on the paper since the screen opened, on a ring against the target, with
+ * − and + for this brew only. Nothing tares here (#202). The first reach springs the ring and buzzes if Settings
+ * allows; Next never waits for it.
+ */
+@Composable
+internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: Boolean) {
+    val locale = LocalConfiguration.current.locales[0]
+    val g = stringResource(R.string.unit_grams)
+    val target = state.rinseTargetGrams
+    val poured = state.rinsePoured
+    val progress by animateFloatAsState((poured / target).coerceIn(0.0, 1.0).toFloat(), Motion.standard(), label = "rinse")
+    val reached = state.connected && poured >= target
+    val still = animationsOff()
+    val haptic = LocalHapticFeedback.current
+    val openedAtTarget = remember { reached }
+    var latched by remember { mutableStateOf(false) }
+    LaunchedEffect(reached) { if (reached) latched = true }
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(latched) {
+        if (!latched || openedAtTarget) return@LaunchedEffect
+        if (actions.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (still) return@LaunchedEffect
+        val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
+        pulse.animateTo(1.08f, bounce)
+        pulse.animateTo(1f, bounce)
+    }
+    // One TalkBack node for the ring: what was poured of the target, not two separate numbers.
+    val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
+    Box(
+        Modifier.padding(top = 4.dp).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+            .testTag("rinse-ring").clearAndSetSemantics { contentDescription = ringDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxSize(),
+            strokeWidth = 12.dp,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "${wholeGrams(poured, locale)} $g",
+                Modifier.testTag("rinse-poured"),
+                style = MaterialTheme.typography.headlineMedium.merge(TabularFlex).merge(flex(800)),
+                color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(R.string.prep_rinse_of, wholeGrams(target, locale)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    val name = stringResource(R.string.prep_rinse_target)
+    val text = "${wholeGrams(target, locale)} $g"
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepRinseTarget(-1) },
+            shapes = IconButtonDefaults.shapes(),
+            enabled = target > RINSE_GRAMS.start,
+            modifier = Modifier.size(40.dp).testTag("rinse-less"),
+        ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
+        Text(
+            "$name $text",
+            Modifier.widthIn(min = 120.dp).padding(horizontal = 4.dp).testTag("rinse-target"),
+            style = MaterialTheme.typography.titleSmall.merge(TabularFlex),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        FilledTonalIconButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepRinseTarget(1) },
+            shapes = IconButtonDefaults.shapes(),
+            enabled = target < RINSE_GRAMS.endInclusive,
+            modifier = Modifier.size(40.dp).testTag("rinse-more"),
+        ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name)) }
     }
 }
 

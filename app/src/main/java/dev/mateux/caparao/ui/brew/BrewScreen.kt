@@ -203,6 +203,7 @@ fun BrewScreen(
             changeDose = viewModel::changeDose,
             confirmDose = viewModel::confirmDose,
             tare = viewModel::tare,
+            stepRinseTarget = viewModel::stepRinseTarget,
             vibrate = viewModel.phoneVibrates,
         )
     }
@@ -318,18 +319,15 @@ fun BrewScreen(
                     )
                     BrewStep.COFFEE -> CoffeeStep(state, viewModel::selectBag, viewModel::continueToBeans, viewModel::retryScale, viewModel::setFollowRecipe, onEditAdjustment)
                     BrewStep.WEIGH -> WeighStep(state, viewModel::tare, viewModel::setDose, vibrate = viewModel.phoneVibrates)
-                    BrewStep.PREPARE_PORTAFILTER -> when (state.mode) {
-                        BrewMode.FILTER, BrewMode.FRENCH_PRESS -> PrepareStep(state, viewModel::setPreparationCheck, viewModel::ready)
-                        BrewMode.ESPRESSO -> PortafilterStep(
-                            state,
-                            viewModel::nextPrep,
-                            viewModel::ready,
-                            onEditAdjustment = {
-                                state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
-                            },
-                            actions = prepActions,
-                        )
-                    }
+                    BrewStep.PREPARE_PORTAFILTER -> PreparationStep(
+                        state,
+                        viewModel::nextPrep,
+                        viewModel::ready,
+                        onEditAdjustment = {
+                            state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
+                        },
+                        actions = prepActions,
+                    )
                     BrewStep.LIVE -> LiveStep(state, viewModel, guided) { confirmStop = true }
                     BrewStep.SUMMARY -> SummaryStep(
                         state,

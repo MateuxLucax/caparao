@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assertAll
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -108,6 +109,7 @@ import dev.mateux.caparao.ui.brew.FlowPoint
 import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewsViewModel
+import dev.mateux.caparao.ui.brew.DEFAULT_RINSE_GRAMS
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.home.HomeViewModel
 import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
@@ -147,7 +149,7 @@ import java.time.ZoneId
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
     @Test
-    fun filterPrepareMarksSurviveAStepBack() {
+    fun filterPreparationStartsOverAfterAStepBack() {
         settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
         open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
@@ -155,14 +157,16 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
         click(R.string.next)
         click(R.string.next)
-        waitFor(R.string.prepare_filter_title)
-        compose.onNodeWithTag("filter-prepare-row-0").performClick()
-        compose.onNodeWithTag("filter-prepare-row-0").assert(isOn())
+        waitForPreparation()
+        compose.onNodeWithTag("prep-next").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-grind"), 5_000)
+        tapBack()
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
         tapBack()
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        waitFor(R.string.prepare_filter_title)
-        compose.onNodeWithTag("filter-prepare-row-0").assert(isOn())
+        waitForPreparation()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
     }
 
     /** The saved summary closes through Back; it has no X (#185, Summary row). */
@@ -204,7 +208,7 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         compose.waitForIdle()
     }
 
-    /** Filter checklist follows its recipe, and weighing alone does not tare the dripper and server. */
+    /** Filter prepares on one screen per step, rinse included, and nothing tares the dripper and server before Ready (#569). */
     @Test
     fun filterPrepareStepWaitsForReady() {
         settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
@@ -217,30 +221,27 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         val beanWeighTares = scale.tareCommands
         click(R.string.next)
 
-        waitFor(R.string.prepare_filter_title)
+        waitForPreparation()
         assertEquals("the filter is not tared during preparation", beanWeighTares, scale.tareCommands)
-        compose.onNodeWithContentDescription(text(R.string.milestone_prepare)).assertIsDisplayed()
-        compose.onNodeWithTag("filter-prepare-picture").assertIsDisplayed()
-        compose.onNodeWithTag("filter-prepare-dose").assertIsDisplayed()
-        // The single source of the filter row order: the dripper and server are on the scale before the filter is rinsed (#457).
-        listOf(
-            R.string.prepare_rdt,
-            R.string.prepare_grind,
-            R.string.prepare_dripper_server,
-            R.string.prepare_rinse_filter,
-            R.string.prepare_add_grounds,
-        ).forEachIndexed { row, label ->
-            compose.onNodeWithTag("filter-prepare-row-$row").assertIsDisplayed().assertTextContains(text(label))
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.milestone_and_step, text(R.string.milestone_prepare), text(R.string.prep_rdt_title)),
+        ).assertIsDisplayed()
+        compose.onNodeWithTag("filter-picture").assertIsDisplayed()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        // The single source of the filter screen order: the dripper and server are on the scale before the filter is rinsed (#457).
+        listOf("rdt", "grind", "dripper", "rinse", "grounds").forEachIndexed { index, tag ->
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
+            if (tag == "rinse") {
+                // TalkBack reads the ring as one: nothing poured yet of the 50 g target.
+                compose.onNodeWithTag("rinse-ring").assertIsDisplayed()
+                    .assertContentDescriptionEquals(context.getString(R.string.prep_rinse_poured, "0", "50"))
+                compose.onNodeWithTag("rinse-target").assertTextContains(DEFAULT_RINSE_GRAMS.toInt().toString(), substring = true)
+            }
+            if (index < 4) compose.onNodeWithTag("prep-next").performClick()
+            compose.waitForIdle()
         }
-        compose.onNodeWithTag("filter-prepare-grind-setting", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("filter-prepare-ready").assertIsDisplayed().assertIsEnabled()
-        compose.onNodeWithTag("filter-prepare-row-0").performClick()
-        compose.onNodeWithTag("filter-prepare-row-0").assert(isOn())
-        (1..4).forEach { index ->
-            compose.onNodeWithTag("filter-prepare-row-$index").performClick()
-        }
-        compose.onAllNodes(isToggleable()).assertAll(isOn())
-        compose.onNodeWithTag("filter-prepare-ready").assertIsDisplayed().assertIsEnabled()
+        assertEquals("the screens and the rinse never tare", beanWeighTares, scale.tareCommands)
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
 
         click(R.string.prepare_ready)
         compose.waitForIdle()
@@ -302,9 +303,10 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
             context.getString(R.string.milestone_and_step, text(R.string.milestone_brew), text(R.string.step_bloom)),
         ).assertIsDisplayed()
         // The brew segments fill as their step opens (shown at once with animations off): earlier ones full, later ones empty.
-        compose.onNodeWithTag("milestone-fill-2", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("milestone-fill-3", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("milestone-fill-4", useUnmergedTree = true).assertDoesNotExist()
+        // Recipe, Beans, five preparation screens (#569), then the brew steps from the bloom at 7.
+        compose.onNodeWithTag("milestone-fill-6", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("milestone-fill-7", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("milestone-fill-8", useUnmergedTree = true).assertDoesNotExist()
         play(scale, 45_000)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_wait)), 5_000)
         compose.onNodeWithTag("countdown-ring").assertIsDisplayed()
@@ -316,7 +318,7 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         compose.onNodeWithContentDescription(
             context.getString(R.string.milestone_and_step, text(R.string.milestone_brew), text(R.string.step_swirl)),
         ).assertIsDisplayed()
-        compose.onNodeWithTag("milestone-fill-4", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("milestone-fill-8", useUnmergedTree = true).assertExists()
         play(scale, 59_000)
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.guide_pour, Format.grams(100.0, locale))), 5_000)
         compose.waitForIdle()

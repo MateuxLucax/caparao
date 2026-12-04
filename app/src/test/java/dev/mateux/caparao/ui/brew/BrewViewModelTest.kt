@@ -262,8 +262,8 @@ class BrewViewModelTest {
         val vm = viewModel(BrewMode.FRENCH_PRESS)
         vm.begin()
         vm.setDose(20.0)
-        vm.setPreparationCheck(1, true)
-        hold(600.0, 2.0) // the press goes on after Beans, while the optional checklist is open
+        repeat(3) { vm.nextPrep() }
+        hold(600.0, 2.0) // the press goes on after Beans, on its own screen
         assertEquals(BrewStep.PREPARE_PORTAFILTER, vm.uiState.value.step)
         assertTrue("placing the press does not tare before Ready", scale.commands.isEmpty())
 
@@ -273,7 +273,7 @@ class BrewViewModelTest {
         assertEquals(BrewPhase.READY, vm.uiState.value.phase)
         hold(-2.0, 2.2)
         assertEquals(BrewStep.PREPARE_PORTAFILTER, vm.uiState.value.step)
-        assertEquals("checklist marks survive the return", setOf(1), vm.uiState.value.preparationChecks)
+        assertEquals("the return lands on the last screen, where Ready is", 3, vm.uiState.value.prepIndex)
 
         hold(600.0, 0.3)
         vm.ready()
@@ -364,19 +364,97 @@ class BrewViewModelTest {
         vm.end()
     }
 
-    /** Filter and French press still prepare on one checklist screen: Next does nothing there (#567). */
+    /** Filter walks five screens and French press four, forward and back, as espresso does (#569). */
     @Test
-    fun nextPrepDoesNothingOnAChecklistPreparation() {
-        listOf(BrewMode.FILTER, BrewMode.FRENCH_PRESS).forEach { mode ->
+    fun filterAndPressWalkTheirScreensForwardAndBack() {
+        mapOf(BrewMode.FILTER to 5, BrewMode.FRENCH_PRESS to 4).forEach { (mode, count) ->
             val vm = viewModel(mode)
             vm.begin()
             vm.setDose(20.0)
-            vm.nextPrep()
+            repeat(count + 2) { vm.nextPrep() }
+            assertEquals("$mode: Next stops on the last screen", count - 1, vm.uiState.value.prepIndex)
+            repeat(count - 1) { vm.backOneStep() }
             assertEquals(0, vm.uiState.value.prepIndex)
             vm.backOneStep()
-            assertEquals("$mode: Back still returns to Beans", BrewStep.WEIGH, vm.uiState.value.step)
+            assertEquals("$mode: from the first screen, back to Beans", BrewStep.WEIGH, vm.uiState.value.step)
+            assertTrue("$mode: the screens never tare", scale.commands.isEmpty())
             vm.end()
         }
+    }
+
+    /** The rinse counts the water from where the screen opened, from either side, never below zero, and never tares (#569). */
+    @Test
+    fun theRinseCountsTheWaterFromWhereItsScreenOpened() {
+        val vm = viewModel(BrewMode.FILTER)
+        vm.begin()
+        vm.setDose(15.0)
+        hold(300.0, 1.0) // dripper and server on the scale
+        repeat(3) { vm.nextPrep() }
+        assertEquals(PrepStep.RINSE, prepSteps(BrewMode.FILTER)[vm.uiState.value.prepIndex])
+        assertEquals(300.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+        assertEquals(0.0, vm.uiState.value.rinsePoured, 0.0)
+        pour(300.0, 332.0, 2.0)
+        assertEquals(32.0, vm.uiState.value.rinsePoured, 0.05)
+        assertEquals(50.0, vm.uiState.value.rinseTargetGrams, 0.0)
+        hold(280.0, 1.0) // the server emptied
+        assertEquals("never below zero", 0.0, vm.uiState.value.rinsePoured, 0.0)
+
+        vm.nextPrep()
+        assertNull("leaving the rinse lets its start go", vm.uiState.value.rinseFromGrams)
+        hold(310.0, 1.0)
+        vm.backOneStep()
+        assertEquals("back onto the rinse counts from there", 310.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+
+        vm.stepRinseTarget(1)
+        assertEquals(60.0, vm.uiState.value.rinseTargetGrams, 0.0)
+        repeat(10) { vm.stepRinseTarget(-1) }
+        assertEquals(10.0, vm.uiState.value.rinseTargetGrams, 0.0)
+        assertTrue("nothing tares during the preparation (#202)", scale.commands.isEmpty())
+        vm.end()
+    }
+
+    /** The rinse never counts from a weight it didn't see: not while the scale is away, nor across a new dose's weighing (#569). */
+    @Test
+    fun theRinseCountsAgainAfterTheScaleReturnsOrTheDoseChanges() {
+        val vm = viewModel(BrewMode.FILTER)
+        vm.begin()
+        vm.setDose(15.0)
+        hold(300.0, 1.0)
+        repeat(2) { vm.nextPrep() }
+        scale.state.value = ScaleState.Failed(ScaleError.CONNECTION_LOST, retrying = true)
+        vm.nextPrep()
+        assertNull("opened without the scale: nothing to count from yet", vm.uiState.value.rinseFromGrams)
+        assertEquals(0.0, vm.uiState.value.rinsePoured, 0.0)
+        scale.state.value = ScaleState.Connected(null)
+        hold(305.0, 1.0)
+        assertEquals("the first reading back counts from there", 305.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+
+        pour(305.0, 320.0, 1.0)
+        vm.changeDose(16.0)
+        assertNull("weighing a new dose lets the rinse's start go", vm.uiState.value.rinseFromGrams)
+        hold(321.0, 1.0)
+        assertNull(vm.uiState.value.rinseFromGrams)
+        vm.confirmDose(16.0)
+        assertEquals("the rinse counts again from where the weighing ended", 321.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+        vm.end()
+    }
+
+    /** A filter dose whose water would pass the scale's range is not offered (#569). */
+    @Test
+    fun aFilterDoseBeyondTheScalesWaterIsRefused() = kotlinx.coroutines.test.runTest {
+        val recipe = v60.copy(targetRatio = 40.0)
+        recipes.save(recipe)
+        val vm = viewModel(BrewMode.FILTER)
+        vm.begin()
+        vm.selectRecipe(recipe)
+        vm.setDose(15.0)
+        vm.changeDose(60.0)
+        assertNull("60 g at 1:40 would be 2400 g of water", vm.uiState.value.trimTo)
+        vm.changeDose(20.0)
+        assertEquals(20.0, vm.uiState.value.trimTo!!, 0.0)
+        vm.confirmDose(20.0)
+        assertEquals(800.0, vm.uiState.value.plannedWater!!, 0.01)
+        vm.end()
     }
 
     /** Dose has no step before it: Back closes the brew on the screen, and the ViewModel stays on Dose (#185). */
@@ -389,16 +467,15 @@ class BrewViewModelTest {
         vm.end()
     }
 
-    /** Going back from Prepare keeps the checklist marks; Ready tares again, as before (#185). */
+    /** Going back from Prepare to Beans and on starts the screens over; Ready tares again, as before (#185). */
     @Test
-    fun backFromPrepareKeepsTheChecklistMarksAndReadyTaresAgain() {
+    fun backFromPrepareStartsTheScreensOverAndReadyTaresAgain() {
         val vm = viewModel(BrewMode.FRENCH_PRESS)
         vm.begin()
         vm.setDose(20.0)
-        vm.setPreparationCheck(1, true)
         vm.backOneStep()
         vm.setDose(20.0)
-        assertEquals(setOf(1), vm.uiState.value.preparationChecks)
+        assertEquals(0, vm.uiState.value.prepIndex)
         hold(600.0, 2.0) // the press is placed again; nothing tares until Ready
         assertTrue("going back and forward does not tare", scale.commands.isEmpty())
         vm.ready()

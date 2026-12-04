@@ -297,7 +297,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         selectSeededCoffee()
         compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        waitFor(R.string.prepare_press_title)
+        waitForPreparation()
         click(R.string.prepare_ready)
         play(scale, 80_000)
         play(scale, 241_100)

@@ -155,13 +155,13 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly
         compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
         click(R.string.next)
         click(R.string.next)
-        waitForPortafilter()
+        waitForPreparation()
         compose.onNodeWithTag("portafilter-picture").assertDoesNotExist()
-        compose.onNodeWithTag("portafilter-dose").assertIsDisplayed()
-        compose.onNodeWithTag("portafilter-step-rdt").assertIsDisplayed()
-        compose.onNodeWithTag("portafilter-next").assertIsDisplayed().assertIsEnabled()
-        walkPortafilter()
-        compose.onNodeWithTag("portafilter-ready").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
     }
 
     /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
@@ -175,11 +175,15 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly
         compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
         click(R.string.next)
         click(R.string.next)
-        waitFor(R.string.prepare_filter_title)
-        compose.onNodeWithTag("filter-prepare-picture").assertDoesNotExist()
-        compose.onNodeWithTag("filter-prepare-dose").assertIsDisplayed()
-        repeat(5) { compose.onNodeWithTag("filter-prepare-row-$it").assertIsDisplayed() }
-        compose.onNodeWithTag("filter-prepare-ready").assertIsDisplayed().assertIsEnabled()
+        waitForPreparation()
+        compose.onNodeWithTag("filter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        repeat(3) { compose.onNodeWithTag("prep-next").performClick() }
+        compose.waitUntilAtLeastOneExists(hasTestTag("rinse-ring"), 5_000)
+        listOf("rinse-ring", "rinse-less", "rinse-more", "prep-next").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
     }
 
     /**
