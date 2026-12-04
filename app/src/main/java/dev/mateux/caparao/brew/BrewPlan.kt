@@ -56,10 +56,7 @@ class BrewPlan private constructor(
         )
         // A dose whose water would go beyond the scale's range is left out with the water, so the ring, the strip
         // and the pour targets all stay the recipe's, consistently (#463 review).
-        val dose = adjustment.doseGrams?.takeIf {
-            !editedForThisBrew && it in BrewLimits.DOSE_GRAMS &&
-                (mode == BrewMode.ESPRESSO || it * tuned.targetRatio in BrewLimits.WATER_GRAMS)
-        }
+        val dose = adjustment.doseGrams?.takeIf { !editedForThisBrew && doseFitsScale(mode, it, tuned.targetRatio) }
         val adjusted = when {
             dose == null -> tuned
             mode == BrewMode.ESPRESSO -> tuned.copy(doseGrams = dose)
@@ -81,7 +78,7 @@ class BrewPlan private constructor(
             waterTempCelsius = tweak.waterTempCelsius ?: current.waterTempCelsius,
         )
         // As with an adjustment, a dose whose water would go beyond the scale's range is left out.
-        val dose = tweak.doseGrams?.takeIf { it in BrewLimits.DOSE_GRAMS && (mode == BrewMode.ESPRESSO || it * targetRatio in BrewLimits.WATER_GRAMS) }
+        val dose = tweak.doseGrams?.takeIf { doseFitsScale(mode, it, targetRatio) }
         val adjusted = when {
             tuned == null || dose == null || dose == tuned.doseGrams -> tuned
             mode == BrewMode.ESPRESSO -> tuned.copy(doseGrams = dose)
@@ -151,3 +148,10 @@ private fun Recipe.withDefaultFrenchPressSteep(): Recipe =
     } else {
         this
     }
+
+/**
+ * A dose the scale can brew in [mode]: within the dose limits and, for filter and French press, with its water at
+ * [targetRatio] within the scale's range. Shared by adjustments, this brew's changes and the dose sheet (#463, #569).
+ */
+fun doseFitsScale(mode: BrewMode, doseGrams: Double, targetRatio: Double): Boolean =
+    doseGrams in BrewLimits.DOSE_GRAMS && (mode == BrewMode.ESPRESSO || doseGrams * targetRatio in BrewLimits.WATER_GRAMS)

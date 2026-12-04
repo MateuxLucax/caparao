@@ -413,6 +413,32 @@ class BrewViewModelTest {
         vm.end()
     }
 
+    /** The rinse never counts from a weight it didn't see: not while the scale is away, nor across a new dose's weighing (#569). */
+    @Test
+    fun theRinseCountsAgainAfterTheScaleReturnsOrTheDoseChanges() {
+        val vm = viewModel(BrewMode.FILTER)
+        vm.begin()
+        vm.setDose(15.0)
+        hold(300.0, 1.0)
+        repeat(2) { vm.nextPrep() }
+        scale.state.value = ScaleState.Failed(ScaleError.CONNECTION_LOST, retrying = true)
+        vm.nextPrep()
+        assertNull("opened without the scale: nothing to count from yet", vm.uiState.value.rinseFromGrams)
+        assertEquals(0.0, vm.uiState.value.rinsePoured, 0.0)
+        scale.state.value = ScaleState.Connected(null)
+        hold(305.0, 1.0)
+        assertEquals("the first reading back counts from there", 305.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+
+        pour(305.0, 320.0, 1.0)
+        vm.changeDose(16.0)
+        assertNull("weighing a new dose lets the rinse's start go", vm.uiState.value.rinseFromGrams)
+        hold(321.0, 1.0)
+        assertNull(vm.uiState.value.rinseFromGrams)
+        vm.confirmDose(16.0)
+        assertEquals("the rinse counts again from where the weighing ended", 321.0, vm.uiState.value.rinseFromGrams!!, 0.0)
+        vm.end()
+    }
+
     /** A filter dose whose water would pass the scale's range is not offered (#569). */
     @Test
     fun aFilterDoseBeyondTheScalesWaterIsRefused() = kotlinx.coroutines.test.runTest {

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.BrewPlan
 import dev.mateux.caparao.brew.BrewSummary
+import dev.mateux.caparao.brew.doseFitsScale
 import dev.mateux.caparao.brew.BrewSession
 import dev.mateux.caparao.brew.BrewTweak
 import dev.mateux.caparao.brew.bagRecipeAdjustment
@@ -380,7 +381,8 @@ class BrewViewModel(
     fun changeDose(grams: Double) {
         val state = _uiState.value
         if (state.step != BrewStep.PREPARE_PORTAFILTER || !doseFits(grams) || grams == state.dose) return
-        _uiState.update { it.copy(trimTo = grams) }
+        // The trim moves the weight on the scale: the rinse counts again from where it ends.
+        _uiState.update { it.copy(trimTo = grams, rinseFromGrams = null) }
     }
 
     /**
@@ -395,15 +397,13 @@ class BrewViewModel(
         chosenDose = chosen
         tweak = tweak.copy(doseGrams = weighed)
         usePlan(brewPlan)
-        _uiState.update { it.copy(trimTo = null, adjustedDose = it.activeAdjustment?.doseGrams == chosen) }
+        _uiState.update { it.copy(trimTo = null, adjustedDose = it.activeAdjustment?.doseGrams == chosen).withRinseBaseline() }
     }
 
-    /** A dose the scale can brew: filter and French press water at the brew's ratio stays within the scale's range. */
-    private fun doseFits(grams: Double): Boolean =
-        grams in BrewLimits.DOSE_GRAMS && (mode == BrewMode.ESPRESSO || grams * _uiState.value.targetRatio in BrewLimits.WATER_GRAMS)
+    private fun doseFits(grams: Double): Boolean = doseFitsScale(mode, grams, _uiState.value.targetRatio)
 
     /** Back from the new dose: the dose stays as it was. */
-    fun cancelDose() = _uiState.update { it.copy(trimTo = null) }
+    fun cancelDose() = _uiState.update { it.copy(trimTo = null).withRinseBaseline() }
 
     /**
      * The answer to "Save to the coffee's adjustment?": [save] stores this brew's changes for the bag as a change by
@@ -475,8 +475,16 @@ class BrewViewModel(
      * whichever way it is reached; any other screen lets it go (#569).
      */
     private fun showPrep(index: Int) = _uiState.update {
-        val shown = index.coerceIn(0, prepSteps(mode).lastIndex.coerceAtLeast(0))
-        it.copy(prepIndex = shown, rinseFromGrams = it.weightGrams.takeIf { prepSteps(mode).getOrNull(shown) == PrepStep.RINSE })
+        it.copy(prepIndex = index.coerceIn(0, prepSteps(mode).lastIndex.coerceAtLeast(0))).withRinseBaseline()
+    }
+
+    /**
+     * Where the rinse's water counts from: the weight on the scale while the rinse is shown with the scale connected and
+     * no new dose being weighed; otherwise none, and the next reading on the rinse sets it (#569).
+     */
+    private fun BrewUiState.withRinseBaseline(): BrewUiState {
+        val onRinse = step == BrewStep.PREPARE_PORTAFILTER && trimTo == null && prepSteps(mode).getOrNull(prepIndex) == PrepStep.RINSE
+        return copy(rinseFromGrams = weightGrams.takeIf { onRinse && connected })
     }
 
     /**
@@ -618,7 +626,9 @@ class BrewViewModel(
     private fun onReading(reading: ScaleReading) {
         val current = session
         if (current == null || current.phase == BrewPhase.DONE) {
-            _uiState.update { it.copy(weightGrams = reading.weightGrams) }
+            _uiState.update { state ->
+                state.copy(weightGrams = reading.weightGrams).let { if (it.rinseFromGrams == null) it.withRinseBaseline() else it }
+            }
             return
         }
         val state = current.onReading(TimedReading(clock(), reading))
@@ -698,7 +708,8 @@ class BrewViewModel(
     }
 
     private fun onScaleState(state: ScaleState) {
-        _uiState.update { it.copy(connected = state is ScaleState.Connected) }
+        // A lost scale loses where the rinse counted from; the first reading back counts again (#569).
+        _uiState.update { it.copy(connected = state is ScaleState.Connected).let { s -> if (s.connected) s else s.copy(rinseFromGrams = null) } }
         if (state is ScaleState.Connected) {
             scaleWatchJob?.cancel()
             scaleWatchJob = null
