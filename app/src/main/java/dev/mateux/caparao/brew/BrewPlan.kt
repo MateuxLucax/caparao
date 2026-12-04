@@ -68,6 +68,28 @@ class BrewPlan private constructor(
         return BrewPlan(mode, base, adjusted, dose ?: doseGrams, targetRatio, steepMs, freeDoseGrams, freeTargetRatio, editedForThisBrew)
     }
 
+    /**
+     * This brew with what was changed on its preparation screens (#568): the grind and water temperature replace the
+     * plan's, and a dose scales the water at the plan's ratio as an adjustment's does. The selected [recipe] stays as
+     * saved. Applying the same tweak again changes nothing.
+     */
+    fun withTweak(tweak: BrewTweak): BrewPlan {
+        if (tweak.isEmpty) return this
+        val current = brewRecipe
+        val tuned = current?.copy(
+            grind = tweak.grind ?: current.grind,
+            waterTempCelsius = tweak.waterTempCelsius ?: current.waterTempCelsius,
+        )
+        val dose = tweak.doseGrams
+        val adjusted = when {
+            tuned == null || dose == null || dose == tuned.doseGrams -> tuned
+            mode == BrewMode.ESPRESSO -> tuned.copy(doseGrams = dose)
+            else -> scaleRecipeToWater(tuned, dose * tuned.targetRatio)
+        }
+        return BrewPlan(mode, recipe, adjusted ?: scaledRecipe, dose ?: doseGrams, targetRatio, steepMs,
+            if (recipe == null && dose != null) dose else freeDoseGrams, freeTargetRatio, editedForThisBrew)
+    }
+
     fun withDose(grams: Double) = BrewPlan(
         mode, recipe, scaledRecipe, grams, targetRatio, steepMs,
         if (recipe == null) grams else freeDoseGrams, freeTargetRatio, editedForThisBrew,
@@ -115,6 +137,11 @@ class BrewPlan private constructor(
                 selected?.targetRatio ?: freeRatio, freeSteep, freeDose, freeRatio, false)
         }
     }
+}
+
+/** What one brew changed on its preparation screens (#568); a null value keeps the plan's own. */
+data class BrewTweak(val grind: Int? = null, val waterTempCelsius: Int? = null, val doseGrams: Double? = null) {
+    val isEmpty: Boolean get() = grind == null && waterTempCelsius == null && doseGrams == null
 }
 
 private fun Recipe.withDefaultFrenchPressSteep(): Recipe =

@@ -195,6 +195,18 @@ fun BrewScreen(
         }
     }
     SystemBack(back)
+    val prepActions = remember(viewModel) {
+        PrepTweakActions(
+            setGrind = viewModel::setGrind,
+            stepGrind = viewModel::stepGrind,
+            stepTemp = viewModel::stepTemp,
+            changeDose = viewModel::changeDose,
+            confirmDose = viewModel::confirmDose,
+            tare = viewModel::tare,
+            vibrate = viewModel.phoneVibrates,
+        )
+    }
+    state.savePrompt?.let { prompt -> SaveAdjustmentSheet(state, prompt, viewModel::answerSave, viewModel::dismissSave) }
     if (confirmRestart) {
         AlertDialog(
             onDismissRequest = { confirmRestart = false },
@@ -308,9 +320,15 @@ fun BrewScreen(
                     BrewStep.WEIGH -> WeighStep(state, viewModel::tare, viewModel::setDose, vibrate = viewModel.phoneVibrates)
                     BrewStep.PREPARE_PORTAFILTER -> when (state.mode) {
                         BrewMode.FILTER, BrewMode.FRENCH_PRESS -> PrepareStep(state, viewModel::setPreparationCheck, viewModel::ready)
-                        BrewMode.ESPRESSO -> PortafilterStep(state, viewModel::nextPrep, viewModel::ready, onEditAdjustment = {
-                            state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
-                        })
+                        BrewMode.ESPRESSO -> PortafilterStep(
+                            state,
+                            viewModel::nextPrep,
+                            viewModel::ready,
+                            onEditAdjustment = {
+                                state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
+                            },
+                            actions = prepActions,
+                        )
                     }
                     BrewStep.LIVE -> LiveStep(state, viewModel, guided) { confirmStop = true }
                     BrewStep.SUMMARY -> SummaryStep(

@@ -1,4 +1,7 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.assertTextEquals
+import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
+import androidx.compose.ui.test.performTextReplacement
 import android.content.Context
 import android.os.Looper
 import android.provider.Settings
@@ -348,8 +351,12 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
                 compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5)).assertIsDisplayed()
-                // This recipe sets no grind, so the Grind screen shows no setting.
-                compose.onNodeWithTag("portafilter-grind").assertDoesNotExist()
+                // This recipe sets no grind: the Grind screen shows none yet, and one can be set for this brew (#568).
+                if (title == R.string.prep_grind_title) {
+                    compose.onNodeWithTag("portafilter-grind").assertTextEquals("–")
+                } else {
+                    compose.onNodeWithTag("portafilter-grind").assertDoesNotExist()
+                }
                 if (i < 4) {
                     compose.onNodeWithTag("portafilter-ready").assertDoesNotExist()
                     compose.onNodeWithTag("portafilter-next").performClick()
@@ -416,6 +423,57 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         waitFor(R.string.adjustments_title)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind_recipe, "11", "10"), substring = true), 5_000)
         compose.onNodeWithText("Espresso Oster").assertExists()
+    }
+
+    /**
+     * In-brew changes (#568): the grind stepped and typed, a lower dose brought to on the scale, then Next asks whether
+     * the coffee keeps them, and Save stores them as a change by hand.
+     */
+    @Test
+    fun preparationChangesAskToSaveToTheCoffee() {
+        seedCoffeeBags()
+        runBlocking { recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) } }
+        open("synthetic-espresso-guide", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        waitFor(R.string.coffee_step_title)
+        compose.onNodeWithTag("coffee-step-next").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
+        compose.onNodeWithTag("weigh-step-next").performClick()
+        waitForPortafilter()
+        compose.onNodeWithTag("portafilter-next").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-grind"), 5_000)
+
+        compose.onNodeWithTag("grind-less").performClick()
+        compose.onNodeWithTag("portafilter-grind").assertTextContains("9")
+        compose.onNodeWithTag("portafilter-grind").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("grind-input"), 5_000)
+        compose.onNodeWithTag("grind-input").performTextReplacement("80")
+        compose.onNodeWithTag("grind-input-done").performClick()
+        compose.onNodeWithTag("portafilter-grind").assertTextContains("80")
+
+        // A lower dose: the sheet, then the beans brought to it on the scale.
+        compose.onNodeWithTag("portafilter-dose").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("dose-sheet"), 5_000)
+        compose.onNodeWithTag("dose-less").performClick()
+        compose.onNodeWithTag("dose-less").performClick()
+        compose.onNodeWithTag("dose-use").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("trim-dose"), 5_000)
+        compose.onNodeWithTag("trim-done").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-grind"), 5_000)
+
+        compose.onNodeWithTag("portafilter-next").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("save-adjustment-sheet"), 5_000)
+        compose.onNodeWithTag("save-adjustment-changes").assertTextContains("10 → 80", substring = true)
+        compose.onNodeWithTag("portafilter-step-grind").assertExists()
+        compose.onNodeWithTag("save-adjustment-save").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-wdt"), 5_000)
+        compose.onNodeWithTag("save-adjustment-sheet").assertDoesNotExist()
+        val stored = runBlocking { BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).get("bag-1", BuiltInRecipes.ESPRESSO_ID) }
+        assertEquals(80, stored?.grind)
+        assertNotNull("the lower dose is kept for the coffee", stored?.doseGrams)
     }
 
     @Test

@@ -166,6 +166,17 @@
     <string name="prep_puck_screen_title">Add the puck screen</string>
     <string name="prep_puck_screen_text">Then lock the portafilter in.</string>
     <string name="prep_step_count">%1$d of %2$d</string>
+    <string name="prep_grind_type">Type the grind</string>
+    <string name="prep_grind_hint">Tap the number to type it</string>
+    <string name="prep_dose_change">Change the dose</string>
+    <string name="prep_dose_title">Dose for this brew</string>
+    <string name="prep_dose_use">Use</string>
+    <string name="prep_trim_remove">Remove %1$s g</string>
+    <string name="prep_trim_add">Add %1$s g</string>
+    <string name="prep_trim_text">Put the beans back on the scale and bring them to the new dose.</string>
+    <string name="prep_save_title">Save to the coffee\'s adjustment?</string>
+    <string name="prep_save_text">Next brews with %1$s use it too.</string>
+    <string name="prep_save_once">Just this time</string>
     <string name="espresso_place_cup">Put the cup on the scale</string>
     <string name="espresso_place_cup_text">The scale tares once the cup is steady.</string>
     <string name="tare_now">Tare now</string>

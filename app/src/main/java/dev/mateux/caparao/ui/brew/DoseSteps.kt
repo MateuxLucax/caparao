@@ -642,13 +642,36 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
  * the last one arms the shot. Back walks the screens back through the view model.
  */
 @Composable
-fun PortafilterStep(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit = {}) {
+fun PortafilterStep(
+    state: BrewUiState,
+    onNext: () -> Unit,
+    onReady: () -> Unit,
+    onEditAdjustment: () -> Unit = {},
+    actions: PrepTweakActions = PrepTweakActions(),
+) {
+    val still = animationsOff()
+    // A new dose takes the screen until the beans weigh it; Back leaves it through the view model (#568).
+    AnimatedContent(
+        state.trimTo,
+        transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else fadeIn() togetherWith fadeOut() },
+        contentKey = { it != null },
+        label = "trim",
+    ) { trimTo ->
+        if (trimTo != null) {
+            TrimDose(state, trimTo, actions.tare, actions.confirmDose, actions.vibrate)
+        } else {
+            PortafilterScreens(state, onNext, onReady, onEditAdjustment, actions)
+        }
+    }
+}
+
+@Composable
+private fun PortafilterScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
     val locale = LocalConfiguration.current.locales[0]
     val steps = prepSteps(state.mode)
     val index = state.prepIndex.coerceIn(0, steps.lastIndex)
     val last = index == steps.lastIndex
-    val grind = state.recipe?.grind?.let { recipeGrind -> (state.activeAdjustment?.grind ?: recipeGrind).toString() }
-    val temp = state.recipe?.waterTempCelsius?.let { recipeTemp -> "${state.activeAdjustment?.waterTempCelsius ?: recipeTemp} ${stringResource(R.string.unit_celsius)}" }
+    var choosingDose by rememberSaveable { mutableStateOf(false) }
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -677,16 +700,18 @@ fun PortafilterStep(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit,
       val compact = LocalConfiguration.current.screenHeightDp < 700
       Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!compact) PortafilterPicture(index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
+        // The dose chip: tapping it changes this brew's dose (#568).
+        val changeDose = stringResource(R.string.prep_dose_change)
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.small,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp),
+            modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp).clip(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("portafilter-dose"),
         ) {
             Text(
-                listOfNotNull(prepareStrip(state, locale).let { if (state.activeAdjustment?.grind != null) stringResource(R.string.prepare_dose, Format.grams(state.dose ?: 0.0, locale)) else it },
-                    state.activeAdjustment?.grind?.let { stringResource(R.string.brew_strip_grind, it) }, temp).joinToString(" · "),
-                Modifier.testTag("portafilter-dose").padding(horizontal = 14.dp, vertical = 5.dp),
+                prepareStrip(state, locale),
+                Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -714,7 +739,7 @@ fun PortafilterStep(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit,
                 step.text?.let {
                     Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
-                if (step == PrepStep.GRIND && grind != null) GrindSetting(grind, temp)
+                if (step == PrepStep.GRIND) GrindTweak(state, actions)
             }
         }
         Button(
@@ -734,18 +759,9 @@ fun PortafilterStep(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit,
         }
       }
     }
-}
-
-/** The grind to set on the grinder, large, with the water temperature under it when the recipe has one. */
-@Composable
-private fun GrindSetting(grind: String, temp: String?) {
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = 8.dp)) {
-        Column(Modifier.padding(horizontal = 32.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.recipe_grind), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text(grind, Modifier.testTag("portafilter-grind"), style = MaterialTheme.typography.displayMedium.merge(flex(700, 85)), color = MaterialTheme.colorScheme.onPrimaryContainer)
-        }
+    if (choosingDose) {
+        DoseSheet(state, onUse = { choosingDose = false; actions.changeDose(it) }, onDismiss = { choosingDose = false })
     }
-    temp?.let { Text(it, Modifier.testTag("portafilter-temp"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 /** Filter or French press preparation; checklist marks survive a return, and never gate Ready. */
