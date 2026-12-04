@@ -14,6 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
@@ -24,6 +27,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 
@@ -68,6 +72,18 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
         compose.onNodeWithText(text(R.string.analytics_nothing_today)).assertIsDisplayed()
         compose.onNodeWithContentDescription("Caffeine through the day").assertDoesNotExist()
+    }
+
+    /** On a phone-sized screen Analytics fits, so a drag has nothing to scroll and the bar stays (#570). */
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Test fun navigationBarStaysWhenAnalyticsHasNothingToScroll() {
+        open("press-ramp", 38_300)
+        val analyticsTab = hasText(text(R.string.tab_analytics)) and isSelectable()
+        compose.onNode(analyticsTab).performClick()
+        compose.onNodeWithText(text(R.string.analytics_nothing_today)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.analytics_this_week)).performTouchInput { swipe(center, center - Offset(0f, 600f)) }
+        compose.waitForIdle()
+        compose.onNode(analyticsTab).assertIsDisplayed()
     }
 
     @Test fun bedtimeSettingUsesTimePickerAndPersistsChoice() {

@@ -6,6 +6,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.luminance
 import dev.mateux.caparao.ui.components.PressArt
 import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -152,6 +157,21 @@ import java.util.concurrent.TimeUnit
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
+/**
+ * [captureToImage] of what is composed now (#576). On Robolectric, Compose skips the redraw it forces on a device and
+ * copies the window's last rendered frame, which can predate the content once an earlier test ran in the same sandbox.
+ * Invalidating every view and running the pending frame first gives the capture a fresh frame, as on a device.
+ */
+internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
+    fun invalidate(view: View) {
+        view.invalidate()
+        if (view is ViewGroup) for (i in 0 until view.childCount) invalidate(view.getChildAt(i))
+    }
+    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).forEach { invalidate(it.window.decorView) }
+    shadowOf(Looper.getMainLooper()).idle()
+    return captureToImage()
+}
+
 /**
  * The app's screens on the JVM (Robolectric) instead of an emulator: onboarding, every tab, espresso and filter
  * brews, the guided flows and both home-screen widget sizes. The recorded sessions are played frame by frame
@@ -538,7 +558,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         }
 
         fun hasColor(tag: String, color: Color): Boolean {
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val expected = color.toArgb()
             return (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
         }
@@ -548,7 +568,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
          * [scaleRoom] under it (0 without the scale, see PressOnScale).
          */
         fun pixelAt(tag: String, viewX: Float, viewY: Float, lift: Float, scaleRoom: Float = 0.12f): Int {
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val size = bitmap.width.toFloat()
             val room = size * scaleRoom
             val rise = size * 0.16f * lift

@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -380,14 +379,14 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         }
 
         fun assertContainsColor(tag: String, color: Color) {
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val expected = color.toArgb()
             val found = (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
             assertTrue("$tag should render $color", found)
         }
 
         fun assertServerHasNoTargetMark() {
-            val bitmap = compose.onNodeWithTag("guided-cup").captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag("guided-cup").captureFreshImage().asAndroidBitmap()
             val scale = bitmap.width / 80f
             val x = ((65f - 26f) * scale).toInt()
             val y = ((bitmap.height - 52f * scale) / 2f + (69.875f - 50f) * scale).toInt()
@@ -548,7 +547,7 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
                 )
             }
         }
-        fun chartPixels() = compose.onNodeWithTag("flow-chart-target").captureToImage().asAndroidBitmap().let { bitmap ->
+        fun chartPixels() = compose.onNodeWithTag("flow-chart-target").captureFreshImage().asAndroidBitmap().let { bitmap ->
             IntArray(bitmap.width * bitmap.height) { i -> bitmap.getPixel(i % bitmap.width, i / bitmap.width) }
         }
         val painted = chartPixels()
