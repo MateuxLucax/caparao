@@ -162,6 +162,17 @@
     <string name="prep_puck_screen_title">Ponha a tela do puck</string>
     <string name="prep_puck_screen_text">Depois encaixe o porta-filtro no grupo.</string>
     <string name="prep_step_count">%1$d de %2$d</string>
+    <string name="prep_grind_type">Digitar a moagem</string>
+    <string name="prep_grind_hint">Toque no número para digitar</string>
+    <string name="prep_dose_change">Mudar a dose</string>
+    <string name="prep_dose_title">Dose deste preparo</string>
+    <string name="prep_dose_use">Usar</string>
+    <string name="prep_trim_remove">Tire %1$s g</string>
+    <string name="prep_trim_add">Ponha mais %1$s g</string>
+    <string name="prep_trim_text">Volte o café para a balança e chegue à nova dose.</string>
+    <string name="prep_save_title">Salvar no ajuste do café?</string>
+    <string name="prep_save_text">Os próximos preparos com %1$s também usam isso.</string>
+    <string name="prep_save_once">Só desta vez</string>
     <string name="espresso_place_cup">Coloque a xícara na balança</string>
     <string name="espresso_place_cup_text">Assim que você posicionar, a balança irá tarar.</string>
     <string name="tare_now">Tarar agora</string>

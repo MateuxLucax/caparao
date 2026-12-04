@@ -1,6 +1,7 @@
 package dev.mateux.caparao.ui.coffees
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,9 +36,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +51,7 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BagRecipeAdjustmentHistory
 import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.components.GrindInputDialog
 import dev.mateux.caparao.ui.format.Format
 import java.util.Locale
 
@@ -58,6 +63,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     val history by viewModel.history.collectAsStateWithLifecycle()
     LaunchedEffect(state.closed) { if (state.closed) onClose() }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var typingGrind by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
         topBar = {
@@ -94,6 +100,10 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                 shape = RoundedCornerShape(16.dp, 16.dp, 4.dp, 4.dp),
                 onLess = { viewModel.stepGrind(-1) },
                 onMore = { viewModel.stepGrind(1) },
+                // Grinders with many settings: the number opens a field to type it (#568).
+                onValueClick = { typingGrind = true },
+                valueClickLabel = stringResource(R.string.prep_grind_type),
+                valueTag = "adjustment-grind",
             )
             // A recipe without a temperature has none to adjust.
             recipe.waterTempCelsius?.let { recipeTemp ->
@@ -131,6 +141,9 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
             Spacer(Modifier.height(16.dp))
         }
     }
+    if (typingGrind) {
+        GrindInputDialog(state.grind, onDone = { viewModel.setGrind(it); typingGrind = false }, onDismiss = { typingGrind = false })
+    }
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
@@ -142,9 +155,21 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     }
 }
 
-// One value with − and +, and the recipe's own value under its name. A changed value takes the primary color.
+// One value with − and +, and the recipe's own value under its name. A changed value takes the primary color. With
+// [onValueClick] the value itself is a button.
 @Composable
-private fun Stepper(label: Int, recipeValue: String?, value: String, changed: Boolean, shape: RoundedCornerShape, onLess: () -> Unit, onMore: () -> Unit) {
+private fun Stepper(
+    label: Int,
+    recipeValue: String?,
+    value: String,
+    changed: Boolean,
+    shape: RoundedCornerShape,
+    onLess: () -> Unit,
+    onMore: () -> Unit,
+    onValueClick: (() -> Unit)? = null,
+    valueClickLabel: String? = null,
+    valueTag: String? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val name = stringResource(label)
     Row(
@@ -160,7 +185,11 @@ private fun Stepper(label: Int, recipeValue: String?, value: String, changed: Bo
         }
         Text(
             value,
-            Modifier.widthIn(min = 84.dp).padding(horizontal = 4.dp).semantics { contentDescription = "$name $value" },
+            Modifier.widthIn(min = 84.dp)
+                .then(if (onValueClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = valueClickLabel, role = Role.Button, onClick = onValueClick) else Modifier)
+                .then(if (valueTag != null) Modifier.testTag(valueTag) else Modifier)
+                .padding(horizontal = 4.dp)
+                .semantics { contentDescription = "$name $value" },
             style = MaterialTheme.typography.titleLarge,
             color = if (changed) colors.primary else colors.onSurface,
             textAlign = TextAlign.Center,

@@ -685,6 +685,31 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_none)), 5_000)
     }
 
+    /** A grinder with many settings: the grind is typed instead of stepped (#568). */
+    @Test
+    fun coffeeBagAdjustmentGrindIsTyped() {
+        runBlocking {
+            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = System.currentTimeMillis()))
+            recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) }
+        }
+        linkBrew("brew-1", "bag-1", 19.0, recipeId = BuiltInRecipes.ESPRESSO_ID)
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
+        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        waitFor(R.string.adjustments_title)
+        compose.onNodeWithText("Espresso Oster").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("adjustment-grind"), 5_000)
+        compose.onNodeWithTag("adjustment-grind").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("grind-input"), 5_000)
+        compose.onNodeWithTag("grind-input").performTextReplacement("80")
+        compose.onNodeWithTag("grind-input-done").performClick()
+        compose.onNodeWithTag("adjustment-grind").assertTextContains("80")
+        click(R.string.save)
+        waitFor(R.string.adjustments_title)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind_recipe, "80", "10"), substring = true), 5_000)
+    }
+
     /** A bag with no brews says so (C4). */
     @Test
     fun coffeeBagDetailWithoutBrews() {
