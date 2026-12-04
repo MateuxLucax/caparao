@@ -22,6 +22,12 @@ data class SavePrompt(val grind: Change<Int>?, val temp: Change<Int>?, val dose:
     data class Change<T : Any>(val from: T?, val to: T)
 }
 
+/** The rinse target the filter preparation starts from: 50 g, fixed for now (#569). */
+const val DEFAULT_RINSE_GRAMS = 50.0
+
+/** How far the rinse target goes, 10 g at a time. */
+val RINSE_GRAMS = 10.0..300.0
+
 /** The brew screen's steps. */
 enum class BrewStep { DOSE, COFFEE, WEIGH, PREPARE_PORTAFILTER, LIVE, SUMMARY }
 
@@ -57,10 +63,12 @@ data class BrewUiState(
     val recipes: List<Recipe> = emptyList(),
     /** The one being followed; null for a free brew. */
     val recipe: Recipe? = null,
-    /** Filter and French press preparation checklist marks, kept if setup needs to be lifted and tared again. */
-    val preparationChecks: Set<Int> = emptySet(),
-    /** On the preparation step: which of [prepSteps] is shown (#567); 0 for modes still on one checklist screen. */
+    /** On the preparation step: which of [prepSteps] is shown (#567, #569). */
     val prepIndex: Int = 0,
+    /** On the rinse screen: the weight when it opened, so the water poured on the paper counts from there (#569). */
+    val rinseFromGrams: Double? = null,
+    /** The water to rinse the paper with, for this brew only. */
+    val rinseTargetGrams: Double = DEFAULT_RINSE_GRAMS,
     /** What this brew changed on the preparation screens (#568); already part of [recipe] and [dose]. */
     val tweak: BrewTweak = BrewTweak(),
     /** A new dose was chosen on the preparation step: the beans are being brought to it (#568). */
@@ -90,6 +98,9 @@ data class BrewUiState(
     /** The dose being weighed is the picked bag's adjusted dose. */
     val adjustedDose: Boolean = false,
 ) {
+    /** The water poured on the paper since the rinse screen opened; never below zero once the server is emptied. */
+    val rinsePoured: Double get() = rinseFromGrams?.let { (weightGrams - it).coerceAtLeast(0.0) } ?: 0.0
+
     /** The adjustment this brew uses. */
     val activeAdjustment: BagRecipeAdjustment? get() = adjustment?.takeIf { !followRecipe }
 

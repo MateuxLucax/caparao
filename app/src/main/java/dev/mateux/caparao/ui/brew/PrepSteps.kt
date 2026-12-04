@@ -14,13 +14,17 @@ enum class PrepStep(@StringRes val title: Int, @StringRes val text: Int?, val ta
     WDT(R.string.prep_wdt_title, R.string.prep_wdt_text, "wdt"),
     TAMP(R.string.prep_tamp_title, R.string.prep_tamp_text, "tamp"),
     PUCK_SCREEN(R.string.prep_puck_screen_title, R.string.prep_puck_screen_text, "puck-screen"),
+    DRIPPER(R.string.prep_dripper_title, R.string.prep_dripper_text, "dripper"),
+    /** Water on the paper, weighed from where the screen opened against a target (#569). */
+    RINSE(R.string.prep_rinse_title, R.string.prep_rinse_text, "rinse"),
+    FILTER_GROUNDS(R.string.prep_grounds_title, R.string.prep_filter_grounds_text, "grounds"),
+    PRESS_GROUNDS(R.string.prep_grounds_title, R.string.prep_press_grounds_text, "grounds"),
+    PRESS_SCALE(R.string.prep_press_scale_title, R.string.prep_press_scale_text, "press-scale"),
 }
 
-/**
- * The preparation screens of [mode], in order. Empty while the mode still prepares on one checklist screen (filter and
- * French press, until #569).
- */
+/** The preparation screens of [mode], in order (#567, #569); Ready is on the last one. */
 fun prepSteps(mode: BrewMode): List<PrepStep> = when (mode) {
     BrewMode.ESPRESSO -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.WDT, PrepStep.TAMP, PrepStep.PUCK_SCREEN)
-    BrewMode.FILTER, BrewMode.FRENCH_PRESS -> emptyList()
+    BrewMode.FILTER -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.DRIPPER, PrepStep.RINSE, PrepStep.FILTER_GROUNDS)
+    BrewMode.FRENCH_PRESS -> listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.PRESS_GROUNDS, PrepStep.PRESS_SCALE)
 }

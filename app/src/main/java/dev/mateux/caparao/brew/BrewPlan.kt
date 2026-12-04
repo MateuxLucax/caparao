@@ -80,7 +80,8 @@ class BrewPlan private constructor(
             grind = tweak.grind ?: current.grind,
             waterTempCelsius = tweak.waterTempCelsius ?: current.waterTempCelsius,
         )
-        val dose = tweak.doseGrams
+        // As with an adjustment, a dose whose water would go beyond the scale's range is left out.
+        val dose = tweak.doseGrams?.takeIf { it in BrewLimits.DOSE_GRAMS && (mode == BrewMode.ESPRESSO || it * targetRatio in BrewLimits.WATER_GRAMS) }
         val adjusted = when {
             tuned == null || dose == null || dose == tuned.doseGrams -> tuned
             mode == BrewMode.ESPRESSO -> tuned.copy(doseGrams = dose)
