@@ -261,11 +261,37 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         assertEquals(visibility, view!!.visibility)
     }
 
-    protected fun waitFor(id: Int) = compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+    /** Waits for [id]'s text; Ready on espresso walks the preparation screens first, as it sits on the last one (#567). */
+    protected fun waitFor(id: Int) {
+        if (id == R.string.prepare_ready) walkPortafilter()
+        compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+    }
 
-    protected fun click(id: Int) = if (id == R.string.tab_settings) {
-        compose.onNodeWithContentDescription(text(id)).performClick()
-    } else compose.onNodeWithText(text(id)).performClick()
+    /** Clicks [id]'s text; Ready on espresso walks the preparation screens first, as it sits on the last one (#567). */
+    protected fun click(id: Int) {
+        if (id == R.string.prepare_ready) walkPortafilter()
+        if (id == R.string.tab_settings) {
+            compose.onNodeWithContentDescription(text(id)).performClick()
+        } else compose.onNodeWithText(text(id)).performClick()
+    }
+
+    /** Waits for the espresso preparation's first screen (#567). */
+    protected fun waitForPortafilter() = compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-rdt"), 5_000)
+
+    /**
+     * Once a preparation is on screen, Next through the espresso screens to the last one, where Ready is (#567). Filter
+     * and French press, still on one checklist, have no Next to walk.
+     */
+    protected fun walkPortafilter() {
+        compose.waitUntil(5_000) {
+            listOf(hasTestTag("portafilter-next"), hasTestTag("portafilter-ready"), hasText(text(R.string.prepare_ready)))
+                .any { compose.onAllNodes(it).fetchSemanticsNodes().isNotEmpty() }
+        }
+        while (compose.onAllNodes(hasTestTag("portafilter-next")).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("portafilter-next").performClick()
+            compose.waitForIdle()
+        }
+    }
 
     /** A node whose whole text matches [pattern]: the readout's weight (a decimal) and timer (mm:ss). */
     protected fun textMatching(pattern: Regex) =

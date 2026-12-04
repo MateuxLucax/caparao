@@ -113,7 +113,12 @@ class EndToEndTest {
             if (afterIdle?.step != BrewStep.PREPARE_PORTAFILTER) {
                 throw AssertionError("Weigh Next did not enter portafilter preparation: before=$beforeNext, afterClick=$afterNext, afterIdle=$afterIdle")
             }
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 10_000)
+            compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-rdt"), 10_000)
+            // One screen per preparation step (#567): Next through them to Ready on the last one.
+            while (compose.onAllNodes(hasTestTag("portafilter-next")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("portafilter-next").performClick()
+                compose.waitForIdle()
+            }
             val readyButton = compose.onNodeWithTag("portafilter-ready").assertIsEnabled().assertIsDisplayed()
             readyButton.performClick()
             compose.waitUntil(10_000) { brewState()?.step == BrewStep.LIVE }

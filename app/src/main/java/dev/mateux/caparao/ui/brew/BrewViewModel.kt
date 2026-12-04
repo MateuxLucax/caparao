@@ -318,10 +318,17 @@ class BrewViewModel(
         if (_uiState.value.recipe == null) settings.setLastDose(mode, grams)
         brewPlan = brewPlan.withDose(grams)
         if (mode == BrewMode.ESPRESSO || mode == BrewMode.FILTER || mode == BrewMode.FRENCH_PRESS) {
-            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams) }
+            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams, prepIndex = 0) }
             return
         }
         armDetector(grams)
+    }
+
+    /** Next on a preparation screen (#567): the following one; the last screen arms with [ready] instead. */
+    fun nextPrep() {
+        val state = _uiState.value
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || state.prepIndex >= prepSteps(mode).lastIndex) return
+        _uiState.update { it.copy(prepIndex = it.prepIndex + 1) }
     }
 
     /** Mark or unmark one filter or French press preparation item; checks live only for this brew. */
@@ -340,10 +347,15 @@ class BrewViewModel(
     /**
      * Back one step before Live: Beans to Coffee (or to Dose without open bags), Coffee to Dose, Prepare to Beans (#185,
      * #291). The coffee picked and the checklist marks stay, and going forward again tares on Ready as before. Other
-     * steps do nothing here; the screen closes the brew for them.
+     * steps do nothing here; the screen closes the brew for them. Inside a preparation made of screens, Back walks
+     * those first (#567).
      */
     fun backOneStep() {
         val state = _uiState.value
+        if (state.step == BrewStep.PREPARE_PORTAFILTER && state.prepIndex > 0) {
+            _uiState.update { it.copy(prepIndex = it.prepIndex - 1) }
+            return
+        }
         val previous = when (state.step) {
             BrewStep.WEIGH -> if (state.bags.isEmpty()) BrewStep.DOSE else BrewStep.COFFEE
             BrewStep.COFFEE -> BrewStep.DOSE
@@ -362,7 +374,8 @@ class BrewViewModel(
 
     /**
      * Back in Live (#287): drops the brew in progress and what was recorded, and returns to Prepare with the checklist
-     * marks and the chosen recipe kept. Nothing is saved or uploaded; the next Ready starts a fresh brew.
+     * marks and the chosen recipe kept, on its last screen (#567). Nothing is saved or uploaded; the next Ready starts a
+     * fresh brew.
      */
     fun restart() {
         if (_uiState.value.step != BrewStep.LIVE) return
@@ -373,6 +386,7 @@ class BrewViewModel(
         _uiState.update {
             it.copy(
                 step = BrewStep.PREPARE_PORTAFILTER,
+                prepIndex = prepSteps(mode).lastIndex.coerceAtLeast(0),
                 phase = BrewPhase.WAITING_FOR_CUP,
                 tareTimedOut = false,
                 weightGrams = scale.reading.value?.weightGrams ?: 0.0,

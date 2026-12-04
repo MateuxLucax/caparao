@@ -145,8 +145,9 @@ class AppTest {
         compose.onNodeWithText(text(R.string.next)).performClick()
         // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.onNodeWithText(text(R.string.prepare_portafilter_title)).assertExists()
-        compose.onNodeWithText(text(R.string.prepare_ready)).assertExists()
+        // The preparation opens on its first screen; Ready waits on the last one (#567).
+        compose.onNodeWithText(text(R.string.prep_rdt_title)).assertExists()
+        compose.onNodeWithText(text(R.string.next)).assertExists()
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
         compose.onNodeWithText(text(R.string.tab_home)).assertExists()
     }

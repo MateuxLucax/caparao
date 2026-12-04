@@ -243,13 +243,23 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         waitForBrewClosed()
     }
 
-    /** Back on the espresso preparation returns to the beans, and the X closes the brew (#185, Prepare row). */
+    /**
+     * Back on the espresso preparation walks its screens back one at a time, then returns to the beans (#185, #567), and
+     * the X closes the brew.
+     */
     @Test
     fun portafilterBackReturnsToTheBeansStep() {
         espressoDose()
         click(R.string.next)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        walkPortafilter()
+        compose.onNodeWithTag("portafilter-step-puck-screen").assertIsDisplayed()
+        listOf("tamp", "wdt", "grind", "rdt").forEach { tag ->
+            tapBack()
+            compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-$tag"), 5_000)
+            compose.waitForIdle()
+            compose.onNodeWithTag("portafilter-next").assertIsDisplayed()
+        }
         tapBack()
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("portafilter-ready").assertDoesNotExist()
@@ -260,7 +270,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         espressoDose()
         click(R.string.next)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        walkPortafilter()
         tapCloseBrew()
         waitForBrewClosed()
     }
@@ -284,7 +294,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         tapBack()
         waitFor(R.string.restart_brew_title)
         click(R.string.restart)
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        walkPortafilter()
         compose.onAllNodesWithText(text(R.string.restart_brew_title)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.brew_saved)).assertCountEquals(0)
         assertTrue(runBlocking { brews.latest() } == null)
@@ -326,17 +336,26 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         click(R.string.next)
         // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         click(R.string.next)
-        waitFor(R.string.prepare_portafilter_title)
-        compose.onNode(hasContentDescription(text(R.string.milestone_portafilter))).assertIsDisplayed()
+        waitForPortafilter()
+        // The milestone announces the preparation screen it stands on (#567).
+        compose.onNode(hasContentDescription(text(R.string.milestone_and_step, text(R.string.milestone_portafilter), text(R.string.prep_rdt_title)))).assertIsDisplayed()
         // The localized counter's own prefix ("Step " or "Etapa "), so the check means something in pt-BR too.
         val counterPrefix = context.getString(R.string.step_of_named, 1, 8, "").substringBefore("1")
         compose.onAllNodes(hasText(counterPrefix, substring = true)).assertCountEquals(0)
         compose.onNodeWithTag("portafilter-dose").assertExists()
-        compose.onNodeWithText(text(R.string.prepare_grind)).assertIsDisplayed()
-        compose.onNodeWithTag("portafilter-grind-setting", useUnmergedTree = true).assertDoesNotExist()
-        listOf(R.string.prepare_rdt, R.string.prepare_wdt, R.string.prepare_tamp, R.string.prepare_puck_screen).forEach {
-            compose.onNodeWithText(text(it)).assertIsDisplayed()
-        }
+        // One screen per step, each with its title, and a count of where it stands.
+        listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_wdt_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
+            .forEachIndexed { i, title ->
+                compose.onNodeWithText(text(title)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5)).assertIsDisplayed()
+                // This recipe sets no grind, so the Grind screen shows no setting.
+                compose.onNodeWithTag("portafilter-grind").assertDoesNotExist()
+                if (i < 4) {
+                    compose.onNodeWithTag("portafilter-ready").assertDoesNotExist()
+                    compose.onNodeWithTag("portafilter-next").performClick()
+                    compose.waitForIdle()
+                }
+            }
         compose.onNodeWithTag("portafilter-ready").assertIsDisplayed()
         click(R.string.prepare_ready)
         compose.waitForIdle()
@@ -368,16 +387,19 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithTag("coffee-step-next").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        waitForPortafilter()
+        compose.onNodeWithTag("portafilter-next").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-grind"), 5_000)
+        compose.onNodeWithTag("portafilter-grind").assertTextContains("10")
         compose.onNodeWithText(text(R.string.adjustment_edit)).assertIsDisplayed().performClick()
         waitFor(R.string.adjustment_title)
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)) )).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)), useUnmergedTree = true).performClick()
         click(R.string.save)
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        // Back on the Grind screen it left, with the new setting.
+        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-step-grind"), 5_000)
         compose.onNodeWithTag("portafilter-dose").assertTextContains(text(R.string.brew_strip_grind, "11"), substring = true)
-        compose.onNodeWithText(text(R.string.prepare_grind)).assertExists()
-        compose.onNodeWithTag("portafilter-grind-setting", useUnmergedTree = true).assertTextContains("11")
+        compose.onNodeWithTag("portafilter-grind").assertTextContains("11")
         click(R.string.prepare_ready)
         compose.waitForIdle()
         playUntilShown(scale, R.string.brewing_espresso, 60_000)
@@ -401,7 +423,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         espressoDose()
         click(R.string.next)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("portafilter-ready"), 5_000)
+        walkPortafilter()
         compose.onNodeWithText(text(R.string.adjustment_edit)).assertDoesNotExist()
     }
 
@@ -452,31 +474,24 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
     }
 
     /**
-     * With animations off, the portafilter checklist still ticks: every item can be checked, and Ready stays on screen and
-     * enabled, emphasized or not (#198).
-     */
-    /**
-     * With animations off, the portafilter checklist still ticks: every item can be checked, and Ready stays on screen and
-     * enabled, emphasized or not (#198).
+     * With animations off, the preparation screens still walk forward and back at once, and Ready on the last one stays
+     * on screen and enabled (#198, #567).
      */
     @Test
-    fun portafilterChecksWithoutMotion() {
+    fun portafilterStepsWithoutMotion() {
         open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
         compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
         click(R.string.next)
         click(R.string.next)
-        waitFor(R.string.prepare_portafilter_title)
-        compose.onAllNodes(isToggleable()).assertCountEquals(5)
-        // The text side of the row is part of its touch target, not just the leading mark.
-        compose.onNodeWithTag("portafilter-row-0").performClick()
-        compose.onAllNodes(isToggleable())[0].assert(isOn())
-        compose.onNodeWithTag("portafilter-row-0").performClick()
-        compose.onAllNodes(isToggleable())[0].assert(!isOn())
-        repeat(5) { compose.onAllNodes(isToggleable())[it].performClick() }
-        compose.waitForIdle()
-        compose.onAllNodes(isToggleable()).assertAll(isOn())
+        waitForPortafilter()
+        compose.onNodeWithTag("portafilter-next").performClick()
+        compose.onNodeWithTag("portafilter-step-grind").assertIsDisplayed()
+        tapBack()
+        compose.onNodeWithTag("portafilter-step-rdt").assertIsDisplayed()
+        walkPortafilter()
+        compose.onNodeWithTag("portafilter-step-puck-screen").assertIsDisplayed()
         compose.onNodeWithTag("portafilter-ready").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText(text(R.string.prepare_ready)).assertIsDisplayed()
     }
