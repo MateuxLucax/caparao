@@ -157,7 +157,8 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     LaunchedEffect(filledMessage) {
         if (filledMessage != null) {
             viewModel.clearFilled()
-            snackbar.showSnackbar(filledMessage)
+            // Clearing the count changes this effect's key; the screen's scope keeps the snackbar from being cancelled.
+            scope.launch { snackbar.showSnackbar(filledMessage) }
         }
     }
 

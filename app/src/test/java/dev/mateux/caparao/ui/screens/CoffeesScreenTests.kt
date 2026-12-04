@@ -385,6 +385,29 @@ abstract class ScreenCoffeesTests(lang: String, theme: String, compactOnly: Bool
         } finally { photo.delete() }
     }
 
+    /** Reading the label moves on to Coffee and says how many fields it filled, long enough to read (#528). */
+    @Test
+    fun readingTheLabelSaysHowManyFieldsItFilled() {
+        val editor = CoffeeEditorViewModel(
+            androidx.lifecycle.SavedStateHandle(),
+            dev.mateux.caparao.ui.coffees.BagForm(),
+            dev.mateux.caparao.ui.coffees.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
+        )
+        val bags = CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()))
+        compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
+        waitFor(R.string.coffee_start_title)
+        val photo = java.io.File.createTempFile("label", ".jpg")
+        try {
+            runBlocking { editor.readLabel(photo, listOf("Torra Alta"), emptyList(), LocalDate.of(2026, 11, 16)) }
+        } finally { photo.delete() }
+        assertEquals("Torra Alta", editor.form.value.roaster)
+        val filled = context.resources.getQuantityString(R.plurals.coffee_label_filled, 1, 1)
+        compose.waitUntilAtLeastOneExists(hasText(filled), 5_000)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText(filled).assertIsDisplayed()
+        waitFor(R.string.coffee_step_coffee_text)
+    }
+
     @Test
     fun labelReadingKeepsExistingValuesAndAssignedChipsDoNotReturn() {
         var lines = listOf(

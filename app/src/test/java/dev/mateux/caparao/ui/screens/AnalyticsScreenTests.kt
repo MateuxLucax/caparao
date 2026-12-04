@@ -2,7 +2,9 @@ package dev.mateux.caparao.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -120,6 +122,8 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         click(R.string.tab_coffees)
         compose.onNodeWithText("Robusta").performClick()
         click(R.string.edit)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-segment-bag"), 5_000)
+        compose.onNodeWithTag("coffee-segment-bag").performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_caffeine)), 5_000)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_caffeine))).performTextReplacement("20")
         click(R.string.save)
