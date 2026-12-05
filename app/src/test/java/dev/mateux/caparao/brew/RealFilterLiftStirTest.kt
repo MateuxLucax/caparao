@@ -2,6 +2,7 @@ package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.data.scale.FrameDecoder
 import dev.mateux.caparao.data.scale.ScaleMessage
+import dev.mateux.caparao.model.BrewPhase
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

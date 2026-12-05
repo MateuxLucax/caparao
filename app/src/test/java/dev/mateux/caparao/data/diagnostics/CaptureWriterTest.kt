@@ -3,6 +3,8 @@ package dev.mateux.caparao.data.diagnostics
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.data.scale.FrameDecoder
 import dev.mateux.caparao.data.scale.recordDecodedNotification
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.ScaleReading
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -52,7 +54,7 @@ class CaptureWriterTest {
         notifyWeight(recorder, thirtyGrams)
         clock += 100_000_000L
         notifyWeight(recorder, thirtyGrams)
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.ESPRESSO, DiagnosticBrewPhase.READY))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.ESPRESSO, BrewPhase.READY))
 
         val result = recorder.stop() as CaptureWriterState.Ready
         assertTrue(result.complete)
@@ -514,7 +516,7 @@ class CaptureWriterTest {
             captureEveryBrew = { enabled },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         assertTrue(recorder.state.value is CaptureWriterState.Recording)
         recorder.event(DiagnosticEvent.BrewResultReady)
@@ -539,7 +541,7 @@ class CaptureWriterTest {
             captureEveryBrew = { enabled },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent() // The session is published with the marker already enqueued.
         recorder.notification(
             byteArrayOf(1, 2, 3),
@@ -570,11 +572,11 @@ class CaptureWriterTest {
             send = { file, _, _ -> sent += file.readText(); true },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         recorder.event(DiagnosticEvent.BrewInterrupted)
         runCurrent()
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         recorder.event(DiagnosticEvent.BrewResultReady)
         runCurrent()
@@ -669,7 +671,7 @@ class CaptureWriterTest {
             send = { file, complete, mode -> sent += Triple(complete, mode, file.length()); true },
         )
         assertTrue(recorder.start())
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.ESPRESSO, DiagnosticBrewPhase.READY))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.ESPRESSO, BrewPhase.READY))
         val ready = recorder.stop() as CaptureWriterState.Ready
         val bytes = ready.file.length()
         runCurrent()

@@ -1,6 +1,6 @@
 package dev.mateux.caparao.data.diagnostics
 
-import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -263,7 +263,7 @@ class CaptureWriter(
                     finishLocked(session, null)
                 }
             }
-            if (event is DiagnosticEvent.BrewPhaseChanged && event.phase == DiagnosticBrewPhase.BREWING && !autoCaptureRequested) {
+            if (event is DiagnosticEvent.BrewPhaseChanged && event.phase.note == BrewPhase.BREWING.note && !autoCaptureRequested) {
                 autoCaptureRequested = true
                 autoCaptureEnded = false
                 startAutomatic = captureEveryBrew() && active == null
@@ -703,14 +703,4 @@ class CaptureWriter(
         private const val NANOS_PER_MILLISECOND = 1_000_000L
         private val FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS'Z'").withZone(ZoneOffset.UTC)
     }
-}
-
-/** Map every allowed app mode to a fixed token; user-entered recipe text never enters this event. */
-fun Diagnostics.recordBrewPhase(mode: BrewMode, phase: DiagnosticBrewPhase) {
-    val diagnosticMode = when (mode) {
-        BrewMode.ESPRESSO -> DiagnosticBrewMode.ESPRESSO
-        BrewMode.FILTER -> DiagnosticBrewMode.FILTER
-        BrewMode.FRENCH_PRESS -> DiagnosticBrewMode.FRENCH_PRESS
-    }
-    event(DiagnosticEvent.BrewPhaseChanged(diagnosticMode, phase))
 }

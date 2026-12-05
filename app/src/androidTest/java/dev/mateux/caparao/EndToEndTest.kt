@@ -22,7 +22,7 @@ import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.ui.Destination
 import dev.mateux.caparao.ui.MainActivity

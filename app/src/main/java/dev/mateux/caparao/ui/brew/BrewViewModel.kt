@@ -8,7 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.BrewPlan
 import dev.mateux.caparao.brew.doseFitsScale
 import dev.mateux.caparao.brew.BrewSession
@@ -18,11 +18,9 @@ import dev.mateux.caparao.brew.FilterConfig
 import dev.mateux.caparao.brew.ScaleCommand
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.brew.TimedReading
-import dev.mateux.caparao.data.diagnostics.DiagnosticBrewPhase
 import dev.mateux.caparao.data.diagnostics.DiagnosticEvent
 import dev.mateux.caparao.data.diagnostics.Diagnostics
 import dev.mateux.caparao.data.diagnostics.NoDiagnostics
-import dev.mateux.caparao.data.diagnostics.recordBrewPhase
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.model.BagRecipeAdjustment
 import dev.mateux.caparao.model.BagRecipeAdjustmentReason
@@ -895,14 +893,7 @@ class BrewViewModel(
     private fun recordDiagnosticPhase(phase: BrewPhase) {
         if (phase == lastDiagnosticPhase) return
         lastDiagnosticPhase = phase
-        val diagnosticPhase = when (phase) {
-            BrewPhase.WAITING_FOR_CUP -> DiagnosticBrewPhase.WAITING_FOR_CUP
-            BrewPhase.TARING -> DiagnosticBrewPhase.TARING
-            BrewPhase.READY -> DiagnosticBrewPhase.READY
-            BrewPhase.BREWING, BrewPhase.PAUSED -> DiagnosticBrewPhase.BREWING
-            BrewPhase.DONE -> DiagnosticBrewPhase.DONE
-        }
-        diagnostics.recordBrewPhase(mode, diagnosticPhase)
+        diagnostics.event(DiagnosticEvent.BrewPhaseChanged(mode, phase))
     }
 
     companion object {

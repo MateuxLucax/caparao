@@ -1,5 +1,6 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
 import kotlin.math.abs
 
 /** Thresholds for [EspressoDetector]. Weights in grams, times in milliseconds. */

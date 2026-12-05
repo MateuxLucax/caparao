@@ -33,7 +33,7 @@ import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.runBlocking
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.FlowChart

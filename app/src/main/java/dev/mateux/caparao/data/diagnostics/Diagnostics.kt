@@ -1,5 +1,7 @@
 package dev.mateux.caparao.data.diagnostics
 
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.SyncError
 import java.util.Locale
 
@@ -33,23 +35,24 @@ sealed interface DiagnosticEvent {
     data object UploadRetried : DiagnosticEvent
     data object SessionStarted : DiagnosticEvent
 
-    data class BrewPhaseChanged(val mode: DiagnosticBrewMode, val phase: DiagnosticBrewPhase) : DiagnosticEvent
+    data class BrewPhaseChanged(val mode: BrewMode, val phase: BrewPhase) : DiagnosticEvent
 }
 
-enum class DiagnosticBrewMode(val note: String) {
-    ESPRESSO("espresso"),
-    FILTER("filter"),
-    FRENCH_PRESS("french_press"),
-}
+internal val BrewMode.note: String
+    get() = when (this) {
+        BrewMode.ESPRESSO -> "espresso"
+        BrewMode.FILTER -> "filter"
+        BrewMode.FRENCH_PRESS -> "french_press"
+    }
 
-/** Detector phases are copied into the data layer so free-form recipe or coffee text can never enter a log line. */
-enum class DiagnosticBrewPhase(val note: String) {
-    WAITING_FOR_CUP("waiting_for_cup"),
-    TARING("taring"),
-    READY("ready"),
-    BREWING("brewing"),
-    DONE("done"),
-}
+internal val BrewPhase.note: String
+    get() = when (this) {
+        BrewPhase.WAITING_FOR_CUP -> "waiting_for_cup"
+        BrewPhase.TARING -> "taring"
+        BrewPhase.READY -> "ready"
+        BrewPhase.BREWING, BrewPhase.PAUSED -> "brewing"
+        BrewPhase.DONE -> "done"
+    }
 
 /** Where a caught exception was caught: a fixed token, never its message or a URL. */
 enum class DiagnosticErrorContext {

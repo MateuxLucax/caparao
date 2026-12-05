@@ -1,5 +1,7 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
+
 /** Thresholds for [FilterDetector]. Weights in grams, times in milliseconds. */
 data class FilterConfig(
     val tare: TareConfig = TareConfig(),
