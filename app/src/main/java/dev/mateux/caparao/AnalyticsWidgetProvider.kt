@@ -111,14 +111,14 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.analytics_widget_delta, context.getString(R.string.analytics_widget_delta_grams, if (delta < 0) "↓" else if (delta > 0) "↑" else "·", kotlin.math.abs(delta)))
         if (expanded) {
             val nowMinutes = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-            views.setImageViewBitmap(R.id.analytics_widget_curve, curveBitmap(context, state, size, bedtime, detailed = true, nowMinutes = nowMinutes, maskColors = true, drawGuides = false))
-            views.setImageViewBitmap(R.id.analytics_widget_curve_overlay, chartOverlayBitmap(context, state, size, bedtime, nowMinutes, maskColors = true))
+            views.setImageViewBitmap(R.id.analytics_widget_curve, curveBitmap(context, state, size, bedtime, detailed = true, nowMinutes = nowMinutes))
+            views.setImageViewBitmap(R.id.analytics_widget_curve_overlay, chartOverlayBitmap(context, state, size, bedtime, nowMinutes))
             views.setDayNightColorFilter(context, R.id.analytics_widget_curve, R.color.widget_hero_text)
             views.setDayNightColorFilter(context, R.id.analytics_widget_curve_overlay, R.color.widget_secondary_text)
         } else {
             views.setTextViewText(R.id.analytics_widget_bedtime_label, context.getString(R.string.analytics_widget_bedtime_title))
             if (layout == R.layout.widget_analytics_square) views.setViewVisibility(R.id.analytics_widget_delta, View.GONE)
-            views.setImageViewBitmap(R.id.analytics_widget_sparkline, curveBitmap(context, state, size, bedtime, detailed = false, maskColors = true))
+            views.setImageViewBitmap(R.id.analytics_widget_sparkline, curveBitmap(context, state, size, bedtime, detailed = false))
             views.setDayNightColorFilter(context, R.id.analytics_widget_sparkline, R.color.widget_hero_text)
         }
         val intent = Intent(context, MainActivity::class.java)
@@ -138,7 +138,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    internal fun curveBitmap(context: Context, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int, detailed: Boolean, nowMinutes: Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }, maskColors: Boolean = false, drawGuides: Boolean = detailed): Bitmap {
+    private fun curveBitmap(context: Context, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int, detailed: Boolean, nowMinutes: Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }): Bitmap {
         val density = context.resources.displayMetrics.density
         val layout = layoutForSize(size)
         val widthDp = when {
@@ -156,7 +156,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         val bitmap = createBitmap(width, height)
         bitmap.density = Bitmap.DENSITY_NONE
         val canvas = Canvas(bitmap)
-        val primary = if (maskColors) Color.WHITE else chartLineColor(context)
+        val primary = Color.WHITE
         val plotBottom = if (detailed) height - CHART_LABEL_ROW_HEIGHT_DP * density else height - 2f * density
         val bounds = RectF(3f * density, 3f * density, width - if (detailed) 30f * density else 3f * density, plotBottom)
         val nowHour = nowMinutes / 60.0 + nowMinutes % 60 / 60.0
@@ -185,20 +185,19 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         points.minByOrNull { kotlin.math.abs(it.hour - nowHour) }?.let { point ->
             canvas.drawCircle(nowX, y(point.mg), 2.5f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = primary })
         }
-        if (detailed && drawGuides) drawChartOverlay(canvas, context, state, width, height, density, bedtimeMinutes, nowMinutes, maskColors)
         return bitmap
     }
 
-    internal fun chartOverlayBitmap(context: Context, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int, nowMinutes: Int, maskColors: Boolean): Bitmap {
+    private fun chartOverlayBitmap(context: Context, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int, nowMinutes: Int): Bitmap {
         val bitmap = createBitmap((size.width - 32f).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1), (size.height - EXPANDED_CHART_FIXED_HEIGHT_DP).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1))
         bitmap.density = Bitmap.DENSITY_NONE
         val density = context.resources.displayMetrics.density
-        drawChartOverlay(Canvas(bitmap), context, state, bitmap.width, bitmap.height, density, bedtimeMinutes, nowMinutes, maskColors)
+        drawChartOverlay(Canvas(bitmap), context, state, bitmap.width, bitmap.height, density, bedtimeMinutes, nowMinutes)
         return bitmap
     }
 
-    private fun drawChartOverlay(canvas: Canvas, context: Context, state: AnalyticsState, width: Int, height: Int, density: Float, bedtimeMinutes: Int, nowMinutes: Int, maskColors: Boolean) {
-        val color = if (maskColors) Color.WHITE else context.getColor(R.color.widget_secondary_text)
+    private fun drawChartOverlay(canvas: Canvas, context: Context, state: AnalyticsState, width: Int, height: Int, density: Float, bedtimeMinutes: Int, nowMinutes: Int) {
+        val color = Color.WHITE
         val labels = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = 12f * density; typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL); textAlign = Paint.Align.RIGHT }
         val bounds = RectF(3f * density, 3f * density, width - 30f * density, height - CHART_LABEL_ROW_HEIGHT_DP * density)
         val nowHour = nowMinutes / 60.0 + nowMinutes % 60 / 60.0
@@ -249,8 +248,6 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         private const val SPARKLINE_MIN_HEIGHT_DP = 24f
         private const val SPARKLINE_HEIGHT_DP = 28f
         internal val CONFIGURATION_ACTIONS = setOf(Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_CONFIGURATION_CHANGED)
-
-        internal fun chartLineColor(context: Context) = context.getColor(R.color.widget_hero_text)
 
         internal fun chartWindowHours(state: AnalyticsState, nowMinutes: Int, bedtimeMinutes: Int): Pair<Double, Double> {
             val nowHour = nowMinutes / 60.0 + nowMinutes % 60 / 60.0
