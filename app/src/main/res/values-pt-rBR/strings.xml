@@ -318,8 +318,14 @@
     <string name="recipe_error_temp">De 1 a 100 °C</string>
     <string name="recipe_error_window">Use m:ss, o primeiro não maior que o segundo.</string>
     <string name="recipe_error_total_time">Use m:ss nos dois tempos ou deixe ambos em branco. O primeiro não pode passar do segundo.</string>
-    <string name="recipe_error_steps">Cada etapa começa no mesmo tempo ou depois da anterior, como m:ss. Cada despejo vai além do anterior. O fluxo-alvo deve ser maior que zero.</string>
     <string name="recipe_error_no_steps">Adicione pelo menos uma etapa.</string>
+    <string name="recipe_error_no_steep">Termine com uma etapa de infusão.</string>
+    <string name="recipe_error_step_clock">Use m:ss, como 1:30</string>
+    <string name="recipe_error_step_starts_before">Começa antes da etapa anterior</string>
+    <string name="recipe_error_step_pour_above">Precisa passar de %1$s g</string>
+    <string name="recipe_error_step_pour_limit">Até %1$s g</string>
+    <string name="recipe_error_step_flow">Use fluxo acima de 0</string>
+    <string name="recipe_error_step_steep_last">A infusão vem por último</string>
     <string name="delete_recipe_title">Excluir esta receita?</string>
     <string name="delete_recipe_text">Os preparos que a seguiram mantêm o nome dela.</string>
     <string name="free_brew">Preparo livre</string>

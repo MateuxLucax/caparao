@@ -324,8 +324,14 @@
     <string name="recipe_error_temp">From 1 to 100 °C</string>
     <string name="recipe_error_window">Use m:ss, the first not above the second.</string>
     <string name="recipe_error_total_time">Use m:ss for both times, or leave both blank. The first must not be above the second.</string>
-    <string name="recipe_error_steps">Each step starts at or after the one before, as m:ss. Each pour goes higher than the one before. Flow targets must be positive.</string>
     <string name="recipe_error_no_steps">Add at least one step.</string>
+    <string name="recipe_error_no_steep">End with a Steep step.</string>
+    <string name="recipe_error_step_clock">Use m:ss, such as 1:30</string>
+    <string name="recipe_error_step_starts_before">Starts before the previous step</string>
+    <string name="recipe_error_step_pour_above">Must be above %1$s g</string>
+    <string name="recipe_error_step_pour_limit">Up to %1$s g</string>
+    <string name="recipe_error_step_flow">Use a flow above 0</string>
+    <string name="recipe_error_step_steep_last">Steep comes last</string>
     <string name="delete_recipe_title">Delete this recipe?</string>
     <string name="delete_recipe_text">Brews that followed it keep its name.</string>
     <string name="free_brew">Free brew</string>
