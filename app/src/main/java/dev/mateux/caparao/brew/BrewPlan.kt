@@ -105,7 +105,20 @@ class BrewPlan private constructor(
         this
     }
 
-    fun createSession(filterConfig: FilterConfig = FilterConfig()): BrewSession = createBrewSession(this, filterConfig)
+    fun createSession(): BrewSession {
+        val steps = brewRecipe?.steps.orEmpty()
+        val targetMinMs = brewRecipe?.targetMinMs
+        val targetMaxMs = brewRecipe?.targetMaxMs
+        return if (mode == BrewMode.FRENCH_PRESS) {
+            FrenchPressSession(
+                doseGrams, targetRatio, steps, targetMinMs, targetMaxMs,
+                freeWaterGrams = if (recipe == null) doseGrams * targetRatio else null,
+                freeSteepMs = if (recipe == null) steepMs else null,
+            )
+        } else {
+            DetectorBrewSession(mode, doseGrams, targetRatio, steps, targetMinMs, targetMaxMs)
+        }
+    }
 
     companion object {
         /** Keeps filter free by default; espresso and French press follow their saved choice or first recipe. */
