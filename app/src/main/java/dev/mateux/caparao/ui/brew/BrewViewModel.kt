@@ -5,7 +5,6 @@ import dev.mateux.caparao.brew.PrepStep
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.BrewPlan
@@ -822,9 +821,6 @@ class BrewViewModel(
     companion object {
         /** One − or + on the rinse target. */
         private const val RINSE_STEP_GRAMS = 10.0
-
-        /** The mode to brew, passed when the ViewModel is created. */
-        val MODE = object : CreationExtras.Key<BrewMode> {}
 
         internal const val FRENCH_PRESS_ALERT_INTERVAL_MS = BrewSession.FRENCH_PRESS_ALERT_INTERVAL_MS
 

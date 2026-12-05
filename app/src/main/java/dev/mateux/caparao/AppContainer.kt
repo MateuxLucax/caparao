@@ -20,7 +20,6 @@ import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.network.LocalNetwork
 import dev.mateux.caparao.data.scale.AndroidBleTransport
-import dev.mateux.caparao.data.scale.ScaleClock
 import dev.mateux.caparao.data.scale.ScaleClient
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.data.watch.AndroidWatchTransport
@@ -28,6 +27,7 @@ import dev.mateux.caparao.sync.UploadRunner
 import dev.mateux.caparao.sync.UploadScheduler
 import dev.mateux.caparao.sync.UploadWorker
 import dev.mateux.caparao.sync.WorkManagerUploadQueue
+import dev.mateux.caparao.ui.AppViewModels
 import dev.mateux.caparao.ui.RatingReminderScheduler
 import dev.mateux.caparao.ui.brew.BrewViewModel
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
@@ -44,7 +44,6 @@ import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
 import dev.mateux.caparao.ui.coffees.MlKitLabelRecognizer
-import androidx.lifecycle.createSavedStateHandle
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
@@ -113,7 +112,8 @@ class AppContainer(context: Context) {
     val recipes = RecipeRepository(database.recipes())
 
     val coffeeBags = CoffeeBagRepository(database.coffeeBags())
-    private val labelRecognizer = (appContext as CaparaoApplication).debugHooks.createLabelRecognizer(appContext)
+    private val debugHooks = (appContext as CaparaoApplication).debugHooks
+    private val labelRecognizer = debugHooks.createLabelRecognizer(appContext)
         ?: MlKitLabelRecognizer(appContext)
 
     val bagRecipeAdjustments = BagRecipeAdjustmentRepository(database.bagRecipeAdjustments())
@@ -145,9 +145,10 @@ class AppContainer(context: Context) {
     val uploadRunner = UploadRunner(brews, settings, exporter, localNetworkBlocked, diagnostics = diagnostics)
 
     /** Chosen once at startup; debug variants may provide replay or a scripted source. */
-    val scale: ScaleSource = (appContext as CaparaoApplication).debugHooks.createScale(appContext, scope)
-        ?: ScaleClient(AndroidBleTransport(appContext), scope, diagnostics = diagnostics)
-    private val scaleClock = scale as? ScaleClock
+    private val scaleSetup = debugHooks.createScale(appContext, scope)
+        ?: ScaleSetup(ScaleClient(AndroidBleTransport(appContext), scope, diagnostics = diagnostics), SystemClock::elapsedRealtime)
+    val scale: ScaleSource = scaleSetup.source
+    private val brewClock = scaleSetup.clock
 
     /** Scale mode's timer, driven from Home and the watch. */
     private val scaleTimer = ScaleTimer(scale)
@@ -155,8 +156,7 @@ class AppContainer(context: Context) {
     /** The paired watch, if any (#107); follows one that connects later (#324) and reads [scale] when it starts. */
     val watch = WatchLink(AndroidWatchTransport(appContext), scope, scaleTimer, scale)
 
-    /** Creates the screens' ViewModels with their dependencies; each receives the selected [scale]. */
-    val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    private val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
         initializer { HomeViewModel(scale, scaleTimer) }
         initializer { OnboardingViewModel(scale) { settings.onboardingDone = true } }
         initializer { ScaleStatusViewModel(scale) }
@@ -165,36 +165,16 @@ class AppContainer(context: Context) {
         initializer { RecipesViewModel(recipes) }
         initializer { AnalyticsViewModel(brews, coffeeBags.bags, settings) }
         initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments) }
-        initializer { CoffeeEditorViewModel(createSavedStateHandle(), requireNotNull(this[CoffeeEditorViewModel.TARGET]), labelRecognizer) }
-        initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), coffeeBags, brews, recipes, bagRecipeAdjustments) }
-        initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), coffeeBags, recipes, bagRecipeAdjustments) }
-        initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
         initializer { BrewsViewModel(brews, coffeeBags.bags, settings.syncStatus, uploads::resendUnsynced) }
         initializer { ServerViewModel(settings, exporter::check, uploads::resendUnsynced, uploads::serverRemoved, localNetworkBlocked) }
-        initializer {
-            BrewDetailViewModel(
-                requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews, uploads::brewSaved, coffeeBags,
-                onBrewDeleted = { id ->
-                    uploads.brewDeleted(id)
-                    ratingReminders.cancelForBrew(id)
-                },
-            )
-        }
-        initializer {
-            BrewRatingViewModel(
-                requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, coffeeBags,
-                onSaved = { id ->
-                    uploads.brewSaved(id)
-                    ratingReminders.cancelForBrew(id)
-                },
-                next = brewSuggestions::afterRating,
-            )
-        }
-        initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, coffeeBags, brewSuggestions, bagRecipeAdjustments) }
-        initializer {
+    }
+
+    val viewModels = AppViewModels(
+        factory = viewModelFactory,
+        brew = { mode ->
             BrewViewModel(
-                requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes, coffeeBags, bagRecipeAdjustments,
-                clock = { scaleClock?.nowMs ?: SystemClock.elapsedRealtime() },
+                mode, scale, brews, settings, recipes, coffeeBags, bagRecipeAdjustments,
+                clock = brewClock,
                 onSaved = { id ->
                     uploads.brewSaved(id)
                     ratingReminders.update(id, settings.remindToRate, settings.ratingReminderDelayMinutes)
@@ -207,9 +187,34 @@ class AppContainer(context: Context) {
                     ratingReminders.cancelForBrew(id)
                 },
                 diagnostics = diagnostics,
-            ).also { watch.attach(it.watchBrew, it.watchAlerts) }
-        }
-    }
+            )
+        },
+        brewDetail = { brewId ->
+            BrewDetailViewModel(
+                brewId, brews, uploads::brewSaved, coffeeBags,
+                onBrewDeleted = { id ->
+                    uploads.brewDeleted(id)
+                    ratingReminders.cancelForBrew(id)
+                },
+            )
+        },
+        brewRating = { brewId ->
+            BrewRatingViewModel(
+                brewId, brews, coffeeBags,
+                onSaved = { id ->
+                    uploads.brewSaved(id)
+                    ratingReminders.cancelForBrew(id)
+                },
+                next = brewSuggestions::afterRating,
+            )
+        },
+        brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, coffeeBags, brewSuggestions, bagRecipeAdjustments) },
+        coffeeBag = { id -> CoffeeBagDetailViewModel(id, coffeeBags, brews, recipes, bagRecipeAdjustments) },
+        coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form, labelRecognizer) },
+        coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, coffeeBags, recipes, bagRecipeAdjustments) },
+        recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        watchBrew = { brew -> watch.attach(brew.watchBrew, brew.watchAlerts) },
+    )
 }
 
 private const val TAG = "Caparao"

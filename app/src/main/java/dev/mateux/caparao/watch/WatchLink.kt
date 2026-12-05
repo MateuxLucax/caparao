@@ -47,11 +47,17 @@ class WatchLink(
      * Connects the open brew screen's live state and its guide events (AppContainer). The link keeps watching them
      * while the app lives, so a screen that closes leaves its last state behind and a new one replaces it.
      */
-    fun attach(brew: StateFlow<WatchBrewState?>, alerts: SharedFlow<StepEvent>) {
+    fun attach(brew: StateFlow<WatchBrewState?>, alerts: SharedFlow<StepEvent>): AutoCloseable {
         mirrorJob?.cancel()
         alertsJob?.cancel()
-        mirrorJob = scope.launch { brew.collect { this@WatchLink.brew.value = it } }
-        alertsJob = scope.launch { alerts.collect(::alert) }
+        val mirror = scope.launch { brew.collect { this@WatchLink.brew.value = it } }
+        val alerting = scope.launch { alerts.collect(::alert) }
+        mirrorJob = mirror
+        alertsJob = alerting
+        return AutoCloseable {
+            mirror.cancel()
+            alerting.cancel()
+        }
     }
 
     fun start() {
