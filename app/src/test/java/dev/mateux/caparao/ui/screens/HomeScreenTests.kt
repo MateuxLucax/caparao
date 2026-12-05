@@ -14,6 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -55,3 +58,42 @@ class HomeEnLightTest : ScreenHomeTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class HomePtBrDarkTest : ScreenHomeTests("pt-BR", "dark")
 
+/** Home and the weigh step at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
+class HomeSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
+    @Test
+    fun weighStepFits() {
+        open("synthetic-espresso", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
+        click(R.string.free_brew)
+        click(R.string.next)
+        val appBarClose = hasContentDescription(text(R.string.close_brew))
+        val espressoTitle = hasText(text(R.string.mode_espresso))
+        // Espresso shows its named milestone, not a step counter; TalkBack gets the current name as its description.
+        val weighProgress = hasContentDescription(text(R.string.milestone_beans))
+        val nextAction = hasTestTag("weigh-step-next")
+        compose.waitUntilAtLeastOneExists(appBarClose, 5_000)
+        compose.waitUntilAtLeastOneExists(espressoTitle, 5_000)
+        compose.waitUntilAtLeastOneExists(weighProgress, 5_000)
+        compose.waitUntilAtLeastOneExists(nextAction, 5_000)
+        // The screen enters through a shared-axis transition; wait for Compose to settle before asserting.
+        compose.waitForIdle()
+        compose.onNode(appBarClose).assertIsDisplayed()
+        compose.onNode(espressoTitle).assertIsDisplayed()
+        compose.onNode(weighProgress).assertIsDisplayed()
+        compose.onNode(nextAction).assertIsDisplayed()
+        compose.waitForIdle()
+    }
+
+    /** The full Home selector and manual scale entry at compact 320 dp phone width. */
+    @Test
+    fun homeShowsEveryMode() {
+        open("press-ramp", 38_300)
+        listOf(R.string.mode_manual, R.string.mode_filter, R.string.mode_espresso, R.string.mode_french_press_short).forEach {
+            compose.onNodeWithText(text(it)).assertIsDisplayed()
+        }
+        compose.waitForIdle()
+    }
+}

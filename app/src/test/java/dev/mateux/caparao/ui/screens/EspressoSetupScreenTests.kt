@@ -20,6 +20,12 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import dev.mateux.caparao.data.local.BuiltInRecipes
+import dev.mateux.caparao.model.BrewMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -142,3 +148,45 @@ class EspressoSetupEnLightTest : ScreenEspressoSetupTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class EspressoSetupPtBrDarkTest : ScreenEspressoSetupTests("pt-BR", "dark")
 
+/** The espresso and filter preparation at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
+class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
+    @Test
+    fun portafilterPreparationFits() {
+        open("synthetic-espresso-guide", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        compose.onNodeWithTag("portafilter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
+    }
+
+    /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
+    @Test
+    fun filterPreparationFits() {
+        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        open("synthetic-filter-lift", 0)
+        click(R.string.mode_filter)
+        compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)
+        compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        compose.onNodeWithTag("filter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        repeat(3) { compose.onNodeWithTag("prep-next").performClick() }
+        compose.waitUntilAtLeastOneExists(hasTestTag("rinse-ring"), 5_000)
+        listOf("rinse-ring", "rinse-less", "rinse-more", "prep-next").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
+    }
+}

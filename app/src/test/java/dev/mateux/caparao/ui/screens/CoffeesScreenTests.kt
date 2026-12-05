@@ -57,6 +57,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
+import androidx.compose.ui.test.onRoot
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -840,3 +841,45 @@ class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
 
+/** A coffee bag's summary at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
+class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
+    /** The summary card at 320 dp (#469): the three stats wrap instead of clipping, in pt-BR. */
+    @Test
+    fun coffeeSummaryFits() {
+        val now = System.currentTimeMillis()
+        runBlocking {
+            CoffeeBagRepository(db.coffeeBags()).save(
+                CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel")),
+            )
+            repeat(3) { index ->
+                brews.save(
+                    Brew(
+                        "t$index", BrewMode.FILTER, now - (index + 1) * 1_000, 185_000, 20.0, 300.0, null, 1.6, 4.0,
+                        interrupted = false, recipeName = "Melitta 102", bagId = "bag-1", rating = 4,
+                        taste = BrewTaste.BALANCED, tastingNotesFound = listOf("Caramel"), ratedAt = now,
+                    ),
+                    emptyList(),
+                )
+            }
+        }
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
+        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        waitFor(R.string.coffee_summary_rating)
+        // The tendency is the widest stat in pt-BR; it must stay fully inside the screen.
+        val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
+        tendency.assertIsDisplayed()
+        compose.waitForIdle()
+        val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val bounds = tendency.fetchSemanticsNode().boundsInRoot
+        assertTrue("tendency clipped at 320dp: right=${bounds.right} > $rootWidth", bounds.right <= rootWidth + 0.5f)
+        compose.onNodeWithText(text(R.string.coffee_summary_rating)).assertIsDisplayed()
+        // The notes line proves the card renders at 320 dp, next to the wrapped stats.
+        compose.onNodeWithText(
+            context.getString(R.string.coffee_notes_found, context.getString(R.string.coffee_note_count, "Caramel", 3, 3)),
+        ).assertIsDisplayed()
+    }
+}
