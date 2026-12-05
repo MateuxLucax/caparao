@@ -3,7 +3,7 @@ package dev.mateux.caparao.brew
 import dev.mateux.caparao.model.BrewPhase
 
 /** Thresholds for [FilterDetector]. Weights in grams, times in milliseconds. */
-data class FilterConfig(
+internal data class FilterConfig(
     val tare: TareConfig = TareConfig(),
     /** The first water: this weight on two consecutive readings. */
     val firstWaterGrams: Double = 1.0,
@@ -44,10 +44,8 @@ data class FilterConfig(
  * first water starts the brew, and the user tapping done ends it. A detected lift pauses at once and ends at the lift
  * after the timeout; sessions that ignore lifts keep the running water maximum.
  */
-class FilterDetector(
-    private val config: FilterConfig = FilterConfig(),
-    private val detectLifts: Boolean = true,
-) : BrewDetector {
+class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
+    private val config = CONFIG
     override var phase: BrewPhase = BrewPhase.TARING
         private set
     override var result: BrewResult? = null
@@ -342,5 +340,9 @@ class FilterDetector(
     private fun clearDecreaseCandidate() {
         decreaseStartedAtMs = null
         decreaseMinGrams = 0.0
+    }
+
+    internal companion object {
+        val CONFIG = FilterConfig()
     }
 }
