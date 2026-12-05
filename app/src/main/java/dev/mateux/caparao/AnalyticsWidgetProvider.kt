@@ -2,8 +2,6 @@ package dev.mateux.caparao
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -28,22 +26,8 @@ import dev.mateux.caparao.data.local.AnalyticsPrefs
 import dev.mateux.caparao.ui.widget.BrewWidgetRefresh
 import kotlinx.coroutines.flow.first
 
-class AnalyticsWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) = refresh(context, manager, appWidgetIds)
-
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) =
-        refresh(context, manager, intArrayOf(appWidgetId))
-
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH || intent.action in CONFIGURATION_ACTIONS) {
-            val manager = AppWidgetManager.getInstance(context)
-            refresh(context, manager, manager.getAppWidgetIds(ComponentName(context, AnalyticsWidgetProvider::class.java)))
-        }
-    }
-
-    private fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        if (ids.isEmpty()) return
+class AnalyticsWidgetProvider : RefreshingWidgetProvider(ACTION_REFRESH) {
+    override fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refreshInBackground(context, TAG, BrewWidgetRefresh.TIMEOUT_MS) { container ->
             val brews = container.brews.brews.first()
             val bags = container.coffeeBags.bags.first()
@@ -247,7 +231,6 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         private const val SQUARE_CHART_FIXED_HEIGHT_DP = 156f
         private const val SPARKLINE_MIN_HEIGHT_DP = 24f
         private const val SPARKLINE_HEIGHT_DP = 28f
-        internal val CONFIGURATION_ACTIONS = setOf(Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_CONFIGURATION_CHANGED)
 
         internal fun chartWindowHours(state: AnalyticsState, nowMinutes: Int, bedtimeMinutes: Int): Pair<Double, Double> {
             val nowHour = nowMinutes / 60.0 + nowMinutes % 60 / 60.0
@@ -256,11 +239,6 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
             return startHour to if (bedtimeHour <= nowHour) bedtimeHour + 24.0 else bedtimeHour
         }
 
-        fun requestRefresh(context: Context) {
-            val component = ComponentName(context, AnalyticsWidgetProvider::class.java)
-            if (AppWidgetManager.getInstance(context).getAppWidgetIds(component).isNotEmpty()) {
-                context.sendBroadcast(Intent(context, AnalyticsWidgetProvider::class.java).setAction(ACTION_REFRESH))
-            }
-        }
+        fun requestRefresh(context: Context) = requestRefresh(context, AnalyticsWidgetProvider::class.java, ACTION_REFRESH)
     }
 }
