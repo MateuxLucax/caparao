@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.brews
 
 import dev.mateux.caparao.ui.components.BrewChart
 import dev.mateux.caparao.ui.components.BrewNotesFields
-import dev.mateux.caparao.ui.components.NotesForm
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Card
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

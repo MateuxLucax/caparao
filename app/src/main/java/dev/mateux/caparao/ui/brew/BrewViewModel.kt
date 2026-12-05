@@ -10,7 +10,6 @@ import androidx.lifecycle.viewmodel.CreationExtras
 
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.BrewPlan
-import dev.mateux.caparao.brew.BrewSummary
 import dev.mateux.caparao.brew.doseFitsScale
 import dev.mateux.caparao.brew.BrewSession
 import dev.mateux.caparao.brew.BrewTweak

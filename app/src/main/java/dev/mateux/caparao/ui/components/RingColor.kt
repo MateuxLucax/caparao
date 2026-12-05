@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import dev.mateux.caparao.brew.RatioBand
-import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.ui.theme.Motion
 import kotlin.math.max
 import kotlin.math.min

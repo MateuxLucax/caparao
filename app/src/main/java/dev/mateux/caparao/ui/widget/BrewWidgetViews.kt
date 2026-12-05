@@ -8,7 +8,6 @@ import android.view.View
 import android.widget.RemoteViews
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
-import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
 
