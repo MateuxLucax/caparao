@@ -1,12 +1,10 @@
 package dev.mateux.caparao
 
-import android.app.LocaleManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -16,7 +14,6 @@ import androidx.core.graphics.createBitmap
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
-import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -29,7 +26,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 
 class WeekWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) = refresh(context, manager, appWidgetIds)

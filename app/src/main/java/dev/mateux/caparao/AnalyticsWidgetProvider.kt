@@ -1,13 +1,11 @@
 package dev.mateux.caparao
 
 import android.app.PendingIntent
-import android.app.LocaleManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -19,8 +17,6 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import android.util.SizeF
-import android.util.Log
-import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import dev.mateux.caparao.model.Brew
@@ -31,14 +27,6 @@ import dev.mateux.caparao.ui.components.LauncherShortcut
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.widget.BrewWidgetRefresh
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Home-screen summary using the same weekly and caffeine calculations as the Analytics tab. */
 class AnalyticsWidgetProvider : AppWidgetProvider() {

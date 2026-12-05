@@ -9,6 +9,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import org.junit.Rule
 import org.junit.Test
+import dev.mateux.caparao.journeys.EXTRA_BENCHMARK_ONBOARDED
+import dev.mateux.caparao.journeys.EXTRA_BENCHMARK_SEED_BREWS
+import dev.mateux.caparao.journeys.EXTRA_SCRIPTED_API
+import dev.mateux.caparao.journeys.TARGET_PACKAGE
+import dev.mateux.caparao.journeys.openBrewsThenDetail
+import dev.mateux.caparao.journeys.openFilterBrewToLive
+import dev.mateux.caparao.journeys.pourToLive
 import org.junit.runner.RunWith
 
 /**
@@ -49,23 +56,7 @@ class BrewBenchmarks {
             intent.putExtra(EXTRA_BENCHMARK_ONBOARDED, true)
             intent.putExtra(EXTRA_BENCHMARK_SEED_BREWS, true)
         }
-        device.awaitText("Brews")
-        device.clickText("Brews")
-        device.awaitTextContains("→")
-        repeat(3) {
-            device.swipe(
-                device.displayWidth / 2,
-                device.displayHeight * 3 / 4,
-                device.displayWidth / 2,
-                device.displayHeight / 4,
-                100,
-            )
-        }
-        device.waitForIdle(2_000)
-        // The list can still carry momentum after a quick swipe; click only once it is still.
-        Thread.sleep(1_000)
-        device.clickTextContains("→")
-        device.awaitText("Edit notes")
+        openBrewsThenDetail(swipes = 3)
     }
 
     /**

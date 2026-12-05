@@ -1,6 +1,5 @@
 package dev.mateux.caparao.ui.brew
 
-import dev.mateux.caparao.brew.PrepStep
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -14,23 +13,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.snap
-import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,10 +33,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ToggleButton
@@ -71,24 +56,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.style.TextOverflow
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.components.DripperArt
-import dev.mateux.caparao.ui.components.MorphingShape
-import dev.mateux.caparao.ui.components.PortafilterArt.drawPortafilter
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.ui.components.formatClockText
 import dev.mateux.caparao.ui.components.parseClockText
@@ -98,6 +76,7 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.flex
 import java.util.Locale
+
 
 /**
  * The ratio first for a free brew: the recipe chips set it, - and + nudge it, and the dose and water under it are a reference that a
@@ -495,321 +474,4 @@ private fun GramsDialog(label: Int, initial: String, onDone: (Double) -> Unit, o
         confirmButton = { TextButton(onClick = { typed?.let(onDone) }, enabled = typed != null) { Text(stringResource(R.string.done)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
-}
-
-/**
- * The beans actually weighed, when the reading is a dose; otherwise the planned one. Beans left on the scale (0.1 g) or
- * a cup (150 g) don't become the dose (#195).
- */
-fun weighedDose(connected: Boolean, readingGrams: Double, plannedDose: Double): Double =
-    if (connected && readingGrams in BrewLimits.DOSE_GRAMS) readingGrams else plannedDose
-
-/**
- * The scale before the brew starts (#182): a quiet line while it connects, and after ten seconds the not-found card
- * with Retry. The app keeps listening either way, so a scale that arrives later goes on by itself.
- */
-@Composable
-internal fun ScaleConnection(state: BrewUiState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    if (state.connected) return
-    if (!state.scaleTimedOut) {
-        Text(
-            stringResource(R.string.scale_connecting),
-            modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        return
-    }
-    Card(
-        modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.error_not_found), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
-            Text(stringResource(R.string.hint_not_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onRetry) { Text(stringResource(R.string.retry)) }
-        }
-    }
-}
-
-/**
- * Weighing the beans before grinding: a ring fills toward the dose around the live weight.
- * The ring and gaps adapt on short screens so Next stays reachable. It takes what was weighed, or the planned dose when
- * the scale shows nothing or the weight is outside the dose limits.
- */
-@Composable
-fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, vibrate: Boolean) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dose = state.dose ?: 0.0
-    val progress by animateFloatAsState(if (dose > 0) (state.weightGrams / dose).coerceIn(0.0, 1.0).toFloat() else 0f, Motion.standard(), label = "beans")
-    val espresso = state.mode == BrewMode.ESPRESSO
-    val reached = dose > 0 && state.weightGrams >= dose
-    val still = animationsOff()
-    val haptic = LocalHapticFeedback.current
-    // Espresso's ring pulses, Next springs once and the phone buzzes (if Settings allows) when the weight first reaches the
-    // dose in this visit (#198). The latch keeps a scale that jitters around the dose from firing again; a screen opened
-    // already there stays quiet.
-    val openedAtDose = remember { reached }
-    var latched by remember { mutableStateOf(false) }
-    LaunchedEffect(reached) { if (reached) latched = true }
-    val pulse = remember { Animatable(1f) }
-    val nextScale = remember { Animatable(1f) }
-    LaunchedEffect(latched) {
-        if (latched && espresso && !openedAtDose) {
-            if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            if (!still) {
-                val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
-                launch {
-                    pulse.animateTo(1.06f, bounce)
-                    pulse.animateTo(1f, bounce)
-                }
-                launch {
-                    nextScale.snapTo(1.06f)
-                    nextScale.animateTo(1f, bounce)
-                }
-            }
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp)) {
-        val compact = maxHeight < 500.dp
-        val ringSize = minOf(260.dp, maxHeight * 0.4f)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(ringSize).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 18.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "${Format.grams(state.weightGrams, locale)} ${stringResource(R.string.unit_grams)}",
-                        style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(800)),
-                        color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(stringResource(R.string.weigh_of, Format.grams(dose, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            // Whose dose the ring counts to, when it is the coffee's and not the recipe's (#463).
-            state.bags.firstOrNull { it.id == state.bagId }?.takeIf { state.adjustedDose }?.let { bag ->
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape, modifier = Modifier.padding(top = 12.dp).testTag("weigh-dose-source")) {
-                    Text(
-                        stringResource(R.string.weigh_dose_for, bag.name),
-                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            GuideHeader(GuideStage.BEANS, Modifier.padding(top = if (compact) 16.dp else 32.dp))
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = if (compact) 8.dp else 16.dp).height(56.dp), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.tare))
-            }
-            Spacer(Modifier.weight(1f))
-            Button(
-                onClick = { onNext(weighedDose(state.connected, state.weightGrams, dose)) },
-                modifier = Modifier.testTag("weigh-step-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                    .graphicsLayer { scaleX = nextScale.value; scaleY = nextScale.value },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(R.string.next), style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
-}
-
-/**
- * The preparation, one screen per step (#567, #569): Next walks the mode's [prepSteps], and Ready on the last one tares
- * and arms as before. Back walks the screens back through the view model.
- */
-@Composable
-fun PreparationStep(
-    state: BrewUiState,
-    onNext: () -> Unit,
-    onReady: () -> Unit,
-    onEditAdjustment: () -> Unit = {},
-    actions: PrepTweakActions = PrepTweakActions(),
-) {
-    val still = animationsOff()
-    // A new dose takes the screen until the beans weigh it; Back leaves it through the view model (#568).
-    AnimatedContent(
-        state.trimTo,
-        transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else fadeIn() togetherWith fadeOut() },
-        contentKey = { it != null },
-        label = "trim",
-    ) { trimTo ->
-        if (trimTo != null) {
-            TrimDose(state, trimTo, actions.tare, actions.confirmDose, actions.vibrate)
-        } else {
-            PreparationScreens(state, onNext, onReady, onEditAdjustment, actions)
-        }
-    }
-}
-
-@Composable
-private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: () -> Unit, onEditAdjustment: () -> Unit, actions: PrepTweakActions) {
-    val locale = LocalConfiguration.current.locales[0]
-    val steps = state.prepSteps
-    val index = state.prepIndex.coerceIn(0, steps.lastIndex)
-    val last = index == steps.lastIndex
-    var choosingDose by rememberSaveable { mutableStateOf(false) }
-    val still = animationsOff()
-    val haptic = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    // Each new screen springs the picture once; Ready springs as it arrives on the last screen, as it did when the checklist filled (#198).
-    val readyScale = remember { Animatable(1f) }
-    val pictureScale = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(index) }
-    LaunchedEffect(index) {
-        val forward = index > seen
-        seen = index
-        if (forward && !still) {
-            launch {
-                pictureScale.animateTo(1.06f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-                pictureScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            }
-            if (last) {
-                readyScale.snapTo(1.06f)
-                readyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            }
-        } else {
-            pictureScale.snapTo(1f)
-            readyScale.snapTo(1f)
-        }
-    }
-    Box(Modifier.fillMaxSize().padding(24.dp)) {
-      val compact = LocalConfiguration.current.screenHeightDp < 700
-      Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
-        // The dose chip: tapping it changes this brew's dose (#568).
-        val changeDose = stringResource(R.string.prep_dose_change)
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = MaterialTheme.shapes.small,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp).clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
-        ) {
-            Text(
-                prepareStrip(state, locale),
-                Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        // French press brews leave the coffee's adjustment out, so there is nothing to edit here.
-        if (state.bagId != null && state.mode != BrewMode.FRENCH_PRESS) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
-        AnimatedContent(
-            index,
-            Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else Motion.springAxisX(targetState > initialState, density) },
-            label = "prep step",
-        ) { shown ->
-            val step = steps[shown]
-            Column(
-                Modifier.fillMaxSize().testTag("prep-step-${step.tag}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            ) {
-                Text(
-                    stringResource(R.string.prep_step_count, shown + 1, steps.size),
-                    Modifier.testTag("prep-step-count"),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
-                step.text(state.mode)?.let {
-                    Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
-                if (step == PrepStep.GRIND) GrindTweak(state, actions)
-                if (step == PrepStep.GRIND && state.mode == BrewMode.FRENCH_PRESS && state.recipe != null) {
-                    Text(stringResource(R.string.prep_this_brew_only), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (step == PrepStep.RINSE) RinseWater(state, actions, compact)
-            }
-        }
-        Button(
-            onClick = {
-                if (last) {
-                    onReady()
-                } else {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onNext()
-                }
-            },
-            modifier = Modifier.testTag(if (last) "prep-ready" else "prep-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(if (last) R.string.prepare_ready else R.string.next), style = MaterialTheme.typography.titleMedium)
-        }
-      }
-    }
-    if (choosingDose) {
-        DoseSheet(state, onUse = { choosingDose = false; actions.changeDose(it) }, onDismiss = { choosingDose = false })
-    }
-}
-
-/** The preparation's picture: the portafilter, the dripper assembling screen by screen, or the press. */
-@Composable
-private fun PrepPicture(mode: BrewMode, index: Int, modifier: Modifier) = when (mode) {
-    BrewMode.ESPRESSO -> PortafilterPicture(index, modifier)
-    BrewMode.FILTER -> FilterPicture(index + 1, modifier)
-    BrewMode.FRENCH_PRESS -> MorphingShape(index, modifier.testTag("press-picture"), MaterialTheme.colorScheme.primaryContainer) {
-        Icon(painterResource(R.drawable.ic_french_press), null, Modifier.fillMaxSize().padding(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-}
-
-/** The portafilter picture; its shape morphs with each preparation screen. */
-@Composable
-private fun PortafilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    MorphingShape(checkedCount, modifier.testTag("portafilter-picture"), colors.primaryContainer) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawPortafilter(metal = colors.primary, handle = colors.onPrimaryContainer)
-        }
-    }
-}
-
-/** The filter dripper and server assemble as its preparation checklist advances. */
-@Composable
-private fun FilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
-    val still = animationsOff()
-    val visible = DripperArt.visibleParts(checkedCount)
-    val reveal = DripperArt.parts.map { part ->
-        animateFloatAsState(
-            targetValue = if (part in visible) 1f else 0f,
-            animationSpec = if (still) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-            label = "filter ${part.name.lowercase(Locale.ROOT)}",
-        ).value
-    }
-    val colors = MaterialTheme.colorScheme
-    MorphingShape(checkedCount, modifier.testTag("filter-picture"), colors.primaryContainer) {
-        Canvas(Modifier.fillMaxSize()) {
-            with(DripperArt) { drawDripper(reveal, colors.primary, colors.onPrimaryContainer) }
-        }
-    }
-}
-
-/**
- * The line above the checklist: the dose, and with a coffee's adjustment its grind and water temperature too (#463).
- */
-@Composable
-private fun prepareStrip(state: BrewUiState, locale: Locale): String {
-    val dose = stringResource(R.string.prepare_dose, Format.grams(state.dose ?: 0.0, locale))
-    val recipe = state.recipe
-    if (state.activeAdjustment == null || recipe == null) return dose
-    return listOfNotNull(
-        recipe.grind?.toString()?.let { stringResource(R.string.brew_strip_grind, it) },
-        recipe.waterTempCelsius?.let { "$it ${stringResource(R.string.unit_celsius)}" },
-        dose,
-    ).joinToString(" · ")
 }

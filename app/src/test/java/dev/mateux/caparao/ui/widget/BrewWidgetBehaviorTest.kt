@@ -6,9 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.LauncherShortcut
+import dev.mateux.caparao.ui.components.icon
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,10 +35,9 @@ class BrewWidgetBehaviorTest {
 
     @Test
     fun methodIconMatchesLastBrew() {
-        assertEquals(R.drawable.ic_coffee, actionIconForWidget(BrewMode.ESPRESSO))
-        assertEquals(R.drawable.ic_coffee_maker, actionIconForWidget(BrewMode.FILTER))
-        assertEquals(R.drawable.ic_french_press, actionIconForWidget(BrewMode.FRENCH_PRESS))
-        assertNull(actionIconForWidget(null))
+        assertEquals(R.drawable.ic_coffee, BrewMode.ESPRESSO.icon)
+        assertEquals(R.drawable.ic_coffee_maker, BrewMode.FILTER.icon)
+        assertEquals(R.drawable.ic_french_press, BrewMode.FRENCH_PRESS.icon)
     }
 
     @Test

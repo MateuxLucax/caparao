@@ -256,7 +256,6 @@ class CoffeeEditorViewModel(
         ))
     }
 
-    fun clearLabelMessage() = updateLabelDraft(_labelDraft.value.copy(message = null))
     private fun updateLabelDraft(value: LabelDraft) {
         _labelDraft.value = value
         savedState["labelCandidates"] = Json.encodeToString(value.candidates)
