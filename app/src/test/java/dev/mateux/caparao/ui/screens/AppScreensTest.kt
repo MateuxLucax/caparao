@@ -57,7 +57,7 @@ import dev.mateux.caparao.ui.brew.BrewViewModel
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode

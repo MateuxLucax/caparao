@@ -19,6 +19,7 @@ import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.network.LocalNetwork
+import dev.mateux.caparao.data.reminder.RatingReminderScheduler
 import dev.mateux.caparao.data.scale.AndroidBleTransport
 import dev.mateux.caparao.data.scale.ScaleClient
 import dev.mateux.caparao.data.scale.ScaleSource
@@ -28,12 +29,12 @@ import dev.mateux.caparao.sync.UploadScheduler
 import dev.mateux.caparao.sync.UploadWorker
 import dev.mateux.caparao.sync.WorkManagerUploadQueue
 import dev.mateux.caparao.ui.AppViewModels
-import dev.mateux.caparao.ui.RatingReminderScheduler
+import dev.mateux.caparao.ui.RatingReminderReceiver
 import dev.mateux.caparao.ui.brew.BrewViewModel
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.home.HomeViewModel
 import dev.mateux.caparao.ui.analytics.AnalyticsViewModel
@@ -43,7 +44,7 @@ import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
-import dev.mateux.caparao.ui.coffees.MlKitLabelRecognizer
+import dev.mateux.caparao.data.label.MlKitLabelRecognizer
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
@@ -129,7 +130,7 @@ class AppContainer(context: Context) {
 
     /** Upload jobs, one per brew, only with a server (#100). */
     val uploads = UploadScheduler(settings.server, WorkManagerUploadQueue(appContext, UploadWorker::class.java), brews::unsyncedIds)
-    private val ratingReminders = RatingReminderScheduler(appContext)
+    private val ratingReminders = RatingReminderScheduler(appContext, RatingReminderReceiver::class.java)
 
     init {
         scope.launch(Dispatchers.IO) {

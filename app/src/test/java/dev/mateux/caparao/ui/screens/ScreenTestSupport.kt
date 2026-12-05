@@ -96,7 +96,7 @@ import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.home.HomeViewModel

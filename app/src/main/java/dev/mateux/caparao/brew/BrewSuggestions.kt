@@ -1,4 +1,4 @@
-package dev.mateux.caparao.ui.brews
+package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.brew.BrewAdjustmentSuggestion
 import dev.mateux.caparao.brew.suggestBrewAdjustment

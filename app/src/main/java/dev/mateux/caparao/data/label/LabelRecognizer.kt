@@ -1,4 +1,4 @@
-package dev.mateux.caparao.ui.coffees
+package dev.mateux.caparao.data.label
 
 import android.content.Context
 import com.google.mlkit.common.MlKitException
