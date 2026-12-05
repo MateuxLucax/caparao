@@ -48,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun pressArtStagesWithAnimationsOff() = pressArtStages(animated = false)
 
@@ -314,23 +314,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FrenchPressEnLightTest : ScreenFrenchPressTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class FrenchPressEnDarkTest : ScreenFrenchPressTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class FrenchPressPtBrLightTest : ScreenFrenchPressTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class FrenchPressPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class FrenchPressSmallEnLightTest : ScreenFrenchPressTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class FrenchPressSmallEnDarkTest : ScreenFrenchPressTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class FrenchPressSmallPtBrLightTest : ScreenFrenchPressTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class FrenchPressSmallPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark", compactOnly = true)

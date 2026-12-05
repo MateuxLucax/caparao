@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenWidgetTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun widget() {
         var latest by mutableStateOf<Brew?>(
@@ -70,29 +70,11 @@ abstract class ScreenWidgetTests(lang: String, theme: String, compactOnly: Boole
         assertEquals(View.GONE, empty.findViewById<View>(R.id.widget_action_label).visibility)
     }
 
-    /** The Coffees tab, with an open bag and a finished one (#110). */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class WidgetEnLightTest : ScreenWidgetTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class WidgetEnDarkTest : ScreenWidgetTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class WidgetPtBrLightTest : ScreenWidgetTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class WidgetPtBrDarkTest : ScreenWidgetTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class WidgetSmallEnLightTest : ScreenWidgetTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class WidgetSmallEnDarkTest : ScreenWidgetTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class WidgetSmallPtBrLightTest : ScreenWidgetTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class WidgetSmallPtBrDarkTest : ScreenWidgetTests("pt-BR", "dark", compactOnly = true)

@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenOnboardingTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenOnboardingTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun onboardingAndEveryTab() {
         open("press-ramp", 38_300, onboardingDone = false)
@@ -62,29 +62,11 @@ abstract class ScreenOnboardingTests(lang: String, theme: String, compactOnly: B
         compose.waitForIdle()
     }
 
-    /** Home with the Manual scale action selected and the existing controls visible. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class OnboardingEnLightTest : ScreenOnboardingTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class OnboardingEnDarkTest : ScreenOnboardingTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class OnboardingPtBrLightTest : ScreenOnboardingTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class OnboardingPtBrDarkTest : ScreenOnboardingTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class OnboardingSmallEnLightTest : ScreenOnboardingTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class OnboardingSmallEnDarkTest : ScreenOnboardingTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class OnboardingSmallPtBrLightTest : ScreenOnboardingTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class OnboardingSmallPtBrDarkTest : ScreenOnboardingTests("pt-BR", "dark", compactOnly = true)

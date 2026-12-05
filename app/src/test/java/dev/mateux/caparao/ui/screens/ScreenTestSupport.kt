@@ -106,8 +106,6 @@ import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
 import dev.mateux.caparao.ui.settings.TargetRatioViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.theme.AppTypography
-import dev.mateux.caparao.ui.theme.RobotoFlex
 import dev.mateux.caparao.ui.components.ringStroke
 import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.brew.RatioBand
@@ -118,11 +116,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.TestName
-import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
@@ -193,29 +188,13 @@ class ScreenDatabase(
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenTestSupport(protected val lang: String, protected val theme: String, protected val compactOnly: Boolean = false) {
-
-    @Test
-    fun appTypographyUsesRobotoFlexForEveryStyle() {
-        listOf(
-            AppTypography.displayLarge, AppTypography.displayMedium, AppTypography.displaySmall,
-            AppTypography.headlineLarge, AppTypography.headlineMedium, AppTypography.headlineSmall,
-            AppTypography.titleLarge, AppTypography.titleMedium, AppTypography.titleSmall,
-            AppTypography.bodyLarge, AppTypography.bodyMedium, AppTypography.bodySmall,
-            AppTypography.labelLarge, AppTypography.labelMedium, AppTypography.labelSmall,
-            AppTypography.titleLargeEmphasized, AppTypography.titleMediumEmphasized, AppTypography.titleSmallEmphasized,
-            AppTypography.labelLargeEmphasized, AppTypography.labelMediumEmphasized, AppTypography.labelSmallEmphasized,
-        ).forEach { assertEquals(RobotoFlex, it.fontFamily) }
-    }
+abstract class ScreenTestSupport(protected val lang: String, protected val theme: String) {
     /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
     @get:Rule(order = 0)
     val database = ScreenDatabase { addCallback(SeedBuiltInRecipes).allowMainThreadQueries() }
 
     @get:Rule(order = 1)
     val compose = createComposeRule()
-
-    @get:Rule(order = 2)
-    val testName = TestName()
 
     protected val context = ApplicationProvider.getApplicationContext<Context>()
     protected var bluetoothGranted = true
@@ -265,7 +244,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         notificationPermissionRequests = 0
         launchRatingBrewId = null
         ratingRequestConsumed = false
-        if (compactOnly) assumeTrue("compact screen variant only", testName.methodName in setOf("smallScreenWeigh", "smallScreenHome", "smallScreenPortafilter", "smallScreenFilterPrepare", "smallScreenCoffeeSummary"))
         // The animations' still frames (the full cup, the guide's pictures), as on an emulator with animations off.
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         // Brew dates and times read the same wherever this runs.

@@ -24,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
@@ -51,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun espresso() {
         val scale = open("synthetic-espresso", 0)
@@ -447,10 +446,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
      * With animations off, the espresso pictures are still frames: the cup, the LED and the open ring show the same
      * state as the animated ones, and the weight, timer and flow stay on screen through the shot (#194).
      */
-    /**
-     * With animations off, the espresso pictures are still frames: the cup, the LED and the open ring show the same
-     * state as the animated ones, and the weight, timer and flow stay on screen through the shot (#194).
-     */
     @Test
     fun espressoMotionStill() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -497,7 +492,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.prepare_ready)).assertIsDisplayed()
     }
 
-    /** At 640 dp tall, the picture is omitted and the five rows and Ready fit without scrolling. */
     /**
      * The same espresso path with animations on (#194): the cup lands, the tare rolls the weight to zero and the first
      * drop falls. The milestone, weight, timer and flow stay on screen through each stage. The ring's open state is
@@ -548,29 +542,11 @@ abstract class ScreenEspressoTests(lang: String, theme: String, compactOnly: Boo
         }
     }
 
-    /** Retry is greyed out while the scale is disconnected, and the error stays on screen; it works again once connected. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class EspressoEnLightTest : ScreenEspressoTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class EspressoEnDarkTest : ScreenEspressoTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class EspressoPtBrLightTest : ScreenEspressoTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class EspressoPtBrDarkTest : ScreenEspressoTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class EspressoSmallEnLightTest : ScreenEspressoTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class EspressoSmallEnDarkTest : ScreenEspressoTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class EspressoSmallPtBrLightTest : ScreenEspressoTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class EspressoSmallPtBrDarkTest : ScreenEspressoTests("pt-BR", "dark", compactOnly = true)

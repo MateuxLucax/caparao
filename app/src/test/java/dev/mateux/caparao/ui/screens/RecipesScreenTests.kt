@@ -50,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenRecipesTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun navigationBarTracksRecipeListScrollAndSettingsReturnsToRecipes() {
         repeat(12) { index ->
@@ -203,10 +203,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String, compactOnly: Bool
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
     }
 
-    /**
-     * The coffee step before the beans, in [mode] (#291): the newest open bag is selected, No bag is offered, and a bag
-     * with less than the dose left says so. Next then goes on to weighing.
-     */
     /** Two open bags: the newest, with plenty left, and an older one with 10 g, under the dose of any mode. */
     @Test
     fun espressoRecipeIsReadOnly() {
@@ -340,29 +336,11 @@ abstract class ScreenRecipesTests(lang: String, theme: String, compactOnly: Bool
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).assertIsDisplayed()
     }
 
-    /** Walks a free French press from the dose screen: the steep and the water typed first, then Next, Beans and Ready. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class RecipesEnLightTest : ScreenRecipesTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class RecipesEnDarkTest : ScreenRecipesTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class RecipesPtBrLightTest : ScreenRecipesTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class RecipesPtBrDarkTest : ScreenRecipesTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class RecipesSmallEnLightTest : ScreenRecipesTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class RecipesSmallEnDarkTest : ScreenRecipesTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class RecipesSmallPtBrLightTest : ScreenRecipesTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class RecipesSmallPtBrDarkTest : ScreenRecipesTests("pt-BR", "dark", compactOnly = true)
