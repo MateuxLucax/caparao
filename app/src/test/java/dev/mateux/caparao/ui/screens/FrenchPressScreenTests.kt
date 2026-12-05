@@ -27,7 +27,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.components.BrewNumbers
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState

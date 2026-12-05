@@ -2,7 +2,7 @@ package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.prepSteps
 import dev.mateux.caparao.brew.PrepStep
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.BrewReadingState
 import dev.mateux.caparao.brew.BrewClockState
 import dev.mateux.caparao.brew.BrewTweak

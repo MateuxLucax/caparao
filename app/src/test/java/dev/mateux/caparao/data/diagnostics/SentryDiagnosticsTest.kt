@@ -7,6 +7,7 @@ import dev.mateux.caparao.data.exporter.LocalServer
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.SyncError
 import io.sentry.Hint
 import io.sentry.SentryEvent
@@ -262,6 +263,6 @@ class SentryDiagnosticsTest {
         DiagnosticEvent.UploadFailed(SyncError.Kind.SERVER),
         DiagnosticEvent.UploadRetried,
         DiagnosticEvent.SessionStarted,
-        DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING),
+        DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING),
     )
 }

@@ -1,29 +1,10 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.ScaleReading
 
 /** A scale reading stamped with the phone's monotonic clock, in milliseconds. */
 data class TimedReading(val atMs: Long, val reading: ScaleReading)
-
-/** Where a brew stands, for the screen. */
-enum class BrewPhase {
-    /** Espresso: waiting for a cup to be put on the scale and settle. */
-    WAITING_FOR_CUP,
-
-    /** A tare was asked for; waiting for the scale to read zero. */
-    TARING,
-
-    /** Tared and waiting for the first drop (espresso) or the first water (filter). */
-    READY,
-
-    BREWING,
-
-    /** Filter only: the dripper is lifted and the brew clock is stopped. */
-    PAUSED,
-
-    /** Ended; [BrewDetector.result] holds the outcome. */
-    DONE,
-}
 
 /** What the detector wants done on the scale, returned from [BrewDetector.onReading]. */
 enum class ScaleCommand { TARE }

@@ -2,10 +2,8 @@ package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.prepSteps
 import dev.mateux.caparao.brew.PrepStep
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
-import dev.mateux.caparao.data.diagnostics.DiagnosticBrewMode
-import dev.mateux.caparao.data.diagnostics.DiagnosticBrewPhase
 import dev.mateux.caparao.data.diagnostics.DiagnosticEvent
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
@@ -636,7 +634,7 @@ class BrewViewModelTest {
         vm.stop()
         vm.end()
 
-        assertTrue(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.ESPRESSO, DiagnosticBrewPhase.WAITING_FOR_CUP) in diagnostics.events)
+        assertTrue(DiagnosticEvent.BrewPhaseChanged(BrewMode.ESPRESSO, BrewPhase.WAITING_FOR_CUP) in diagnostics.events)
         assertTrue(DiagnosticEvent.BrewStopRequested in diagnostics.events)
         assertFalse(DiagnosticEvent.BrewResultReady in diagnostics.events)
     }
