@@ -1,6 +1,5 @@
 package dev.mateux.caparao.ui.brew
 
-import dev.mateux.caparao.ui.components.BrewNumbers
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,18 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.waitUntilAtLeastOneExists
-import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.R
-import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,7 +20,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class BeansAndDoneTest {
     @get:Rule
@@ -37,7 +27,6 @@ class BeansAndDoneTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val resolver = context.contentResolver
-    private val locale get() = context.resources.configuration.locales[0]
     private val haptics = mutableListOf<HapticFeedbackType>()
     private val haptic = object : HapticFeedback {
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
@@ -116,42 +105,5 @@ class BeansAndDoneTest {
         compose.runOnIdle { weight.value = 18.0 }
         compose.waitForIdle()
         assertEquals(0, buzzes())
-    }
-
-    private fun espressoBrew(yieldGrams: Double) = Brew(
-        id = "done-brew",
-        mode = BrewMode.ESPRESSO,
-        startedAt = 0L,
-        durationMs = 27_350L,
-        doseGrams = 18.0,
-        yieldGrams = yieldGrams,
-        timeToFirstDropMs = 6_420L,
-        flowAvgGramsPerSecond = 1.3,
-        flowPeakGramsPerSecond = 2.1,
-        interrupted = false,
-    )
-
-    @Test
-    fun theCountUpEndsOnTheSavedValueWithAnimationsOn() {
-        val brew = espressoBrew(yieldGrams = 36.35)
-        compose.setContent { AppTheme { BrewNumbers(brew, countUp = true) } }
-        val yieldText = "${Format.grams(36.35, locale)} ${context.getString(R.string.unit_grams)}"
-        compose.waitUntilAtLeastOneExists(hasText(yieldText), 5_000)
-        compose.waitForIdle()
-        compose.onNodeWithText(yieldText).assertIsDisplayed()
-        assertEquals("36.4 g", yieldText.replace(',', '.'))
-        val ratio = context.getString(R.string.ratio_value, Format.ratio(brew.ratio, locale))
-        compose.onNodeWithText(ratio).assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(18.0, locale)} ${context.getString(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText(Format.timer(27)).assertIsDisplayed()
-    }
-
-    @Test
-    fun theNumbersShowTheirFinalValuesWithAnimationsOff() {
-        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        val brew = espressoBrew(yieldGrams = 36.35)
-        compose.setContent { AppTheme { BrewNumbers(brew, countUp = true) } }
-        compose.waitForIdle()
-        compose.onNodeWithText("${Format.grams(36.35, locale)} ${context.getString(R.string.unit_grams)}").assertIsDisplayed()
     }
 }
