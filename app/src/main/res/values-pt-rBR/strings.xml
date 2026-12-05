@@ -73,18 +73,17 @@
 
     <!-- Config -->
     <string name="settings_no_browser">Nenhum navegador disponível.</string>
-    <string name="settings_allow_nearby">Permitir dispositivos próximos</string>
+    <string name="settings_allow_nearby">Permitir dispositivos por perto</string>
     <string name="settings_brewing">No preparo</string>
     <string name="settings_analytics">Análises</string>
     <string name="settings_your_data">Seus dados</string>
     <string name="settings_app">App</string>
-    <string name="settings_only_phone">Só neste celular</string>
     <string name="settings_on">Ativado</string>
     <string name="settings_off">Desativado</string>
     <string name="settings_about">Caparaó %1$s</string>
     <string name="section_about">Sobre</string>
     <string name="section_server">Servidor</string>
-    <string name="server_detail_text">Opcional. Seus preparos ficam neste celular até você configurar um servidor. Com um servidor, cada preparo salvo também é enviado para lá.</string>
+    <string name="server_detail_text">Opcional. Envia cada preparo salvo ao seu servidor.</string>
     <string name="section_scale">Balança</string>
 
     <!-- Conexão com a balança -->
@@ -97,7 +96,7 @@
     <string name="timer_pause">Pausar</string>
     <string name="timer_reset">Zerar</string>
     <string name="error_bluetooth_off">Bluetooth desligado</string>
-    <string name="error_permission_missing">Bluetooth sem permissão</string>
+    <string name="error_permission_missing">Dispositivos por perto não permitidos</string>
     <string name="error_not_found">Balança não encontrada</string>
     <string name="error_paired_elsewhere">A balança não pareia</string>
     <string name="error_connection_lost">Conexão perdida</string>
@@ -116,11 +115,11 @@
     <string name="skip">Pular</string>
     <string name="finish">Concluir</string>
     <string name="get_started">Começar</string>
-    <string name="welcome_title">Desbloqueie todo o potencial da sua Timemore Dot</string>
+    <string name="welcome_title">Prepare melhor com sua Dot</string>
     <string name="welcome_text">Veja peso, fluxo e tempo ao vivo. Crie receitas e registre seus preparos.</string>
-    <string name="permissions_title">Bluetooth</string>
-    <string name="permissions_text">Necessário para comunicar com a balança.</string>
-    <string name="allow_bluetooth">Permitir Bluetooth</string>
+    <string name="permissions_title">Dispositivos por perto</string>
+    <string name="permissions_text">Para encontrar a balança e ler o peso.</string>
+    <string name="allow_bluetooth">Permitir dispositivos por perto</string>
     <string name="connect_scale_title">Conecte a balança</string>
     <string name="connect_scale_text">Ligue a Dot e deixe perto do celular.</string>
     <string name="connect_scale_live">Coloque algo na balança e verifique que o peso alterou.</string>
@@ -162,7 +161,6 @@
     <string name="prep_press_scale_text">Sem a tampa, pronta para a água.</string>
     <string name="prep_this_brew_only">Vale só para este preparo</string>
     <string name="prep_grind_type">Digitar a moagem</string>
-    <string name="prep_grind_hint">Toque no número para digitar</string>
     <string name="prep_dose_change">Mudar a dose</string>
     <string name="prep_dose_title">Dose deste preparo</string>
     <string name="prep_dose_use">Usar</string>
@@ -227,7 +225,7 @@
     <!-- Servidor e envios -->
     <string name="nothing_synced_yet">Servidor configurado. Nada sincronizado ainda.</string>
     <string name="server_title">Seu servidor</string>
-    <string name="server_text">Opcional. Cada preparo salvo é enviado para o seu servidor.</string>
+    <string name="server_text">Opcional. Envia cada preparo salvo ao seu servidor.</string>
     <string name="server_url">Endereço do servidor</string>
     <string name="server_token">Token de acesso</string>
     <string name="show_token">Mostrar</string>
@@ -247,7 +245,7 @@
     <string name="error_unauthorized">O servidor recusou o token.</string>
     <string name="error_rejected">O servidor recusou o pedido.</string>
     <string name="error_redirected">O servidor respondeu com um redirecionamento. Confira o endereço; talvez precise de HTTPS.</string>
-    <string name="error_server">O servidor teve um erro.</string>
+    <string name="error_server">Erro no servidor. O app tenta de novo depois.</string>
     <string name="error_network">Não foi possível acessar o servidor.</string>
     <string name="error_invalid_url">Use um endereço que comece com http:// ou https://</string>
     <string name="error_local_network">Acesso a rede local bloqueado. Permita para enviar os preparos.</string>
@@ -300,7 +298,6 @@
     <string name="step_move_up">Mover para cima</string>
     <string name="step_move_down">Mover para baixo</string>
     <string name="step_sheet_title">Etapa %1$d</string>
-    <string name="recipe_steps_text">O peso é o que a balança mostra, contado a partir da tara. O início conta da primeira água.</string>
     <string name="step_summary_weight">até %1$s g</string>
     <string name="recipe_notes">Notas</string>
     <string name="recipe_steps">Etapas</string>
@@ -334,7 +331,7 @@
     <string name="guide_wait">Aguarde</string>
     <string name="guide_swirl">Agite o coador</string>
     <string name="guide_stir">Agite</string>
-    <string name="guide_stir_text">Uma colher não conta como água.</string>
+    <string name="guide_stir_text">O peso da colher não entra na conta.</string>
     <string name="guide_starts_in">Começa em %1$s</string>
     <string name="guide_next_pour">Próximo despejo até %1$s g</string>
     <string name="guide_on_time">No tempo</string>
@@ -359,11 +356,10 @@
     <string name="section_diagnostics">Diagnóstico</string>
     <string name="diagnostics_on">Enviar diagnósticos</string>
     <string name="diagnostics_text">Quando ativados, falhas e eventos do app são enviados. Uma captura de preparo também envia a gravação com o modelo do celular, a versão do Android e a versão do app. Notas do preparo, o token do seu servidor e o endereço da balança nunca são enviados.</string>
-    <string name="diagnostics_on_text">Os diagnósticos estão ativados.</string>
-    <string name="diagnostics_off_text">Os diagnósticos estão desativados. Nada é enviado.</string>
+    <string name="diagnostics_off_text">Nada é enviado.</string>
     <string name="capture_title">Captura de preparo</string>
     <string name="capture_every_brew">Capturar todos os preparos</string>
-    <string name="capture_every_brew_text">Inicia uma captura limitada quando cada preparo começa e a envia ao Sentry quando termina. A opção fica desligada até você ativá-la.</string>
+    <string name="capture_every_brew_text">Grava cada preparo e envia quando ele termina.</string>
     <string name="capture_never_sent">Nunca</string>
     <string name="capture_last_sent">Última captura enviada: %1$s</string>
     <string name="capture_pending_uploads">Envios pendentes: %1$d</string>
@@ -395,7 +391,7 @@
     <string name="brew_rate">Avaliar</string>
     <string name="brew_rate_now">Avaliar agora</string>
     <string name="brew_remind_to_rate">Lembrar de avaliar</string>
-    <string name="brew_rate_reminder_hint">Prove com calma. A gente pergunta depois.</string>
+    <string name="brew_rate_reminder_hint">Prove primeiro. O app lembra você.</string>
     <string name="rating_reminder_settings">Lembrete de avaliação</string>
     <string name="rating_reminder_delay_title">Tempo até o lembrete</string>
     <string name="rating_reminder_delay_value">%1$d min</string>
@@ -405,7 +401,7 @@
     <string name="rating_reminder_channel">Lembretes de avaliação</string>
     <string name="rating_reminder_channel_description">Um lembrete local para avaliar um preparo salvo.</string>
     <string name="rating_reminder_permission_title">Notificações</string>
-    <string name="rating_reminder_permission_text">As notificações permitem que o app lembre você de avaliar este preparo. O lembrete fica no seu celular.</string>
+    <string name="rating_reminder_permission_text">Para lembrar você de avaliar este preparo.</string>
     <string name="rating_reminder_allow_notifications">Permitir notificações</string>
     <string name="rating_reminder_not_now">Agora não</string>
     <string name="brew_how_was_it">Como ficou?</string>
@@ -414,7 +410,6 @@
     <string name="brew_taste_balanced">Equilibrado</string>
     <string name="brew_taste_bitter">Amargo</string>
     <string name="brew_tasting_notes_found">Sentiu as notas do pacote?</string>
-    <string name="brew_tasting_notes_hint">Toque nas que apareceram na xícara.</string>
     <string name="brew_save_rating">Salvar avaliação</string>
     <string name="brew_rating">Nota</string>
     <string name="rating_stars">%1$d de 5</string>
@@ -463,7 +458,7 @@
     <string name="coffee_notes_section">Anotações</string>
     <string name="coffee_edit">Editar café</string>
     <string name="coffee_read_label">Ler rótulo</string>
-    <string name="coffee_label_review">Do rótulo · toque para usar</string>
+    <string name="coffee_label_review">Do rótulo</string>
     <string name="coffee_read_another_side">Ler outro lado</string>
     <string name="coffee_label_nothing_new">Nada novo neste lado.</string>
     <string name="coffee_label_could_not_read">Não foi possível ler o rótulo.</string>
@@ -541,9 +536,9 @@
     <string name="coffee_summary_rating">Nota média</string>
     <string name="coffee_notes_found">Notas sentidas: %1$s</string>
     <string name="coffee_note_count">%1$s %2$d de %3$d</string>
-    <string name="coffee_tends_sour">Tende ao azedo</string>
-    <string name="coffee_tends_balanced">Tende ao equilibrado</string>
-    <string name="coffee_tends_bitter">Tende ao amargo</string>
+    <string name="coffee_tends_sour">Costuma ficar azedo</string>
+    <string name="coffee_tends_balanced">Costuma ficar equilibrado</string>
+    <string name="coffee_tends_bitter">Costuma ficar amargo</string>
     <string name="edit">Editar</string>
     <string name="delete_coffee_title">Apagar este café?</string>
     <string name="delete_coffee_text">Os preparos que o usaram mantêm o nome dele.</string>
@@ -572,7 +567,7 @@
     <string name="suggestion_temp_hotter">Água mais quente</string>
     <string name="suggestion_temp_cooler">Água mais fria</string>
     <string name="suggestion_opposite">Tempo e sabor discordam</string>
-    <string name="suggestion_opposite_text">Por isso não há sugestão desta vez. Você pode mudar o ajuste por conta própria.</string>
+    <string name="suggestion_opposite_text">Sem mudança desta vez. Ajuste à mão se quiser.</string>
     <string name="suggestion_why">Por quê</string>
     <string name="suggestion_time_over">%1$s, %2$d s acima da meta (%3$s–%4$s)</string>
     <string name="suggestion_time_under">%1$s, %2$d s abaixo da meta (%3$s–%4$s)</string>
@@ -611,7 +606,7 @@
     <string name="prep_grounds_label">Café moído</string>
     <string name="prep_press_scale_label">Prensa na balança</string>
     <string name="settings_prep_steps">Etapas do preparo</string>
-    <string name="settings_prep_steps_text">As etapas desligadas somem do preparo. Moer fica sempre; Pronto vai para a última etapa ligada.</string>
+    <string name="settings_prep_steps_text">Desligue as etapas que você pula. Moer fica sempre.</string>
     <string name="settings_prep_steps_all">Todas ligadas</string>
     <string name="settings_prep_step_always">Sempre</string>
     <plurals name="settings_prep_steps_off">
@@ -623,15 +618,14 @@
     <string name="coffee_start_text">O celular lê o pacote e preenche o que conseguir. Nada é enviado e nenhuma foto é guardada.</string>
     <string name="coffee_fill_by_hand">Preencher à mão</string>
     <string name="coffee_save_now">Salvar agora</string>
-    <string name="coffee_step_coffee_text">Nome e torrefação bastam para salvar.</string>
+    <string name="coffee_step_coffee_text">Só nome e torrefação são obrigatórios.</string>
     <string name="coffee_step_origin_title">De onde ele vem?</string>
-    <string name="coffee_step_optional">Opcional. Pule se o pacote não disser.</string>
+    <string name="coffee_step_optional">Opcional</string>
     <string name="coffee_step_bag_title">Sobre o pacote</string>
     <string name="coffee_step_tasting_title">Qual é o sabor?</string>
     <string name="coffee_step_tasting">Sabor</string>
     <string name="coffee_step_review">Revisão</string>
     <string name="coffee_step_review_title">Confira e salve</string>
-    <string name="coffee_step_review_text">Toque em uma parte para mudar.</string>
     <string name="coffee_step_empty">Nada ainda</string>
     <string name="coffee_step_progress">Passo %1$d de %2$d: %3$s</string>
     <string name="coffee_weight_from_roaster">Do seu último pacote de %1$s</string>

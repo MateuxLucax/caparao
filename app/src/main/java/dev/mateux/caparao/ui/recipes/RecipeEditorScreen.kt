@@ -343,7 +343,6 @@ private fun StepSheet(
                 Cell(step.flowTarget, { onChange(step.copy(flowTarget = it)) }, R.string.step_flow_target, error, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams_per_second))
             }
         }
-        Text(stringResource(R.string.recipe_steps_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (error) ErrorText(R.string.recipe_error_steps)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onRemove, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
