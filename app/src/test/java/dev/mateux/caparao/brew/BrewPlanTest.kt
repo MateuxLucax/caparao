@@ -147,7 +147,7 @@ class BrewPlanTest {
     @Test
     fun sessionUsesThePlanForFreeFrenchPressWaterAndSteep() {
         val plan = BrewPlan.create(BrewMode.FRENCH_PRESS, null, 20.0, 15.0, 60_000L)
-        val session = BrewSession(plan)
+        val session = plan.createSession()
 
         assertTrue(session is FrenchPressSession)
         assertEquals(listOf(300.0, 60_000.0), session.guideSteps.map { it.targetWeightGrams ?: it.targetAtMs.toDouble() })

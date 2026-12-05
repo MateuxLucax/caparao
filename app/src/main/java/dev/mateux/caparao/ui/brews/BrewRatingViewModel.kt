@@ -2,7 +2,7 @@ package dev.mateux.caparao.ui.brews
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
+import dev.mateux.caparao.brew.RatingNext
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.Brew
@@ -95,9 +95,5 @@ class BrewRatingViewModel(
             onSaved(id)
             onDone(if (updated.taste != brew.taste) next(updated) else RatingNext.CLOSE)
         }
-    }
-
-    companion object {
-        val BREW_ID = object : CreationExtras.Key<String> {}
     }
 }

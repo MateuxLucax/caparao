@@ -26,7 +26,7 @@ internal val PREP_MODES = listOf(BrewMode.ESPRESSO, BrewMode.FILTER, BrewMode.FR
  * lives there.
  */
 @Composable
-internal fun PrepStepsSection(viewModel: TargetRatioViewModel) {
+internal fun PrepStepsSection(viewModel: SettingsViewModel) {
     Text(
         stringResource(R.string.settings_prep_steps_text),
         Modifier.padding(horizontal = Spacing.large),

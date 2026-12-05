@@ -27,7 +27,7 @@ class ScriptedScaleSource(
     startPaused: Boolean = false,
     private val autoRun: Boolean = true,
     private val monotonicMs: () -> Long = SystemClock::elapsedRealtime,
-) : ScaleSource, ScaleClock {
+) : ScaleSource {
     init {
         require(speed.isFinite() && speed > 0.0)
     }
@@ -58,7 +58,7 @@ class ScriptedScaleSource(
     private var timerStartedAtMs = 0L
 
     /** Scenario time for the detector; follows the virtual clock in tests and device time during playback. */
-    override val nowMs: Long
+    val nowMs: Long
         get() = if (autoRun && started && !paused) clockMs + ((monotonicMs() - startedAtMs) * playbackSpeed).toLong() else clockMs
 
     val position: JSONObject

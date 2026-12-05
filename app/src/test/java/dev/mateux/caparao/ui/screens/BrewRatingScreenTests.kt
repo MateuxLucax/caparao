@@ -58,8 +58,8 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
 
     @Test
     fun deniedNotificationsPermissionTurnsReminderOffWithoutAskingAgain() {
-        settings.remindToRate = true
-        settings.ratingNotificationsPermissionAsked = false
+        settings.ratingReminder.remindToRate = true
+        settings.ratingReminder.ratingNotificationsPermissionAsked = false
         notificationsGranted = false
         notificationPermissionRequestResult = false
         espressoSummary()
@@ -68,17 +68,17 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertFalse(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertFalse(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
         compose.onNodeWithTag("remind-to-rate").performClick()
         compose.waitForIdle()
         assertEquals(1, notificationPermissionRequests)
-        assertFalse(settings.remindToRate)
+        assertFalse(settings.ratingReminder.remindToRate)
     }
 
     @Test
     fun reminderPermissionRationaleShowsInTheLocaleBeforeTheSystemPrompt() {
-        settings.remindToRate = true
+        settings.ratingReminder.remindToRate = true
         notificationsGranted = false
         espressoSummary()
 
@@ -88,13 +88,13 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.onNodeWithText(text(R.string.rating_reminder_not_now)).performClick()
         compose.waitForIdle()
         assertEquals(0, notificationPermissionRequests)
-        assertFalse(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertFalse(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
     }
 
     @Test
     fun allowingNotificationsKeepsTheReminderOn() {
-        settings.remindToRate = true
+        settings.ratingReminder.remindToRate = true
         notificationsGranted = false
         notificationPermissionRequestResult = true
         espressoSummary()
@@ -102,13 +102,13 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertTrue(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertTrue(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
     }
 
     @Test
     fun turningTheReminderOnShowsTheRationaleFirst() {
-        settings.remindToRate = false
+        settings.ratingReminder.remindToRate = false
         notificationsGranted = false
         notificationPermissionRequestResult = true
         espressoSummary()
@@ -118,7 +118,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         assertEquals(0, notificationPermissionRequests)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertTrue(settings.remindToRate)
+        assertTrue(settings.ratingReminder.remindToRate)
     }
 
     @Test

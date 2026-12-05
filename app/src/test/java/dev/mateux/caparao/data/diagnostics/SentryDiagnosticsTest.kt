@@ -7,6 +7,7 @@ import dev.mateux.caparao.data.exporter.LocalServer
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.SyncError
 import io.sentry.Hint
 import io.sentry.SentryEvent
@@ -45,7 +46,7 @@ class SentryDiagnosticsTest {
     @After
     fun tearDown() {
         SentryDiagnostics.shutdownForTest()
-        settings.remoteDiagnostics = false
+        settings.diagnostics.remoteDiagnostics = false
     }
 
     private fun diagnostics(
@@ -55,7 +56,7 @@ class SentryDiagnosticsTest {
         flush: (Long) -> Unit = {},
     ) = SentryDiagnostics(
         context = context,
-        settings = settings,
+        prefs = settings.diagnostics,
         dsn = dsn,
         environment = "debug",
         release = "caparao@1.0.0+1",
@@ -74,7 +75,7 @@ class SentryDiagnosticsTest {
         assertFalse("no SDK without the opt-in", off.isSdkEnabledForTest())
         assertFalse("nothing is written to the cache", off.cacheDirForTest().exists())
 
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val noDsn = diagnostics(dsn = "")
         assertFalse("no DSN means no SDK", noDsn.isActiveForTest())
         assertFalse(noDsn.isSdkEnabledForTest())
@@ -89,7 +90,7 @@ class SentryDiagnosticsTest {
 
     @Test
     fun turningConsentOffClosesTheSdkAndEmptiesItsCache() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val sut = diagnostics()
         assertTrue(sut.isActiveForTest())
 
@@ -99,7 +100,7 @@ class SentryDiagnosticsTest {
         }
         assertTrue(probe.exists())
 
-        settings.remoteDiagnostics = false
+        settings.diagnostics.remoteDiagnostics = false
         sut.refreshConsent()
 
         assertFalse(sut.isActiveForTest())
@@ -109,8 +110,8 @@ class SentryDiagnosticsTest {
 
     @Test
     fun crashBeforeConsentIsDropped() {
-        settings.remoteDiagnostics = true
-        val consent = settings.remoteDiagnosticsConsentMs
+        settings.diagnostics.remoteDiagnostics = true
+        val consent = settings.diagnostics.remoteDiagnosticsConsentMs
         val sut = diagnostics(dsn = "")
 
         assertFalse("an ANR read on the next launch can predate consent", sut.wouldSendCrashAtForTest(consent - 1))
@@ -119,7 +120,7 @@ class SentryDiagnosticsTest {
 
     @Test
     fun uploadFailuresCarryNeitherTokenHostNorResponseDetail() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val token = "server-token"
         val note = "lemon candy"
         val coffee = "Fazenda Boa Vista"
@@ -146,7 +147,7 @@ class SentryDiagnosticsTest {
 
     @Test
     fun urlsAndHostsAreScrubbedFromOtherErrors() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val json = diagnostics().serializeErrorForTest(
             IOException("cannot reach http://coffee.example.com:8099/api and 192.168.1.10:8099 and cafe.example.org."),
             DiagnosticErrorContext.SCALE,
@@ -176,7 +177,7 @@ class SentryDiagnosticsTest {
 
     @Test
     fun quotaDeduplicatesByFingerprintAndCapsTheSession() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val quota = EventQuota(maxPerSession = 2, maxPerDay = 10, clock = { now })
         val sut = diagnostics(dsn = "", quota = quota)
 
@@ -192,7 +193,7 @@ class SentryDiagnosticsTest {
 
     @Test
     fun capturesUseTransportAcknowledgementAndBypassTheCrashQuota() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         var sentEvent: SentryEvent? = null
         var flushTimeout = 0L
         lateinit var sut: SentryDiagnostics
@@ -262,6 +263,6 @@ class SentryDiagnosticsTest {
         DiagnosticEvent.UploadFailed(SyncError.Kind.SERVER),
         DiagnosticEvent.UploadRetried,
         DiagnosticEvent.SessionStarted,
-        DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING),
+        DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING),
     )
 }

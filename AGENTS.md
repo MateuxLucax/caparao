@@ -43,7 +43,7 @@ the final application id and Kotlin package; the freezes bind from the first Pla
 
 - The application id and the Kotlin package chosen in #432.
 - `MainActivity`'s fully qualified name: launcher shortcuts and the widget point at it.
-- The `settings` SharedPreferences file and its keys; `SettingsStore`'s KDoc is the final list.
+- The `settings` SharedPreferences file and its keys; `SettingsKeys` in `SettingsStore.kt` is the final list.
 - WorkManager names: the `upload-<brew id>` unique work names, the `upload` tag, the input key and `UploadWorker`'s
   fully qualified name.
 - The watch wire format: `WatchSnapshot`'s version, size and field layout, and `WatchStepKind`'s ordinals.

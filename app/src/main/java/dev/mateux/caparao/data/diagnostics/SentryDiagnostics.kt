@@ -1,7 +1,7 @@
 package dev.mateux.caparao.data.diagnostics
 
 import android.content.Context
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.DiagnosticsPrefs
 import io.sentry.Breadcrumb
 import io.sentry.Attachment
 import io.sentry.Hint
@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
  */
 internal class SentryDiagnostics(
     context: Context,
-    private val settings: SettingsStore,
+    private val prefs: DiagnosticsPrefs,
     private val dsn: String,
     private val environment: String,
     private val release: String,
@@ -67,17 +67,17 @@ internal class SentryDiagnostics(
 
     init {
         refreshConsent()
-        scope?.launch { settings.remoteDiagnosticsChanges.collect { refreshConsent() } }
+        scope?.launch { prefs.remoteDiagnosticsChanges.collect { refreshConsent() } }
     }
 
     /** Re-reads the stored opt-in and starts or stops the SDK. Called at startup and whenever the toggle changes (#334). */
     fun refreshConsent() {
-        val enabled = settings.remoteDiagnostics && dsn.isNotBlank()
+        val enabled = prefs.remoteDiagnostics && dsn.isNotBlank()
         if (!enabled) {
             if (active) closeAndWipe()
             return
         }
-        val consent = settings.remoteDiagnosticsConsentMs
+        val consent = prefs.remoteDiagnosticsConsentMs
         if (!active) {
             start(consent)
         } else if (consent != consentMs) {
@@ -111,7 +111,7 @@ internal class SentryDiagnostics(
 
     /** Upload one opted-in capture as an event-local attachment and retain it unless Sentry confirms delivery. */
     fun sendCapture(file: File, complete: Boolean, appVersion: String, mode: String): Boolean {
-        if (!active || !settings.remoteDiagnostics || !file.isFile) return false
+        if (!active || !prefs.remoteDiagnostics || !file.isFile) return false
         val compressed = runCatching {
             ByteArrayOutputStream().also { bytes ->
                 GZIPOutputStream(bytes).use { output -> file.inputStream().use { it.copyTo(output) } }
@@ -191,7 +191,7 @@ internal class SentryDiagnostics(
     }
 
     private fun beforeSend(event: SentryEvent, hint: Hint, consent: Long): SentryEvent? {
-        if (!settings.remoteDiagnostics) return null
+        if (!prefs.remoteDiagnostics) return null
         val isCapture = hint.get(HINT_CAPTURE) == true
         // The ANR the SDK reads on the next launch can be older than the consent that turned reporting on.
         if (isCrashOrExitInfo(event) && event.timestamp.time < consent) return null
@@ -341,12 +341,12 @@ internal class SentryDiagnostics(
     internal fun serializeErrorForTest(throwable: Throwable, context: DiagnosticErrorContext): String? {
         val hint = Hint()
         hint.set(HINT_CONTEXT, context)
-        val event = beforeSend(eventFor(throwable, context), hint, settings.remoteDiagnosticsConsentMs) ?: return null
+        val event = beforeSend(eventFor(throwable, context), hint, prefs.remoteDiagnosticsConsentMs) ?: return null
         return json(event)
     }
 
     internal fun beforeSendForTest(event: SentryEvent, hint: Hint = Hint()): SentryEvent? =
-        beforeSend(event, hint, settings.remoteDiagnosticsConsentMs)
+        beforeSend(event, hint, prefs.remoteDiagnosticsConsentMs)
 
     internal fun wouldSendCrashAtForTest(timestampMs: Long): Boolean {
         val event = SentryEvent(Date(timestampMs))
@@ -360,7 +360,7 @@ internal class SentryDiagnostics(
                 }
             },
         )
-        return beforeSend(event, Hint(), settings.remoteDiagnosticsConsentMs) != null
+        return beforeSend(event, Hint(), prefs.remoteDiagnosticsConsentMs) != null
     }
 
     private fun logForTest(event: DiagnosticEvent): SentryLogEvent =

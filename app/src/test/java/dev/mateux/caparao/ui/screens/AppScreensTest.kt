@@ -33,12 +33,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.viewmodel.ViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.ui.App
+import dev.mateux.caparao.ui.AppViewModels
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.FakeScaleSource
 import dev.mateux.caparao.model.ScaleState
@@ -57,7 +57,7 @@ import dev.mateux.caparao.ui.brew.BrewViewModel
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
@@ -78,11 +78,12 @@ import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
+import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import kotlinx.coroutines.MainScope
@@ -139,35 +140,39 @@ abstract class AppScreensTest {
         scale: ScaleSource,
         clock: () -> Long = SystemClock::elapsedRealtime,
         onboardingDone: () -> Unit = {},
-    ): ViewModelProvider.Factory {
+    ): AppViewModels {
         // These Compose tests host App directly, so mirror MainActivity.onResume().
         scale.start()
-        return viewModelFactory {
-            initializer { HomeViewModel(scale) }
-            initializer { OnboardingViewModel(scale, onboardingDone) }
-            initializer { ScaleStatusViewModel(scale) }
-            initializer { TargetRatioViewModel(settings) }
-            initializer { CaptureViewModel(diagnostics, settings, available = true) }
-            initializer { RecipesViewModel(recipes) }
-            initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), coffeeBags, brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), coffeeBags, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
-            initializer { BrewsViewModel(brews, coffeeBags.bags, settings.syncStatus) {} }
-            // No server is reached: Test connection fails, saving enqueues nothing.
-            initializer {
-                ServerViewModel(
-                    settings,
-                    { url, token -> checked += url to token; error("no server in tests") },
-                    {}, {},
-                    localNetwork = { localServerGate?.await(); localServer },
-                )
-            }
-            initializer { BrewViewModel(requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes, clock = clock) }
-            initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews) }
-            initializer { BrewRatingViewModel(requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, coffeeBags) }
-            initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, coffeeBags, BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-        }
+        return AppViewModels(
+            factory = viewModelFactory {
+                initializer { HomeViewModel(scale) }
+                initializer { OnboardingViewModel(scale, onboardingDone) }
+                initializer { ScaleStatusViewModel(scale) }
+                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = true) }
+                initializer { RecipesViewModel(recipes) }
+                initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
+                initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus) {} }
+                // No server is reached: Test connection fails, saving enqueues nothing.
+                initializer {
+                    ServerViewModel(
+                        settings.server,
+                        settings.sync,
+                        { url, token -> checked += url to token; error("no server in tests") },
+                        {}, {},
+                        localNetwork = { localServerGate?.await(); localServer },
+                    )
+                }
+            },
+            brew = { mode -> BrewViewModel(mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes, coffeeBags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()), clock = clock) },
+            brewDetail = { id -> BrewDetailViewModel(id, brews) },
+            brewRating = { id -> BrewRatingViewModel(id, brews, coffeeBags) },
+            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, coffeeBags, BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeBag = { id -> CoffeeBagDetailViewModel(id, coffeeBags, brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
+            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, coffeeBags, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        )
     }
 
     @After
@@ -288,7 +293,7 @@ abstract class AppScreensTest {
 
     @Test
     fun diagnosticsCaptureIsOptInAndRetainsFailedUploads() {
-        settings.remoteDiagnostics = true
+        settings.diagnostics.remoteDiagnostics = true
         val idle = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         compose.setContent { AppTheme { App(factory(idle), idle, onboardingDone = true, actions, "1.0-test") } }
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.scale_connected)), 5_000)
@@ -561,15 +566,15 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.test_connection)).performClick()
         compose.waitForIdle()
         assertTrue(checked.isEmpty())
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
 
         // A local name saves, with no warning.
         localServer = true
         compose.onNode(hasSetTextAction() and hasText(text(R.string.server_url))).performScrollTo().performTextReplacement("http://nas:8080")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
-        compose.waitUntil(5_000) { settings.serverConfigured }
-        assertEquals("http://nas:8080", settings.serverUrl)
+        compose.waitUntil(5_000) { settings.server.serverConfigured }
+        assertEquals("http://nas:8080", settings.server.serverUrl)
     }
 
     @Test
