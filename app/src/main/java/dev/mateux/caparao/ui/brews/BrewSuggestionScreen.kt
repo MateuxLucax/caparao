@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -129,7 +130,7 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
                         ),
                     )
                 }
-                if (state.bagNotes > 0) Fact(stringResource(R.string.suggestion_notes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
+                if (state.bagNotes > 0) Fact(pluralStringResource(R.plurals.suggestion_notes, state.bagNotes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
             }
             Text(
                 stringResource(

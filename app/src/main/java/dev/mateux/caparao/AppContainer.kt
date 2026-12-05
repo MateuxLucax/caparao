@@ -1,5 +1,6 @@
 package dev.mateux.caparao
 
+import androidx.core.content.edit
 import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
@@ -144,7 +145,7 @@ class AppContainer(context: Context) {
             val migrations = appContext.getSharedPreferences("caparao-migrations", Context.MODE_PRIVATE)
             runCatching {
                 uploads.rescheduleJobsFromTheOldWorker(migrations.getBoolean(KEY_UPLOAD_WORKER_MOVED, false)) {
-                    migrations.edit().putBoolean(KEY_UPLOAD_WORKER_MOVED, true).commit()
+                    migrations.edit(commit = true) { putBoolean(KEY_UPLOAD_WORKER_MOVED, true) }
                 }
             }.onFailure { error ->
                 if (error is CancellationException) throw error

@@ -18,6 +18,8 @@ android {
     }
 
     targetProjectPath = ":app"
+    // The app journeys shared with the other benchmark module.
+    sourceSets["main"].kotlin.srcDir("../benchmark-journeys")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

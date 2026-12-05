@@ -1,13 +1,11 @@
 package dev.mateux.caparao
 
 import android.app.PendingIntent
-import android.app.LocaleManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -17,9 +15,8 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
 import android.util.SizeF
-import android.util.Log
-import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import dev.mateux.caparao.model.Brew
@@ -30,14 +27,6 @@ import dev.mateux.caparao.ui.components.LauncherShortcut
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.widget.BrewWidgetRefresh
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Home-screen summary using the same weekly and caffeine calculations as the Analytics tab. */
 class AnalyticsWidgetProvider : AppWidgetProvider() {
@@ -56,38 +45,21 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
 
     private fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
         if (ids.isEmpty()) return
-        val pending = goAsync()
-        val finished = AtomicBoolean(false)
-        val finish = { if (finished.compareAndSet(false, true)) pending.finish() }
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            val watchdog = launch { delay(BrewWidgetRefresh.TIMEOUT_MS + 250); finish() }
-            try {
-                withTimeoutOrNull(BrewWidgetRefresh.TIMEOUT_MS) {
-                    val container = (context.applicationContext as CaparaoApplication).container
-                    val brews = container.brews.brews.first()
-                    val bags = container.coffeeBags.bags.first()
-                    val state = AnalyticsViewModel.summarize(brews, bags, bedtimeMinutes = container.settings.bedtimeMinutes)
-                    ids.forEach { id ->
-                        val options = manager.getAppWidgetOptions(id)
-                        val density = context.resources.displayMetrics.density
-                        val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().ifEmpty {
-                            listOf(
-                                SizeF(
-                                    context.resources.getDimension(R.dimen.analytics_widget_min_width) / density,
-                                    context.resources.getDimension(R.dimen.analytics_widget_min_height) / density,
-                                ),
-                            )
-                        }
-                        manager.updateAppWidget(id, views(context, id, brews, state, sizes, container.settings.bedtimeMinutes))
-                    }
-                } ?: Log.w(TAG, "Analytics widget refresh timed out")
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                Log.w(TAG, "Analytics widget refresh failed", failure)
-            } finally {
-                watchdog.cancel()
-                finish()
+        refreshInBackground(context, TAG, BrewWidgetRefresh.TIMEOUT_MS) { container ->
+            val brews = container.brews.brews.first()
+            val bags = container.coffeeBags.bags.first()
+            val state = AnalyticsViewModel.summarize(brews, bags, bedtimeMinutes = container.settings.bedtimeMinutes)
+            val density = context.resources.displayMetrics.density
+            ids.forEach { id ->
+                val sizes = manager.getAppWidgetOptions(id).getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().ifEmpty {
+                    listOf(
+                        SizeF(
+                            context.resources.getDimension(R.dimen.analytics_widget_min_width) / density,
+                            context.resources.getDimension(R.dimen.analytics_widget_min_height) / density,
+                        ),
+                    )
+                }
+                manager.updateAppWidget(id, views(context, id, brews, state, sizes, container.settings.bedtimeMinutes))
             }
         }
     }
@@ -104,7 +76,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
     }
 
     internal fun viewsForSize(sourceContext: Context, id: Int, brews: List<Brew>, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int = SettingsStore.DEFAULT_BEDTIME_MINUTES): RemoteViews {
-        val context = localizedContext(sourceContext)
+        val context = widgetContext(sourceContext)
         val layout = layoutForSize(size)
         val views = RemoteViews(context.packageName, layout)
         val empty = brews.isEmpty()
@@ -130,11 +102,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(bedtimeView, bedtimeText)
         views.setViewVisibility(bedtimeView, View.VISIBLE)
         val bedtimeColor = if (aboveBedtimeTarget) R.color.widget_error_text else R.color.widget_primary_text
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            views.setColorStateList(bedtimeView, "setTextColor", bedtimeColor)
-        } else {
-            views.setTextColor(bedtimeView, context.getColor(bedtimeColor))
-        }
+        views.setColorStateList(bedtimeView, "setTextColor", bedtimeColor)
         views.setContentDescription(
             bedtimeView,
             if (aboveBedtimeTarget) context.getString(R.string.analytics_widget_bedtime_high_description, state.caffeine.bedtimeMg) else null,
@@ -143,20 +111,16 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         val delta = state.thisWeek.grams.toInt() - state.lastWeek.grams.toInt()
         views.setTextViewText(R.id.analytics_widget_delta, context.getString(R.string.analytics_widget_delta_grams, if (delta < 0) "↓" else if (delta > 0) "↑" else "·", kotlin.math.abs(delta)))
         if (expanded) {
-            val mask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val nowMinutes = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-            views.setImageViewBitmap(R.id.analytics_widget_curve, curveBitmap(context, state, size, bedtime, detailed = true, nowMinutes = nowMinutes, maskColors = mask, drawGuides = false))
-            views.setImageViewBitmap(R.id.analytics_widget_curve_overlay, chartOverlayBitmap(context, state, size, bedtime, nowMinutes, mask))
-            if (mask) {
-                setAdaptiveImageColor(views, context, R.id.analytics_widget_curve, R.color.widget_hero_text)
-                setAdaptiveImageColor(views, context, R.id.analytics_widget_curve_overlay, R.color.widget_secondary_text)
-            }
+            views.setImageViewBitmap(R.id.analytics_widget_curve, curveBitmap(context, state, size, bedtime, detailed = true, nowMinutes = nowMinutes, maskColors = true, drawGuides = false))
+            views.setImageViewBitmap(R.id.analytics_widget_curve_overlay, chartOverlayBitmap(context, state, size, bedtime, nowMinutes, maskColors = true))
+            views.setDayNightColorFilter(context, R.id.analytics_widget_curve, R.color.widget_hero_text)
+            views.setDayNightColorFilter(context, R.id.analytics_widget_curve_overlay, R.color.widget_secondary_text)
         } else {
             views.setTextViewText(R.id.analytics_widget_bedtime_label, context.getString(R.string.analytics_widget_bedtime_title))
             if (layout == R.layout.widget_analytics_square) views.setViewVisibility(R.id.analytics_widget_delta, View.GONE)
-            val mask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            views.setImageViewBitmap(R.id.analytics_widget_sparkline, curveBitmap(context, state, size, bedtime, detailed = false, maskColors = mask))
-            if (mask) setAdaptiveImageColor(views, context, R.id.analytics_widget_sparkline, R.color.widget_hero_text)
+            views.setImageViewBitmap(R.id.analytics_widget_sparkline, curveBitmap(context, state, size, bedtime, detailed = false, maskColors = true))
+            views.setDayNightColorFilter(context, R.id.analytics_widget_sparkline, R.color.widget_hero_text)
         }
         val intent = Intent(context, MainActivity::class.java)
             .setAction(LauncherShortcut.ANALYTICS.action)
@@ -190,7 +154,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         }
         val width = (widthDp * density).toInt().coerceAtLeast(1)
         val height = (heightDp * density).toInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         bitmap.density = Bitmap.DENSITY_NONE
         val canvas = Canvas(bitmap)
         val primary = if (maskColors) Color.WHITE else chartLineColor(context)
@@ -227,7 +191,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
     }
 
     internal fun chartOverlayBitmap(context: Context, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int, nowMinutes: Int, maskColors: Boolean): Bitmap {
-        val bitmap = Bitmap.createBitmap((size.width - 32f).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1), (size.height - EXPANDED_CHART_FIXED_HEIGHT_DP).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap((size.width - 32f).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1), (size.height - EXPANDED_CHART_FIXED_HEIGHT_DP).times(context.resources.displayMetrics.density).toInt().coerceAtLeast(1))
         bitmap.density = Bitmap.DENSITY_NONE
         val density = context.resources.displayMetrics.density
         drawChartOverlay(Canvas(bitmap), context, state, bitmap.width, bitmap.height, density, bedtimeMinutes, nowMinutes, maskColors)
@@ -273,17 +237,6 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         canvas.drawText(bedtimeLabel, bedtimeRight, baseline, labels)
     }
 
-    private fun setAdaptiveImageColor(views: RemoteViews, context: Context, viewId: Int, color: Int) {
-        views.setColorInt(viewId, "setColorFilter", context.getColorInMode(color, Configuration.UI_MODE_NIGHT_NO), context.getColorInMode(color, Configuration.UI_MODE_NIGHT_YES))
-    }
-
-    private fun Context.getColorInMode(color: Int, nightMode: Int): Int {
-        val configuration = Configuration(resources.configuration).apply {
-            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightMode
-        }
-        return createConfigurationContext(configuration).getColor(color)
-    }
-
     companion object {
         private const val TAG = "AnalyticsWidget"
         private const val ACTION_REFRESH = "dev.mateux.caparao.widget.ANALYTICS_REFRESH"
@@ -305,13 +258,6 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
             val bedtimeHour = bedtimeMinutes / 60.0 + bedtimeMinutes % 60 / 60.0
             val startHour = maxOf(nowHour - 12.0, state.caffeine.brewHours.minOrNull() ?: nowHour - 12.0)
             return startHour to if (bedtimeHour <= nowHour) bedtimeHour + 24.0 else bedtimeHour
-        }
-
-        internal fun localizedContext(context: Context): Context {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return context
-            val locales = context.getSystemService(LocaleManager::class.java).applicationLocales
-            if (locales.isEmpty) return context
-            return context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocales(locales) })
         }
 
         fun requestRefresh(context: Context) {

@@ -126,7 +126,7 @@ fun SettingsScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
     ) {
         SettingsSection(R.string.settings_brewing)
-        SettingsRow(stringResource(R.string.section_scale), when {
+        SettingsRow(stringResource(R.string.section_scale), subtitle = when {
             !permissionGranted -> stringResource(R.string.settings_allow_nearby)
             scaleState.scale is ScaleState.Failed -> stringResource((scaleState.scale as ScaleState.Failed).error.title)
             scaleState.scale is ScaleState.Connected -> stringResource(R.string.scale_connected) +
@@ -137,7 +137,7 @@ fun SettingsScreen(
         val prepOff = PREP_MODES.sumOf { mode -> allPrepSteps(mode).count { it.optional && it.name in targets.hiddenPrepSteps(mode) } }
         SettingsRow(
             stringResource(R.string.settings_prep_steps),
-            if (prepOff == 0) stringResource(R.string.settings_prep_steps_all)
+            subtitle = if (prepOff == 0) stringResource(R.string.settings_prep_steps_all)
             else pluralStringResource(R.plurals.settings_prep_steps_off, prepOff, prepOff),
             onClick = { onOpen(SettingsDetail.PrepSteps) },
             testTag = "prep-steps",
@@ -145,7 +145,7 @@ fun SettingsScreen(
         GuideAlertsSection(targets)
         SettingsRow(
             stringResource(R.string.rating_reminder_settings),
-            stringResource(R.string.rating_reminder_delay_value, ratingReminderDelay),
+            subtitle = stringResource(R.string.rating_reminder_delay_value, ratingReminderDelay),
             onClick = { editRatingReminderDelay = true },
             testTag = "rating-reminder-delay",
         )
@@ -186,7 +186,7 @@ fun SettingsScreen(
         }
         SettingsSection(R.string.settings_analytics)
         SettingsRow(
-            stringResource(R.string.analytics_bedtime), "%02d:%02d".format(bedtimeMinutes / 60, bedtimeMinutes % 60),
+            stringResource(R.string.analytics_bedtime), subtitle = "%02d:%02d".format(bedtimeMinutes / 60, bedtimeMinutes % 60),
             onClick = {
                 TimePickerDialog(context, { _, hour, minute ->
                     bedtimeMinutes = hour * 60 + minute
@@ -196,13 +196,13 @@ fun SettingsScreen(
             testTag = "bedtime",
         )
         SettingsSection(R.string.settings_your_data)
-        SettingsRow(stringResource(R.string.section_server), when {
+        SettingsRow(stringResource(R.string.section_server), subtitle = when {
             !sync.serverConfigured -> stringResource(R.string.settings_only_phone)
             sync.lastError != null -> stringResource(sync.lastError!!.kind.message)
             sync.lastSyncMs > 0 -> stringResource(R.string.last_sync, Format.dateTime(sync.lastSyncMs, locale))
             else -> stringResource(R.string.nothing_synced_yet)
         }, onClick = { onOpen(SettingsDetail.Server) })
-        if (diagnostics.available) SettingsRow(stringResource(R.string.section_diagnostics), stringResource(when {
+        if (diagnostics.available) SettingsRow(stringResource(R.string.section_diagnostics), subtitle = stringResource(when {
             capture.capture is CaptureWriterState.Recording -> R.string.capture_running
             capture.optedIn -> R.string.settings_on
             else -> R.string.settings_off
@@ -210,7 +210,7 @@ fun SettingsScreen(
         SettingsSection(R.string.settings_app)
         SettingsRow(
             stringResource(R.string.section_about),
-            stringResource(R.string.settings_about, versionName),
+            subtitle = stringResource(R.string.settings_about, versionName),
             onClick = {
                 runCatching { uriHandler.openUri("https://github.com/MateuxLucax/caparao") }
                     .onFailure { Toast.makeText(context, noBrowser, Toast.LENGTH_SHORT).show() }
@@ -234,12 +234,12 @@ private fun SettingsSection(@StringRes title: Int) {
 @Composable
 private fun SettingsRow(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     checked: Boolean? = null,
     onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     testTag: String? = null,
-    modifier: Modifier = Modifier,
     /** A fixed value at the end, for a row that can't change. */
     value: String? = null,
 ) {

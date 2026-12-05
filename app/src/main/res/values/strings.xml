@@ -3,7 +3,7 @@
 <resources>
     <string name="week_widget_name">Week</string>
     <string name="week_preview_count_unit">brews</string>
-    <string name="week_preview_stats" translatable="false">143 g coffee · 2.1 L</string>
+    <string name="week_preview_stats">143 g coffee · 2.1 L</string>
     <string name="week_preview_day_0">W</string><string name="week_preview_day_1">T</string><string name="week_preview_day_2">F</string><string name="week_preview_day_3">S</string><string name="week_preview_day_4">S</string><string name="week_preview_day_5">M</string><string name="week_preview_day_6">T</string>
     <string name="week_brew_label">brew</string>
     <string name="week_brews_label">brews</string>
@@ -36,12 +36,6 @@
 
     <!-- Home-screen widget -->
     <string name="widget_description">Brew your last coffee again</string>
-    <string name="widget_last_brew_title">Last brew</string>
-    <string name="widget_empty_title">You haven\'t made coffee yet</string>
-    <string name="widget_brew_espresso">Brew espresso</string>
-    <string name="widget_brew_filter">Brew filter</string>
-    <string name="widget_brew_french_press">Brew French press</string>
-    <string name="widget_brew_coffee">Brew a coffee</string>
     <string name="last_brew_widget_label">Last brew</string>
     <string name="widget_empty_title_yet">No brews yet</string>
     <string name="widget_empty_start">Start a brew</string>
@@ -50,7 +44,7 @@
     <string name="widget_just_now">Just now</string>
     <string name="widget_minutes_ago">%1$d min ago</string>
     <string name="widget_hours_ago">%1$d hr ago</string>
-    <string name="widget_days_ago">%1$d days ago</string>
+    <plurals name="widget_days_ago"><item quantity="one">%1$d day ago</item><item quantity="other">%1$d days ago</item></plurals>
     <string name="widget_preview_coffee">Fazenda Ambiental</string>
     <string name="widget_preview_brew_details">15 g → 250 g</string>
     <string name="widget_brew_again">Brew again</string>
@@ -262,7 +256,6 @@
     <string name="error_invalid_url">Use a URL that starts with http:// or https://</string>
     <string name="error_local_network">Local network access is blocked. Allow it to send brews.</string>
     <string name="error_other">Sending failed.</string>
-    <string name="permission_granted">Bluetooth allowed</string>
     <string name="reconnect">Reconnect</string>
 
     <!-- Recipes -->
@@ -596,7 +589,7 @@
     <string name="suggestion_taste_sour">Tasted sour</string>
     <string name="suggestion_taste_balanced">Tasted balanced</string>
     <string name="suggestion_taste_bitter">Tasted bitter</string>
-    <string name="suggestion_notes">%1$d of %2$d notes found</string>
+    <plurals name="suggestion_notes"><item quantity="one">%1$d of %2$d note found</item><item quantity="other">%1$d of %2$d notes found</item></plurals>
     <string name="suggestion_keeps_grind">Water temperature and dose stay the same.</string>
     <string name="suggestion_keeps_temp">Grind and dose stay the same.</string>
     <string name="suggestion_save">Save for this coffee</string>

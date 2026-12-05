@@ -1,5 +1,6 @@
 package dev.mateux.caparao.data.local
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import dev.mateux.caparao.model.BrewMode
@@ -33,18 +34,18 @@ data class SyncStatus(
 class SettingsStore(private val prefs: SharedPreferences) {
     var bedtimeMinutes: Int
         get() = prefs.getInt(KEY_BEDTIME, DEFAULT_BEDTIME_MINUTES).let { it.takeIf { value -> value in 0..1439 } ?: DEFAULT_BEDTIME_MINUTES }
-        set(value) = prefs.edit().putInt(KEY_BEDTIME, value.coerceIn(0, 1439)).apply()
+        set(value) = prefs.edit { putInt(KEY_BEDTIME, value.coerceIn(0, 1439)) }
 
     /** The preparation screens turned off in [mode], by step name (#571); empty shows every one. */
     fun hiddenPrepSteps(mode: BrewMode): Set<String> =
         prefs.getStringSet(KEY_HIDDEN_PREP_STEPS + mode.name.lowercase(), null)?.toSet().orEmpty()
 
     fun setHiddenPrepSteps(mode: BrewMode, names: Set<String>) =
-        prefs.edit().putStringSet(KEY_HIDDEN_PREP_STEPS + mode.name.lowercase(), names.toSet()).apply()
+        prefs.edit { putStringSet(KEY_HIDDEN_PREP_STEPS + mode.name.lowercase(), names.toSet()) }
 
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
-        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_ONBOARDING_DONE, value) }
 
     /**
      * The recipe chosen last time in [mode], preselected on the next brew (#102): null when none was
@@ -52,60 +53,59 @@ class SettingsStore(private val prefs: SharedPreferences) {
      */
     fun lastRecipeId(mode: BrewMode): String? = prefs.getString(KEY_LAST_RECIPE + mode.name.lowercase(), null)
 
-    fun setLastRecipeId(mode: BrewMode, id: String) = prefs.edit().putString(KEY_LAST_RECIPE + mode.name.lowercase(), id).apply()
+    fun setLastRecipeId(mode: BrewMode, id: String) = prefs.edit { putString(KEY_LAST_RECIPE + mode.name.lowercase(), id) }
 
     /** The dose of the last free brew (no recipe) in [mode], to start the next one from. */
     fun lastDose(mode: BrewMode): Double =
         prefs.getFloat(KEY_LAST_DOSE + mode.name.lowercase(), -1f).takeIf { it > 0 }?.toDouble() ?: defaultDose(mode)
 
     fun setLastDose(mode: BrewMode, grams: Double) =
-        prefs.edit().putFloat(KEY_LAST_DOSE + mode.name.lowercase(), grams.toFloat()).apply()
+        prefs.edit { putFloat(KEY_LAST_DOSE + mode.name.lowercase(), grams.toFloat()) }
 
     /** The X of the 1:X ratio a free brew (no recipe) in [mode] aims for; a recipe carries its own. */
     fun targetRatio(mode: BrewMode): Double =
         prefs.getFloat(KEY_TARGET_RATIO + mode.name.lowercase(), -1f).takeIf { it > 0 }?.toDouble() ?: defaultTargetRatio(mode)
 
     fun setTargetRatio(mode: BrewMode, ratio: Double) =
-        prefs.edit().putFloat(KEY_TARGET_RATIO + mode.name.lowercase(), ratio.toFloat()).apply()
+        prefs.edit { putFloat(KEY_TARGET_RATIO + mode.name.lowercase(), ratio.toFloat()) }
 
     /** The steep of the last free French press, to start the next one from (#218). */
     fun lastSteepMs(): Long = prefs.getLong(KEY_LAST_STEEP, DEFAULT_STEEP_MS)
 
-    fun setLastSteepMs(ms: Long) = prefs.edit().putLong(KEY_LAST_STEEP, ms).apply()
+    fun setLastSteepMs(ms: Long) = prefs.edit { putLong(KEY_LAST_STEEP, ms) }
 
     /** Whether the Saved screen should show its local rating reminder switch (#464); on by default. */
     var remindToRate: Boolean
         get() = prefs.getBoolean(KEY_REMIND_TO_RATE, true)
-        set(value) = prefs.edit().putBoolean(KEY_REMIND_TO_RATE, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_REMIND_TO_RATE, value) }
 
     /** Minutes after a saved brew before its rating reminder, from 5 through 15; defaults to 10 (#465). */
     var ratingReminderDelayMinutes: Int
         get() = prefs.getInt(KEY_RATING_REMINDER_DELAY, DEFAULT_RATING_REMINDER_DELAY_MINUTES)
             .coerceIn(MIN_RATING_REMINDER_DELAY_MINUTES, MAX_RATING_REMINDER_DELAY_MINUTES)
-        set(value) = prefs.edit().putInt(
-            KEY_RATING_REMINDER_DELAY,
-            value.coerceIn(MIN_RATING_REMINDER_DELAY_MINUTES, MAX_RATING_REMINDER_DELAY_MINUTES),
-        ).apply()
+        set(value) = prefs.edit {
+            putInt(KEY_RATING_REMINDER_DELAY, value.coerceIn(MIN_RATING_REMINDER_DELAY_MINUTES, MAX_RATING_REMINDER_DELAY_MINUTES))
+        }
 
     /** Whether the app has already asked once for Android's Notifications permission (#465). */
     var ratingNotificationsPermissionAsked: Boolean
         get() = prefs.getBoolean(KEY_RATING_NOTIFICATIONS_PERMISSION_ASKED, false)
-        set(value) = prefs.edit().putBoolean(KEY_RATING_NOTIFICATIONS_PERMISSION_ASKED, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_RATING_NOTIFICATIONS_PERMISSION_ASKED, value) }
 
     /** Guided brew alerts (#103): vibration on by default, sound off. */
     var guideVibration: Boolean
         get() = prefs.getBoolean(KEY_GUIDE_VIBRATION, true)
-        set(value) = prefs.edit().putBoolean(KEY_GUIDE_VIBRATION, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_GUIDE_VIBRATION, value) }
 
     /** Where the guide vibrates when [guideVibration] is on: the phone, a paired watch, or both (the default). */
     var guideVibrationOn: VibrationTarget
         get() = prefs.getString(KEY_GUIDE_VIBRATION_ON, null)?.let { name -> VibrationTarget.entries.find { it.name == name } }
             ?: VibrationTarget.BOTH
-        set(value) = prefs.edit().putString(KEY_GUIDE_VIBRATION_ON, value.name).apply()
+        set(value) = prefs.edit { putString(KEY_GUIDE_VIBRATION_ON, value.name) }
 
     var guideSound: Boolean
         get() = prefs.getBoolean(KEY_GUIDE_SOUND, false)
-        set(value) = prefs.edit().putBoolean(KEY_GUIDE_SOUND, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_GUIDE_SOUND, value) }
 
     /**
      * Opt-in remote diagnostics (#333), off by default and independent of the upload server. The Settings UI is #334;
@@ -113,13 +113,11 @@ class SettingsStore(private val prefs: SharedPreferences) {
      */
     var remoteDiagnostics: Boolean
         get() = prefs.getBoolean(KEY_REMOTE_DIAGNOSTICS, false)
-        set(value) = prefs.edit()
-            .putBoolean(KEY_REMOTE_DIAGNOSTICS, value)
-            .also {
-                if (value) it.putLong(KEY_REMOTE_DIAGNOSTICS_CONSENT, System.currentTimeMillis())
-                else it.putBoolean(KEY_CAPTURE_EVERY_BREW, false)
-            }
-            .apply()
+        set(value) = prefs.edit {
+            putBoolean(KEY_REMOTE_DIAGNOSTICS, value)
+            if (value) putLong(KEY_REMOTE_DIAGNOSTICS_CONSENT, System.currentTimeMillis())
+            else putBoolean(KEY_CAPTURE_EVERY_BREW, false)
+        }
 
     /** When remote diagnostics was last turned on, epoch ms; 0 when never. Older crashes and ANRs are not sent. */
     val remoteDiagnosticsConsentMs: Long
@@ -130,9 +128,10 @@ class SettingsStore(private val prefs: SharedPreferences) {
         get() = remoteDiagnostics && prefs.getBoolean(KEY_CAPTURE_EVERY_BREW, false)
         set(value) {
             val enabled = value && remoteDiagnostics
-            prefs.edit().putBoolean(KEY_CAPTURE_EVERY_BREW, enabled)
-                .also { if (enabled) it.putLong(KEY_CAPTURE_EVERY_BREW_CONSENT, System.currentTimeMillis()) }
-                .apply()
+            prefs.edit {
+                putBoolean(KEY_CAPTURE_EVERY_BREW, enabled)
+                if (enabled) putLong(KEY_CAPTURE_EVERY_BREW_CONSENT, System.currentTimeMillis())
+            }
         }
 
     /** When the user last enabled automatic brew captures; 0 when never. */
@@ -142,7 +141,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
     /** Epoch ms of the most recent capture confirmed by Sentry; 0 when none. */
     var lastCaptureSentMs: Long
         get() = prefs.getLong(KEY_LAST_CAPTURE_SENT, 0L)
-        set(value) = prefs.edit().putLong(KEY_LAST_CAPTURE_SENT, value).apply()
+        set(value) = prefs.edit { putLong(KEY_LAST_CAPTURE_SENT, value) }
 
     /** [remoteDiagnostics] now and after every change, so the SDK starts or stops with the toggle (#334). */
     val remoteDiagnosticsChanges: Flow<Boolean>
@@ -157,18 +156,18 @@ class SettingsStore(private val prefs: SharedPreferences) {
     val serverConfigured: Boolean get() = serverUrl.isNotBlank() && token.isNotBlank()
 
     /** Saves the server (trimmed) and forgets the last error, which was about the previous one. */
-    fun saveServer(url: String, token: String) = prefs.edit()
-        .putString(KEY_SERVER_URL, url.trim())
-        .putString(KEY_TOKEN, token.trim())
-        .putError(null, null)
-        .apply()
+    fun saveServer(url: String, token: String) = prefs.edit {
+        putString(KEY_SERVER_URL, url.trim())
+        putString(KEY_TOKEN, token.trim())
+        putError(null, null)
+    }
 
     /** Turns uploads off; brews already sent stay marked synced. */
-    fun removeServer() = prefs.edit().remove(KEY_SERVER_URL).remove(KEY_TOKEN).putError(null, null).apply()
+    fun removeServer() = prefs.edit { remove(KEY_SERVER_URL).remove(KEY_TOKEN).putError(null, null) }
 
     var lastSyncMs: Long
         get() = prefs.getLong(KEY_LAST_SYNC, 0L)
-        set(value) = prefs.edit().putLong(KEY_LAST_SYNC, value).apply()
+        set(value) = prefs.edit { putLong(KEY_LAST_SYNC, value) }
 
     /** The last upload error, null once cleared (sync/UploadRunner decides when). */
     val lastSyncError: SyncError?
@@ -181,7 +180,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
     /** The brew whose upload set [lastSyncError]. */
     val lastSyncErrorBrewId: String? get() = prefs.getString(KEY_LAST_ERROR_BREW, null)
 
-    fun setLastSyncError(error: SyncError?, brewId: String?) = prefs.edit().putError(error, brewId).apply()
+    fun setLastSyncError(error: SyncError?, brewId: String?) = prefs.edit { putError(error, brewId) }
 
     fun currentSyncStatus() = SyncStatus(serverConfigured, lastSyncMs, lastSyncError)
 

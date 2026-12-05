@@ -196,9 +196,9 @@ class AndroidBleTransport(context: Context) : BleTransport {
     }
 
     private suspend fun enableNotifications() {
-        val service = gatt.get()?.getService(SERVICE)
-        val notify = service?.getCharacteristic(NOTIFY)
-        val write = service?.getCharacteristic(WRITE)
+        val service = gatt.get()?.getService(DotProtocol.SERVICE_UUID)
+        val notify = service?.getCharacteristic(DotProtocol.NOTIFY_UUID)
+        val write = service?.getCharacteristic(DotProtocol.WRITE_UUID)
         val cccd = notify?.getDescriptor(CCCD)
         if (notify == null || write == null || cccd == null) {
             throw BleException(BleException.Reason.FAILED, "scale service not found")
@@ -405,9 +405,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
         const val HCI_CONNECTION_FAILED = 0x3E
         const val HCI_REMOTE_TERMINATED = 0x13
 
-        val SERVICE: UUID = UUID.fromString("0000fff0-0000-1000-8000-00805f9b34fb")
-        val NOTIFY: UUID = UUID.fromString("0000fff1-0000-1000-8000-00805f9b34fb")
-        val WRITE: UUID = UUID.fromString("0000fff2-0000-1000-8000-00805f9b34fb")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
     }
 }

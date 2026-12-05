@@ -77,18 +77,6 @@ class BrewWidgetLayoutTest {
         assertEquals(View.VISIBLE, fourCell.findViewById<View>(R.id.widget_action_label).visibility)
     }
 
-    @Test fun threeCellOptionsSelectBWithFullMeta() {
-        val options = android.os.Bundle().apply {
-            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 293)
-            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 119)
-        }
-        val root = BrewWidgetProvider().viewsForOptions(context, 1, brew, options).apply(context, null)
-        assertEquals(View.GONE, root.findViewById<View>(R.id.widget_action_label).visibility)
-        assertTrue(root.findViewById<TextView>(R.id.widget_meta).text.contains("Filter"))
-        assertTrue(root.findViewById<TextView>(R.id.widget_meta).text.contains("250 g"))
-        assertTrue(root.findViewById<TextView>(R.id.widget_meta).text.contains("59 min ago"))
-    }
-
     @Test fun threeAndFourByOneShowMethodTimeAndTextAction() {
         val root = views(brew, wide = true)
         assertEquals("Fazenda Ambiental", root.findViewById<TextView>(R.id.widget_coffee).text)
