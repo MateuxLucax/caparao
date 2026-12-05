@@ -109,7 +109,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.onNodeWithText(text(R.string.settings_your_data)).assertExists()
         compose.onNodeWithText(text(R.string.rating_reminder_settings)).assertExists()
         compose.onNodeWithText(text(R.string.analytics_bedtime)).performScrollTo().performClick()
-        assertEquals(23 * 60, settings.bedtimeMinutes)
+        assertEquals(23 * 60, settings.analytics.bedtimeMinutes)
     }
 
     @Test fun bedtimeModelIncludesYesterdayAndFindsPeakAndLastCoffeeTime() {

@@ -172,7 +172,7 @@ class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
     /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
     @Test
     fun filterPreparationFits() {
-        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
         open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)

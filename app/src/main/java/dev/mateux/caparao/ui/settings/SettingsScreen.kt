@@ -72,7 +72,7 @@ import dev.mateux.caparao.brew.allPrepSteps
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.data.diagnostics.CaptureIncompleteReason
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.data.local.VibrationTarget
 import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.ui.components.AppActions
@@ -101,7 +101,7 @@ enum class SettingsDetail { Scale, Server, Diagnostics, PrepSteps }
 fun SettingsScreen(
     server: ServerViewModel,
     scale: ScaleStatusViewModel,
-    targets: TargetRatioViewModel,
+    targets: SettingsViewModel,
     diagnostics: CaptureViewModel,
     actions: AppActions, versionName: String,
     onOpen: (SettingsDetail) -> Unit,
@@ -160,20 +160,20 @@ fun SettingsScreen(
                         Slider(
                             value = selectedDelay,
                             onValueChange = { selectedDelay = it.roundToInt().toFloat() },
-                            valueRange = SettingsStore.MIN_RATING_REMINDER_DELAY_MINUTES.toFloat()..SettingsStore.MAX_RATING_REMINDER_DELAY_MINUTES.toFloat(),
-                            steps = SettingsStore.MAX_RATING_REMINDER_DELAY_MINUTES - SettingsStore.MIN_RATING_REMINDER_DELAY_MINUTES - 1,
+                            valueRange = RatingReminderPrefs.MIN_DELAY_MINUTES.toFloat()..RatingReminderPrefs.MAX_DELAY_MINUTES.toFloat(),
+                            steps = RatingReminderPrefs.MAX_DELAY_MINUTES - RatingReminderPrefs.MIN_DELAY_MINUTES - 1,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.rating_reminder_delay_value, SettingsStore.MIN_RATING_REMINDER_DELAY_MINUTES))
-                            Text(stringResource(R.string.rating_reminder_delay_value, SettingsStore.MAX_RATING_REMINDER_DELAY_MINUTES))
+                            Text(stringResource(R.string.rating_reminder_delay_value, RatingReminderPrefs.MIN_DELAY_MINUTES))
+                            Text(stringResource(R.string.rating_reminder_delay_value, RatingReminderPrefs.MAX_DELAY_MINUTES))
                         }
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         ratingReminderDelay = selectedDelay.roundToInt().coerceIn(
-                            SettingsStore.MIN_RATING_REMINDER_DELAY_MINUTES,
-                            SettingsStore.MAX_RATING_REMINDER_DELAY_MINUTES,
+                            RatingReminderPrefs.MIN_DELAY_MINUTES,
+                            RatingReminderPrefs.MAX_DELAY_MINUTES,
                         )
                         targets.ratingReminderDelayMinutes = ratingReminderDelay
                         editRatingReminderDelay = false
@@ -287,7 +287,7 @@ private fun SettingsRow(
 @Composable
 fun SettingsDetailScreen(
     detail: SettingsDetail, server: ServerViewModel, scale: ScaleStatusViewModel,
-    diagnostics: CaptureViewModel, targets: TargetRatioViewModel, actions: AppActions, onClose: () -> Unit,
+    diagnostics: CaptureViewModel, targets: SettingsViewModel, actions: AppActions, onClose: () -> Unit,
 ) {
     val title = stringResource(when (detail) {
         SettingsDetail.Scale -> R.string.section_scale
@@ -402,7 +402,7 @@ private val PREP_MODES = listOf(BrewMode.ESPRESSO, BrewMode.FILTER, BrewMode.FRE
  * lives there.
  */
 @Composable
-private fun PrepStepsSection(viewModel: TargetRatioViewModel) {
+private fun PrepStepsSection(viewModel: SettingsViewModel) {
     Text(
         stringResource(R.string.settings_prep_steps_text),
         Modifier.padding(horizontal = 16.dp),
@@ -432,7 +432,7 @@ private fun PrepStepsSection(viewModel: TargetRatioViewModel) {
 
 /** Vibration and sound for the guided brew; the visual cue is always on. */
 @Composable
-private fun GuideAlertsSection(viewModel: TargetRatioViewModel) {
+private fun GuideAlertsSection(viewModel: SettingsViewModel) {
     var vibrate by rememberSaveable { mutableStateOf(viewModel.guideVibration) }
     var sound by rememberSaveable { mutableStateOf(viewModel.guideSound) }
     SettingsRow(stringResource(R.string.guide_sound), checked = sound, onCheckedChange = { sound = it; viewModel.guideSound = it })

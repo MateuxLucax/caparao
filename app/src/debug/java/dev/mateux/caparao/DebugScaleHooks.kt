@@ -51,7 +51,7 @@ class DebugScaleHooks : DebugHooks {
 
     override fun onActivityCreate(container: AppContainer) {
         val intent = intent ?: return
-        if (fresh && intent.getBooleanExtra(EXTRA_BENCHMARK_ONBOARDED, false)) container.settings.onboardingDone = true
+        if (fresh && intent.getBooleanExtra(EXTRA_BENCHMARK_ONBOARDED, false)) container.settings.onboarding.onboardingDone = true
         if (fresh && intent.getBooleanExtra(EXTRA_BENCHMARK_SEED_BREWS, false)) BenchmarkFixtures.seed(container)
     }
 

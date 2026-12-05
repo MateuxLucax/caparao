@@ -47,7 +47,7 @@ import dev.mateux.caparao.ui.coffees.MlKitLabelRecognizer
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
 import dev.mateux.caparao.watch.ScaleTimer
 import dev.mateux.caparao.watch.WatchLink
@@ -70,7 +70,7 @@ class AppContainer(context: Context) {
     /** Opt-in remote diagnostics (#333); a no-op unless the setting is on and the build carries a DSN. */
     private val sentry = SentryDiagnostics(
         context = appContext,
-        settings = settings,
+        prefs = settings.diagnostics,
         dsn = BuildConfig.SENTRY_DSN,
         environment = if (BuildConfig.DEBUG) "debug" else "release",
         release = "caparao@${BuildConfig.VERSION_NAME}+${BuildConfig.VERSION_CODE}",
@@ -82,19 +82,19 @@ class AppContainer(context: Context) {
         directory = appContext.filesDir.resolve("captures"),
         scope = scope,
         monotonicNanos = SystemClock::elapsedRealtimeNanos,
-        optedIn = { settings.remoteDiagnostics },
+        optedIn = { settings.diagnostics.remoteDiagnostics },
         send = { file, complete, mode -> sentry.sendCapture(file, complete, BuildConfig.VERSION_NAME, mode) },
         appVersion = BuildConfig.VERSION_NAME,
         phoneModel = Build.MODEL,
         androidVersion = Build.VERSION.RELEASE,
-        captureEveryBrew = { settings.captureEveryBrew },
-        lastSentAt = { settings.lastCaptureSentMs },
-        recordSentAt = { settings.lastCaptureSentMs = it },
+        captureEveryBrew = { settings.diagnostics.captureEveryBrew },
+        lastSentAt = { settings.diagnostics.lastCaptureSentMs },
+        recordSentAt = { settings.diagnostics.lastCaptureSentMs = it },
     )
 
     init {
         scope.launch(Dispatchers.IO) { captureWriter.refresh() }
-        scope.launch { settings.remoteDiagnosticsChanges.collect { enabled -> if (!enabled) captureWriter.clear() } }
+        scope.launch { settings.diagnostics.remoteDiagnosticsChanges.collect { enabled -> if (!enabled) captureWriter.clear() } }
     }
 
     /** The seam every producer reports through: the replay capture and, while opted in, Sentry. */
@@ -128,7 +128,7 @@ class AppContainer(context: Context) {
     private val localNetworkBlocked: suspend (String) -> Boolean = { url -> LocalNetwork.isBlocked(appContext, url) }
 
     /** Upload jobs, one per brew, only with a server (#100). */
-    val uploads = UploadScheduler(settings, WorkManagerUploadQueue(appContext, UploadWorker::class.java), brews::unsyncedIds)
+    val uploads = UploadScheduler(settings.server, WorkManagerUploadQueue(appContext, UploadWorker::class.java), brews::unsyncedIds)
     private val ratingReminders = RatingReminderScheduler(appContext)
 
     init {
@@ -142,7 +142,7 @@ class AppContainer(context: Context) {
     }
 
     /** Used by [UploadWorker]. */
-    val uploadRunner = UploadRunner(brews, settings, exporter, localNetworkBlocked, diagnostics = diagnostics)
+    val uploadRunner = UploadRunner(brews, settings.server, settings.sync, exporter, localNetworkBlocked, diagnostics = diagnostics)
 
     /** Chosen once at startup; debug variants may provide replay or a scripted source. */
     private val scaleSetup = debugHooks.createScale(appContext, scope)
@@ -158,29 +158,29 @@ class AppContainer(context: Context) {
 
     private val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
         initializer { HomeViewModel(scale, scaleTimer) }
-        initializer { OnboardingViewModel(scale) { settings.onboardingDone = true } }
+        initializer { OnboardingViewModel(scale) { settings.onboarding.onboardingDone = true } }
         initializer { ScaleStatusViewModel(scale) }
-        initializer { TargetRatioViewModel(settings) }
-        initializer { CaptureViewModel(captureWriter, settings, BuildConfig.SENTRY_DSN.isNotBlank()) }
+        initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+        initializer { CaptureViewModel(captureWriter, settings.diagnostics, BuildConfig.SENTRY_DSN.isNotBlank()) }
         initializer { RecipesViewModel(recipes) }
-        initializer { AnalyticsViewModel(brews, coffeeBags.bags, settings) }
+        initializer { AnalyticsViewModel(brews, coffeeBags.bags, settings.analytics) }
         initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments) }
-        initializer { BrewsViewModel(brews, coffeeBags.bags, settings.syncStatus, uploads::resendUnsynced) }
-        initializer { ServerViewModel(settings, exporter::check, uploads::resendUnsynced, uploads::serverRemoved, localNetworkBlocked) }
+        initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus, uploads::resendUnsynced) }
+        initializer { ServerViewModel(settings.server, settings.sync, exporter::check, uploads::resendUnsynced, uploads::serverRemoved, localNetworkBlocked) }
     }
 
     val viewModels = AppViewModels(
         factory = viewModelFactory,
         brew = { mode ->
             BrewViewModel(
-                mode, scale, brews, settings, recipes, coffeeBags, bagRecipeAdjustments,
+                mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes, coffeeBags, bagRecipeAdjustments,
                 clock = brewClock,
                 onSaved = { id ->
                     uploads.brewSaved(id)
-                    ratingReminders.update(id, settings.remindToRate, settings.ratingReminderDelayMinutes)
+                    ratingReminders.update(id, settings.ratingReminder.remindToRate, settings.ratingReminder.ratingReminderDelayMinutes)
                 },
                 onReminderChanged = { id, enabled ->
-                    ratingReminders.update(id, enabled, settings.ratingReminderDelayMinutes)
+                    ratingReminders.update(id, enabled, settings.ratingReminder.ratingReminderDelayMinutes)
                 },
                 onDiscarded = { id ->
                     uploads.brewDeleted(id)

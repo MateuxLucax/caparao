@@ -267,8 +267,8 @@ class EndToEndTest {
         val preferences = SettingsStore.open(context)
         preferences.edit().clear().commit()
         val settings = SettingsStore(preferences)
-        settings.onboardingDone = true
-        settings.saveServer(serverUrl, token)
+        settings.onboarding.onboardingDone = true
+        settings.server.saveServer(serverUrl, token)
         val database = BrewDatabase.open(context)
         runBlocking(Dispatchers.IO) {
             database.brews().all().forEach { database.brews().delete(it.id) }

@@ -3,12 +3,14 @@ package dev.mateux.caparao.ui.brew
 import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentEntity
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagEntity
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.CoffeeBagUsage
+import dev.mateux.caparao.data.local.GuidePrefs
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.ScaleReading
@@ -46,7 +48,7 @@ class BrewTweakViewModelTest {
     )
 
     private fun viewModel(mode: BrewMode = BrewMode.ESPRESSO) = BrewViewModel(
-        mode, scale, BrewRepository(dao), SettingsStore(FakePreferences()), recipes, CoffeeBagRepository(bagDao), BagRecipeAdjustmentRepository(adjustmentDao),
+        mode, scale, BrewRepository(dao), BrewPrefs(FakePreferences()), GuidePrefs(FakePreferences()), RatingReminderPrefs(FakePreferences()), recipes, CoffeeBagRepository(bagDao), BagRecipeAdjustmentRepository(adjustmentDao),
         clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
     )
 

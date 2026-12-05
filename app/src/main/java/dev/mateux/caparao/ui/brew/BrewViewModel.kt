@@ -22,7 +22,9 @@ import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.BrewPrefs
+import dev.mateux.caparao.data.local.GuidePrefs
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewLimits
@@ -55,7 +57,9 @@ class BrewViewModel(
     private val mode: BrewMode,
     private val scale: ScaleSource,
     private val repository: BrewRepository,
-    private val settings: SettingsStore,
+    private val brewPrefs: BrewPrefs,
+    private val guide: GuidePrefs,
+    private val ratingReminder: RatingReminderPrefs,
     private val recipes: RecipeRepository,
     private val coffeeBags: CoffeeBagRepository,
     private val adjustments: BagRecipeAdjustmentRepository,
@@ -91,20 +95,20 @@ class BrewViewModel(
         _uiState.map { it.toWatchBrew() }.stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value.toWatchBrew())
 
     /** Whether Settings lets the phone vibrate for the guide; the guide's alerts and the beans buzz both follow it. */
-    val phoneVibrates: Boolean get() = settings.guideVibration && settings.guideVibrationOn.phone
+    val phoneVibrates: Boolean get() = guide.guideVibration && guide.guideVibrationOn.phone
 
     /** The Saved screen's local reminder preference; the notification is handled separately (#465). */
-    val remindToRate: Boolean get() = settings.remindToRate
+    val remindToRate: Boolean get() = ratingReminder.remindToRate
 
     fun setRemindToRate(enabled: Boolean) {
-        settings.remindToRate = enabled
+        ratingReminder.remindToRate = enabled
         _uiState.value.saved?.let { onReminderChanged(it.id, enabled) }
     }
 
-    val ratingNotificationsPermissionAsked: Boolean get() = settings.ratingNotificationsPermissionAsked
+    val ratingNotificationsPermissionAsked: Boolean get() = ratingReminder.ratingNotificationsPermissionAsked
 
     fun markRatingNotificationsPermissionAsked() {
-        settings.ratingNotificationsPermissionAsked = true
+        ratingReminder.ratingNotificationsPermissionAsked = true
     }
 
     /** Counts the steep on the phone's clock while the scale is gone (#221). */
@@ -150,11 +154,11 @@ class BrewViewModel(
         val state = _uiState.value
         if (state.step != BrewStep.DOSE) return
         if (draft.plan.editedForThisBrew && state.recipe?.id == recipe?.id) {
-            settings.setLastRecipeId(mode, recipe?.id ?: SettingsStore.FREE_BREW)
+            brewPrefs.setLastRecipeId(mode, recipe?.id ?: BrewPrefs.FREE_BREW)
             return
         }
         recipeChosen = true
-        settings.setLastRecipeId(mode, recipe?.id ?: SettingsStore.FREE_BREW)
+        brewPrefs.setLastRecipeId(mode, recipe?.id ?: BrewPrefs.FREE_BREW)
         apply(recipe)
     }
 
@@ -176,7 +180,7 @@ class BrewViewModel(
     fun setRatio(ratio: Double) {
         if (_uiState.value.step != BrewStep.DOSE) return
         val clamped = ratio.coerceIn(BrewLimits.RATIO.start, BrewLimits.RATIO.endInclusive)
-        if (_uiState.value.recipe == null) settings.setTargetRatio(mode, clamped)
+        if (_uiState.value.recipe == null) brewPrefs.setTargetRatio(mode, clamped)
         usePlan(draft.plan.withRatio(clamped))
     }
 
@@ -184,7 +188,7 @@ class BrewViewModel(
     fun setSteep(ms: Long) {
         val state = _uiState.value
         if (state.step != BrewStep.DOSE || mode != BrewMode.FRENCH_PRESS || state.recipe != null || ms !in BrewLimits.STEEP_MS) return
-        settings.setLastSteepMs(ms)
+        brewPrefs.setLastSteepMs(ms)
         usePlan(draft.plan.withSteep(ms))
     }
 
@@ -305,7 +309,7 @@ class BrewViewModel(
     /** The dose was weighed: keep it and move espresso, filter or French press to preparation. */
     fun setDose(grams: Double) {
         if (_uiState.value.step != BrewStep.DOSE && _uiState.value.step != BrewStep.WEIGH) return
-        if (_uiState.value.recipe == null) settings.setLastDose(mode, grams)
+        if (_uiState.value.recipe == null) brewPrefs.setLastDose(mode, grams)
         draft.weighed(grams)
         if (mode == BrewMode.ESPRESSO || mode == BrewMode.FILTER || mode == BrewMode.FRENCH_PRESS) {
             usePlan(draft.plan)
@@ -362,7 +366,7 @@ class BrewViewModel(
         val state = _uiState.value
         val chosen = state.trimTo ?: return
         if (state.step != BrewStep.PREPARE_PORTAFILTER || !doseFits(weighed)) return
-        if (state.recipe == null) settings.setLastDose(mode, weighed)
+        if (state.recipe == null) brewPrefs.setLastDose(mode, weighed)
         draft.confirmDose(chosen, weighed)
         usePlan(draft.plan)
         _uiState.update { it.copy(trimTo = null, adjustedDose = it.activeAdjustment?.doseGrams == chosen).withRinseBaseline() }
@@ -408,7 +412,7 @@ class BrewViewModel(
     }
 
     /** The mode's preparation screens without those turned off in Settings (#571). */
-    private fun shownPrepSteps(): List<PrepStep> = prepSteps(mode, settings.hiddenPrepSteps(mode))
+    private fun shownPrepSteps(): List<PrepStep> = prepSteps(mode, brewPrefs.hiddenPrepSteps(mode))
 
     /**
      * Shows preparation screen [index]. Opening the rinse takes the weight on the scale as where its water counts from,
@@ -619,11 +623,11 @@ class BrewViewModel(
         usePlan(draft.plan)
         if (recipeChosen || state.step != BrewStep.DOSE) return
         recipeChosen = true
-        usePlan(BrewPlan.preselected(mode, list, settings.lastRecipeId(mode), settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs()))
+        usePlan(BrewPlan.preselected(mode, list, brewPrefs.lastRecipeId(mode), brewPrefs.lastDose(mode), brewPrefs.targetRatio(mode), brewPrefs.lastSteepMs()))
     }
 
     private fun apply(recipe: Recipe?) {
-        usePlan(draft.plan.withRecipe(recipe, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs()))
+        usePlan(draft.plan.withRecipe(recipe, brewPrefs.lastDose(mode), brewPrefs.targetRatio(mode), brewPrefs.lastSteepMs()))
     }
 
     /** Brews with [plan] and shows it with this brew's own changes on top. */
@@ -688,10 +692,10 @@ class BrewViewModel(
     }
 
     private fun alert(event: StepEvent) {
-        val target = settings.guideVibrationOn
+        val target = guide.guideVibrationOn
         val vibrate = phoneVibrates
-        val sound = settings.guideSound
-        if (settings.guideVibration && target.watch) _watchAlerts.tryEmit(event)
+        val sound = guide.guideSound
+        if (guide.guideVibration && target.watch) _watchAlerts.tryEmit(event)
         if (vibrate || sound) _alerts.tryEmit(GuideAlert(event, vibrate, sound))
     }
 
@@ -786,15 +790,15 @@ class BrewViewModel(
         _uiState.value = BrewUiState(
             mode,
             prepSteps = shownPrepSteps(),
-            dose = settings.lastDose(mode),
-            targetRatio = settings.targetRatio(mode),
-            steepMs = settings.lastSteepMs(),
+            dose = brewPrefs.lastDose(mode),
+            targetRatio = brewPrefs.targetRatio(mode),
+            steepMs = brewPrefs.lastSteepMs(),
             connected = scale.state.value is ScaleState.Connected,
             weightGrams = scale.reading.value?.weightGrams ?: 0.0,
         )
     }
 
-    private fun freshPlan() = BrewPlan.create(mode, null, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs())
+    private fun freshPlan() = BrewPlan.create(mode, null, brewPrefs.lastDose(mode), brewPrefs.targetRatio(mode), brewPrefs.lastSteepMs())
 
     private fun BrewUiState.toWatchBrew() = WatchBrewState(
         beforeBrew = step == BrewStep.DOSE || step == BrewStep.COFFEE,

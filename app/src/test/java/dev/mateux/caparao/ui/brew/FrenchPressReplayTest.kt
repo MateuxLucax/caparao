@@ -1,13 +1,15 @@
 package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.data.local.CoffeeBagRepository
+import dev.mateux.caparao.data.local.GuidePrefs
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.FrenchPressWater
 import dev.mateux.caparao.brew.TimedReading
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.FrameDecoder
 import dev.mateux.caparao.data.scale.ScaleMessage
 import dev.mateux.caparao.model.BrewMode
@@ -66,7 +68,7 @@ class FrenchPressReplayTest {
         spoonKinds.clear()
         seenKinds.clear()
         val vm = BrewViewModel(
-            BrewMode.FRENCH_PRESS, scale, BrewRepository(FakeBrewDao()), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()),
+            BrewMode.FRENCH_PRESS, scale, BrewRepository(FakeBrewDao()), BrewPrefs(FakePreferences()), GuidePrefs(FakePreferences()), RatingReminderPrefs(FakePreferences()), RecipeRepository(FakeRecipeDao()),
             CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()),
             clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
             onSaved = {}, onDiscarded = {},
