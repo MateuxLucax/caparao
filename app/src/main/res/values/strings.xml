@@ -82,13 +82,12 @@
     <string name="settings_analytics">Analytics</string>
     <string name="settings_your_data">Your data</string>
     <string name="settings_app">App</string>
-    <string name="settings_only_phone">Only on this phone</string>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
     <string name="settings_about">Caparaó %1$s</string>
     <string name="section_about">About</string>
     <string name="section_server">Server</string>
-    <string name="server_detail_text">Optional. Your brews stay on this phone unless you set a server. With one, each saved brew is also sent there.</string>
+    <string name="server_detail_text">Optional. Sends each saved brew to your server.</string>
     <string name="section_scale">Scale</string>
 
     <!-- Scale connection -->
@@ -101,7 +100,7 @@
     <string name="timer_pause">Pause</string>
     <string name="timer_reset">Reset</string>
     <string name="error_bluetooth_off">Bluetooth is off</string>
-    <string name="error_permission_missing">Bluetooth not allowed</string>
+    <string name="error_permission_missing">Nearby devices not allowed</string>
     <string name="error_not_found">Scale not found</string>
     <string name="error_paired_elsewhere">Scale won\'t pair</string>
     <string name="error_connection_lost">Connection lost</string>
@@ -120,11 +119,11 @@
     <string name="skip">Skip</string>
     <string name="finish">Finish</string>
     <string name="get_started">Start</string>
-    <string name="welcome_title">Unlock the full potential of your Timemore Dot</string>
+    <string name="welcome_title">Brew better with your Dot</string>
     <string name="welcome_text">See weight, flow and time live. Create recipes and record your brews.</string>
-    <string name="permissions_title">Bluetooth</string>
-    <string name="permissions_text">Bluetooth lets the app communicate with the scale.</string>
-    <string name="allow_bluetooth">Allow Bluetooth</string>
+    <string name="permissions_title">Nearby devices</string>
+    <string name="permissions_text">Lets Caparaó find the scale and read its weight.</string>
+    <string name="allow_bluetooth">Allow Nearby devices</string>
     <string name="connect_scale_title">Connect the scale</string>
     <string name="connect_scale_text">Turn the Dot on and keep it near the phone.</string>
     <string name="connect_scale_live">Put something on the scale and check that the weight changes.</string>
@@ -166,7 +165,6 @@
     <string name="prep_press_scale_text">Lid off, ready for the water.</string>
     <string name="prep_this_brew_only">For this brew only</string>
     <string name="prep_grind_type">Type the grind</string>
-    <string name="prep_grind_hint">Tap the number to type it</string>
     <string name="prep_dose_change">Change the dose</string>
     <string name="prep_dose_title">Dose for this brew</string>
     <string name="prep_dose_use">Use</string>
@@ -231,7 +229,7 @@
     <!-- Server and uploads -->
     <string name="nothing_synced_yet">Server set. Nothing synced yet.</string>
     <string name="server_title">Your server</string>
-    <string name="server_text">Optional. Each saved brew is sent to your server.</string>
+    <string name="server_text">Optional. Sends each saved brew to your server.</string>
     <string name="server_url">Server URL</string>
     <string name="server_token">Access token</string>
     <string name="show_token">Show</string>
@@ -251,7 +249,7 @@
     <string name="error_unauthorized">The server refused the token.</string>
     <string name="error_rejected">The server refused the request.</string>
     <string name="error_redirected">The server sent a redirect. Check the URL; it may need HTTPS.</string>
-    <string name="error_server">The server encountered an error.</string>
+    <string name="error_server">Server error. Sending again later.</string>
     <string name="error_network">Couldn\'t reach the server.</string>
     <string name="error_invalid_url">Use a URL that starts with http:// or https://</string>
     <string name="error_local_network">Local network access is blocked. Allow it to send brews.</string>
@@ -306,7 +304,6 @@
     <string name="step_move_up">Move up</string>
     <string name="step_move_down">Move down</string>
     <string name="step_sheet_title">Step %1$d</string>
-    <string name="recipe_steps_text">Weight is what the scale shows, counted from the tare. Start counts from the first water.</string>
     <string name="step_summary_weight">to %1$s g</string>
     <string name="recipe_notes">Notes</string>
     <string name="recipe_steps">Steps</string>
@@ -340,7 +337,7 @@
     <string name="guide_wait">Wait</string>
     <string name="guide_swirl">Swirl the dripper</string>
     <string name="guide_stir">Stir</string>
-    <string name="guide_stir_text">A spoon doesn\'t count as water.</string>
+    <string name="guide_stir_text">The spoon’s weight isn’t counted.</string>
     <string name="guide_starts_in">Starts in %1$s</string>
     <string name="guide_next_pour">Next pour to %1$s g</string>
     <string name="guide_on_time">On time</string>
@@ -365,11 +362,10 @@
     <string name="section_diagnostics">Diagnostics</string>
     <string name="diagnostics_on">Send diagnostics</string>
     <string name="diagnostics_text">When on, crashes and app events are sent. A brew capture also sends the recording with your phone model, Android version and app version. Brew notes, your server token and the scale address are never sent.</string>
-    <string name="diagnostics_on_text">Diagnostics are on.</string>
-    <string name="diagnostics_off_text">Diagnostics are off. Nothing is sent.</string>
+    <string name="diagnostics_off_text">Nothing is sent.</string>
     <string name="capture_title">Brew capture</string>
     <string name="capture_every_brew">Capture every brew</string>
-    <string name="capture_every_brew_text">Start a bounded capture when each brew starts and send it to Sentry when it ends. This stays off unless you turn it on.</string>
+    <string name="capture_every_brew_text">Records each brew and sends it when the brew ends.</string>
     <string name="capture_never_sent">Never</string>
     <string name="capture_last_sent">Last capture sent: %1$s</string>
     <string name="capture_pending_uploads">Pending uploads: %1$d</string>
@@ -401,7 +397,7 @@
     <string name="brew_rate">Rate</string>
     <string name="brew_rate_now">Rate now</string>
     <string name="brew_remind_to_rate">Remind me to rate</string>
-    <string name="brew_rate_reminder_hint">Take your time. We’ll ask later.</string>
+    <string name="brew_rate_reminder_hint">Taste first. You’ll get a reminder.</string>
     <string name="rating_reminder_settings">Rating reminder</string>
     <string name="rating_reminder_delay_title">Reminder delay</string>
     <string name="rating_reminder_delay_value">%1$d min</string>
@@ -411,7 +407,7 @@
     <string name="rating_reminder_channel">Rating reminders</string>
     <string name="rating_reminder_channel_description">A local reminder to rate a saved brew.</string>
     <string name="rating_reminder_permission_title">Notifications</string>
-    <string name="rating_reminder_permission_text">Notifications lets the app remind you to rate this brew. The reminder stays on your phone.</string>
+    <string name="rating_reminder_permission_text">To remind you to rate this brew.</string>
     <string name="rating_reminder_allow_notifications">Allow notifications</string>
     <string name="rating_reminder_not_now">Not now</string>
     <string name="brew_how_was_it">How was it?</string>
@@ -420,7 +416,6 @@
     <string name="brew_taste_balanced">Balanced</string>
     <string name="brew_taste_bitter">Bitter</string>
     <string name="brew_tasting_notes_found">Did the bag\'s notes show up?</string>
-    <string name="brew_tasting_notes_hint">Tap the ones you tasted in the cup.</string>
     <string name="brew_save_rating">Save rating</string>
     <string name="brew_rating">Rating</string>
     <string name="rating_stars">%1$d of 5</string>
@@ -469,7 +464,7 @@
     <string name="coffee_notes_section">Notes</string>
     <string name="coffee_edit">Edit coffee</string>
     <string name="coffee_read_label">Read label</string>
-    <string name="coffee_label_review">From the label · tap to use</string>
+    <string name="coffee_label_review">From the label</string>
     <string name="coffee_read_another_side">Read another side</string>
     <string name="coffee_label_nothing_new">Nothing new on this side.</string>
     <string name="coffee_label_could_not_read">Couldn\'t read the label.</string>
@@ -552,9 +547,9 @@
     <string name="coffee_summary_rating">Average rating</string>
     <string name="coffee_notes_found">Notes found: %1$s</string>
     <string name="coffee_note_count">%1$s %2$d of %3$d</string>
-    <string name="coffee_tends_sour">Tends to sour</string>
-    <string name="coffee_tends_balanced">Tends to balanced</string>
-    <string name="coffee_tends_bitter">Tends to bitter</string>
+    <string name="coffee_tends_sour">Usually sour</string>
+    <string name="coffee_tends_balanced">Usually balanced</string>
+    <string name="coffee_tends_bitter">Usually bitter</string>
     <string name="edit">Edit</string>
     <string name="delete_coffee_title">Delete this coffee?</string>
     <string name="delete_coffee_text">Brews that used it keep its name.</string>
@@ -581,7 +576,7 @@
     <string name="suggestion_temp_hotter">Hotter water</string>
     <string name="suggestion_temp_cooler">Cooler water</string>
     <string name="suggestion_opposite">Time and taste disagree</string>
-    <string name="suggestion_opposite_text">So there is no suggestion this time. You can change the adjustment yourself.</string>
+    <string name="suggestion_opposite_text">No change this time. Adjust it by hand if you want.</string>
     <string name="suggestion_why">Why</string>
     <string name="suggestion_time_over">%1$s, %2$d s over the target (%3$s–%4$s)</string>
     <string name="suggestion_time_under">%1$s, %2$d s under the target (%3$s–%4$s)</string>
@@ -619,7 +614,7 @@
     <string name="prep_grounds_label">Grounds</string>
     <string name="prep_press_scale_label">Press on the scale</string>
     <string name="settings_prep_steps">Preparation steps</string>
-    <string name="settings_prep_steps_text">Steps you turn off leave the preparation. Grind always stays; Ready moves to the last step left on.</string>
+    <string name="settings_prep_steps_text">Turn off the steps you skip. Grind always stays.</string>
     <string name="settings_prep_steps_all">All on</string>
     <string name="settings_prep_step_always">Always</string>
     <plurals name="settings_prep_steps_off">
@@ -630,15 +625,14 @@
     <string name="coffee_start_text">The phone reads the bag and fills in what it can. Nothing is sent and no photo is kept.</string>
     <string name="coffee_fill_by_hand">Fill in by hand</string>
     <string name="coffee_save_now">Save now</string>
-    <string name="coffee_step_coffee_text">Name and roaster are all it takes to save.</string>
+    <string name="coffee_step_coffee_text">Only name and roaster are required.</string>
     <string name="coffee_step_origin_title">Where is it from?</string>
-    <string name="coffee_step_optional">Optional. Skip it if the bag doesn\'t say.</string>
+    <string name="coffee_step_optional">Optional</string>
     <string name="coffee_step_bag_title">About the bag</string>
     <string name="coffee_step_tasting_title">How does it taste?</string>
     <string name="coffee_step_tasting">Tasting</string>
     <string name="coffee_step_review">Review</string>
     <string name="coffee_step_review_title">Check and save</string>
-    <string name="coffee_step_review_text">Tap a part to change it.</string>
     <string name="coffee_step_empty">Nothing yet</string>
     <string name="coffee_step_progress">Step %1$d of %2$d: %3$s</string>
     <string name="coffee_weight_from_roaster">From your last bag of %1$s</string>

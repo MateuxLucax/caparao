@@ -60,16 +60,16 @@ coffee in each recipe, and moves them one step at a time from what you tasted.
 - **Coffee shelf:** track bags by country, region, farm, variety, process, roast date, weight and tasting notes. Read a
   bag label on your phone, reuse details as you type, or open another bag with the coffee's recipe adjustments. See
   how much coffee is left and how many days it may last. Log coffee used even when you brew outside the app.
-- **Brew history and insights:** the last brew widget shows the method, dose, ratio and time, with a shortcut to brew
-  again. Analytics shows weekly coffee use and estimated caffeine through bedtime. Two more home-screen widgets give a
-  quick view: Analytics for caffeine now and at bedtime, and Week for brews per day over the last 7 days. Adjust espresso dose, grind and temperature during preparation.
+- **Tweaks while you prepare:** change the espresso dose, grind and temperature before the shot, for this brew only.
+- **Analytics:** weekly coffee use and estimated caffeine through bedtime.
+- **Home-screen widgets:** the last brew with a shortcut to brew it again, caffeine now and at bedtime, and brews per
+  day over the last 7 days.
 - **Scale battery:** the Dot's battery percentage sits in the top bar while it is connected, and turns red at 20%.
 - **Offline first:** no account and no server. The rating reminder is a local notification.
 - **Your data, your server:** optionally, each brew goes to any server that follows the
   [exporter's upload contract](https://github.com/MateuxLucax/timemore-dot-prometheus-exporter/blob/main/testdata/contract/README.md),
   such as [timemore-dot-prometheus-exporter](https://github.com/MateuxLucax/timemore-dot-prometheus-exporter), and from
   there to Prometheus and Grafana. Coffees, adjustments, taste and tasting notes never leave the phone.
-- **Material 3 Expressive:** Roboto Flex and Material You colors, in light and dark.
 - **Label reading:** Coffee bag photos and text are processed on-device and deleted after reading; neither is sent to Google. The text model is delivered through Google Play services, which may send diagnostics about performance and use; see [ML Kit privacy terms](https://developers.google.com/ml-kit/terms).
 
 The screens above are emulator captures with a scripted scale standing in for the Dot.
@@ -80,7 +80,7 @@ The screens above are emulator captures with a scripted scale standing in for th
 |---|---|
 | "Scale not found" | Turn the Dot on and bring it closer. It connects to one phone at a time: close the Timemore app or another phone using it. |
 | "Scale won't pair" | The Dot remembers one phone. Hold its button (under the scale) until the light blinks fast, then tap Retry. |
-| "Bluetooth not allowed" | App settings → Permissions → Nearby devices → Allow. |
+| "Nearby devices not allowed" | App settings → Permissions → Nearby devices → Allow. |
 | The espresso doesn't start | Put the cup down and leave it still for a second: the app tares, then waits for the first drops. If nothing happens after a few seconds, tap "Tare now". |
 | The espresso doesn't end | It ends about 4 s after the weight stops rising. Tap Stop to end it yourself. |
 | Brews stay "Only on this phone" | Brews tab shows the last upload error and its fix. Test the server in Settings. |
@@ -101,7 +101,8 @@ flowchart LR
     srv -.-> prom[("Prometheus")] -.-> graf["Grafana"]
 ```
 
-- **Kotlin, Jetpack Compose and Material 3**, one ViewModel per screen and manual dependency injection.
+- **Kotlin, Jetpack Compose and Material 3 Expressive**, with Roboto Flex and Material You colors in light and dark, one
+  ViewModel per screen and manual dependency injection.
 - **Layers, one way:** `model ← data ← brew ← sync ← ui`, enforced by a test.
   - `data`: the Dot's BLE protocol (frame decoder, CRC, handshake, reconnect with backoff), Room storage, the upload client.
   - `brew`: pure brew logic fed with timed readings: espresso and filter detectors, flow smoothing, French press
@@ -112,8 +113,20 @@ flowchart LR
 - **Tested against real data:** detectors replay sessions recorded from a real Dot; screens are covered by Robolectric
   tests; `scripts/e2e.sh` runs the app against the pinned exporter on an emulator.
 
-Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues), where every decision
-lives.
+Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues).
+
+## App copy
+
+Every string ships in English and Brazilian Portuguese, side by side.
+
+- Speak to the person without a subject: "Turn on Bluetooth", not "We need Bluetooth" or "The app needs Bluetooth".
+- Use sentence case, short labels and familiar coffee words: dose, ratio, grind, bloom, steep.
+- Name permissions as Android does: Nearby devices / Dispositivos por perto, Notifications / Notificações.
+- Say where data is stored once, where it matters, such as the server setting. Don't repeat the reassurance.
+- Sending is one brew going to the server; syncing is the state of all of them.
+- An error says what happened and what comes next: "Server error. Sending again later."
+- Skip hints that repeat what the screen already shows, such as "tap to change".
+- Write pt-BR as a Brazilian would say it, not word for word from English.
 
 ## License
 
