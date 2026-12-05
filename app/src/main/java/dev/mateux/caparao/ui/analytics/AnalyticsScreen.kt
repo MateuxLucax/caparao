@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -22,7 +22,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,14 +29,15 @@ import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.ui.theme.SectionHeading
+import dev.mateux.caparao.ui.theme.Spacing
 
 @Composable
 fun AnalyticsScreen(viewModel: AnalyticsViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
         Text(stringResource(R.string.analytics_this_week), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 Metric(R.string.analytics_brews, state.thisWeek.brews.toString())
                 Metric(R.string.analytics_coffee, "${state.thisWeek.grams.toInt()} g")
                 Metric(R.string.analytics_caffeine, stringResource(R.string.analytics_about_mg, state.thisWeek.caffeineMg))
@@ -61,7 +61,7 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel, modifier: Modifier = Modifier
         Text(stringResource(R.string.analytics_estimate_note), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.analytics_last_week), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 Metric(R.string.analytics_brews, state.lastWeek.brews.toString())
                 Metric(R.string.analytics_coffee, "${state.lastWeek.grams.toInt()} g")
                 Metric(R.string.analytics_caffeine, stringResource(R.string.analytics_about_mg, state.lastWeek.caffeineMg))
@@ -74,7 +74,7 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel, modifier: Modifier = Modifier
 private fun CaffeineChart(estimate: CaffeineEstimate, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
     val reference = MaterialTheme.colorScheme.outline
-    Canvas(modifier.clip(RoundedCornerShape(12.dp))) {
+    Canvas(modifier.clip(MaterialTheme.shapes.medium)) {
         val maxHour = estimate.points.lastOrNull()?.hour?.coerceAtLeast(23.0) ?: 23.0
         val minHour = 6.0
         val maxMg = (estimate.points.maxOfOrNull { it.mg } ?: 100.0).coerceAtLeast(100.0)

@@ -72,6 +72,7 @@ import dev.mateux.caparao.ui.components.GrindInputDialog
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
@@ -106,8 +107,8 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     var typing by rememberSaveable { mutableStateOf(false) }
     val name = stringResource(R.string.recipe_grind)
     val typeLabel = stringResource(R.string.prep_grind_type)
-    Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = 8.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = Spacing.small)) {
+        Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(name, style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalIconButton(
@@ -192,13 +193,13 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("dose-sheet"),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge).padding(bottom = Spacing.large).navigationBarsPadding().testTag("dose-sheet"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             Text(stringResource(R.string.prep_dose_title), style = MaterialTheme.typography.titleLarge)
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(onClick = { step(-0.5) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp).testTag("dose-less")) {
                         Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
                     }
@@ -220,7 +221,7 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 OutlinedButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp)) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -265,9 +266,9 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
         doneScale.snapTo(1.06f)
         doneScale.animateTo(1f, bounce)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp).testTag("trim-dose")) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.extraLarge).testTag("trim-dose")) {
         val ringSize = minOf(240.dp, maxHeight * 0.4f)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(
                 stringResource(if (target < weighed) R.string.prep_trim_remove else R.string.prep_trim_add, difference),
                 Modifier.testTag("trim-title"),
@@ -300,8 +301,8 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
                     Text(stringResource(R.string.weigh_of, Format.grams(target, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = 8.dp).height(56.dp).testTag("trim-tare"), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = 8.dp))
+            FilledTonalButton(onClick = onTare, Modifier.padding(top = Spacing.small).height(56.dp).testTag("trim-tare"), enabled = state.connected) {
+                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
                 Text(stringResource(R.string.tare))
             }
             Spacer(Modifier.weight(1f))
@@ -347,7 +348,7 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
     // One TalkBack node for the ring: what was poured of the target, not two separate numbers.
     val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
     Box(
-        Modifier.padding(top = 4.dp).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+        Modifier.padding(top = Spacing.extraSmall).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
             .testTag("rinse-ring").clearAndSetSemantics { contentDescription = ringDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -380,7 +381,7 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
         ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
         Text(
             "$name $text",
-            Modifier.widthIn(min = 120.dp).padding(horizontal = 4.dp).testTag("rinse-target"),
+            Modifier.widthIn(min = 120.dp).padding(horizontal = Spacing.extraSmall).testTag("rinse-target"),
             style = MaterialTheme.typography.titleSmall.merge(TabularFlex),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -409,13 +410,13 @@ internal fun SaveAdjustmentSheet(state: BrewUiState, prompt: SavePrompt, onAnswe
     val bag = state.bags.firstOrNull { it.id == state.bagId }?.name.orEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("save-adjustment-sheet"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge).padding(bottom = Spacing.large).navigationBarsPadding().testTag("save-adjustment-sheet"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(stringResource(R.string.prep_save_title), style = MaterialTheme.typography.titleLarge)
             Text(changes, Modifier.testTag("save-adjustment-changes"), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.prep_save_text, bag), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.small), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 OutlinedButton(onClick = { onAnswer(false) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp).testTag("save-adjustment-once")) {
                     Text(stringResource(R.string.prep_save_once))
                 }

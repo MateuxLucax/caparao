@@ -82,6 +82,7 @@ import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -99,7 +100,7 @@ fun GuidedStep(state: BrewUiState, onDone: () -> Unit) {
     val steps = state.steps
     val density = LocalDensity.current
     val still = state.mode == BrewMode.FILTER && animationsOff()
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(Spacing.extraLarge), horizontalAlignment = Alignment.CenterHorizontally) {
         if (state.mode == BrewMode.FRENCH_PRESS && !state.connected) {
             Text(stringResource(R.string.guide_scale_dropped), color = LocalContentColor.current, textAlign = TextAlign.Center)
         }
@@ -115,7 +116,7 @@ fun GuidedStep(state: BrewUiState, onDone: () -> Unit) {
             val step = steps.getOrNull(index)
             // Once shown, a step's screen keeps reading the live state.
             val live = state.guide.takeIf { it.index == index } ?: guide
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically)) {
                 // A free brew checks off the water that went in, which can be short of the planned target.
                 val previous = if (state.recipe == null && index > 0) state.weightGrams else steps.take(index).lastOrNull { it.kind.pours }?.targetWeightGrams
                 if (step == null) {
@@ -268,10 +269,10 @@ internal fun FlowChart(liveFlow: Double, animatedFlow: State<Float>, history: Li
     Spacer(
         Modifier
             .fillMaxWidth(0.9f)
-            .height(40.dp)
+            .height(Spacing.extraHuge)
             .testTag(if (target == null) "flow-chart-no-target" else "flow-chart-target")
             .drawWithCache {
-                val stroke = 4.dp.toPx()
+                val stroke = Spacing.extraSmall.toPx()
                 val left = 3.dp.toPx()
                 val right = size.width - left
                 val top = stroke
@@ -342,7 +343,7 @@ private fun Drawdown(state: BrewUiState) {
     ReachedCheck(null, still = state.mode == BrewMode.FILTER && animationsOff())
     Text(stringResource(R.string.guide_drawdown), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Text(Format.timer((state.elapsedMs / 1000).toInt()), style = MaterialTheme.typography.displayMedium.merge(Tabular), color = MaterialTheme.colorScheme.primary)
-    DrainTimeBar(state, Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+    DrainTimeBar(state, Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge))
     Note(
         "${Format.grams(state.weightGrams, locale)} ${stringResource(R.string.unit_grams)} · " +
             stringResource(R.string.ratio_value, Format.ratio(state.ratio ?: 0.0, locale)),
@@ -385,7 +386,7 @@ fun DrainTimeBar(state: BrewUiState, modifier: Modifier = Modifier) {
             stringResource(R.string.unit_seconds),
         )
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         Canvas(Modifier.fillMaxWidth().height(14.dp).graphicsLayer { scaleY = pulse.value }.testTag("drain-time-progress")) {
             val radius = CornerRadius(size.height / 2)
             drawRoundRect(colors.surfaceContainerHighest, cornerRadius = radius)
@@ -502,7 +503,7 @@ private fun ReachedCheck(label: String?, still: Boolean) {
         if (still) t.snapTo(1f) else t.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
     }
     val color = MaterialTheme.colorScheme.tertiary
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Canvas(Modifier.size(28.dp)) {
             val r = size.minDimension / 2 * (0.6f + 0.4f * t.value)
             drawCircle(color.copy(alpha = 0.2f), r)
@@ -551,7 +552,7 @@ private fun SteepClock(step: RecipeStep, guide: StepState, elapsedMs: Long) {
         Motion.standardOrSnap(still, 200),
         label = "steepBar",
     )
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         Canvas(Modifier.fillMaxWidth().height(14.dp).testTag("steep-progress")) {
             val radius = CornerRadius(size.height / 2)
             drawRoundRect(colors.surfaceContainerHighest, cornerRadius = radius)
@@ -580,7 +581,7 @@ private fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag
         val transition = rememberInfiniteTransition(label = "pressShapeTurn")
         transition.animateFloat(0f, 360f, infiniteRepeatable(tween(STEEP_TURN_MS, easing = LinearEasing)), label = "turn")
     }
-    Box(Modifier.padding(vertical = 8.dp).size(136.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.padding(vertical = Spacing.small).size(136.dp), contentAlignment = Alignment.Center) {
         MorphingShape(
             index,
             Modifier.matchParentSize().graphicsLayer {

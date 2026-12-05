@@ -100,6 +100,7 @@ import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.SettingsDetail
 import dev.mateux.caparao.ui.settings.SettingsDetailScreen
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.serialization.Serializable
 
@@ -468,7 +469,7 @@ private fun Tabs(
                 actions = {
                     val scaleState = scale.uiState.collectAsStateWithLifecycle().value.scale
                     ScaleBatteryStatus(scaleState)
-                    ScaleStatusIcon(scaleState, Modifier.padding(end = 12.dp))
+                    ScaleStatusIcon(scaleState, Modifier.padding(end = Spacing.medium))
                     IconButton(onClick = onSettingsHome) {
                         Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.tab_settings))
                     }

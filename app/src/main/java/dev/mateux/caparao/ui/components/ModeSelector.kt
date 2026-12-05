@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.theme.Spacing
 
 /** The largest label size and the minimum rendered size for every supported system font scale. */
 internal val ModeLabelMaxSize = 13.sp
@@ -106,11 +107,11 @@ internal fun ModeToggleButton(
         },
         enabled = enabled,
         shapes = shapes,
-        contentPadding = PaddingValues(horizontal = 1.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(vertical = Spacing.small),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.extraSmall))
             Text(
                 stringResource(label),
                 style = MaterialTheme.typography.labelSmall,

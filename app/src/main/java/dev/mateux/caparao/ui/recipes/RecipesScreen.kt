@@ -36,6 +36,7 @@ import dev.mateux.caparao.ui.components.BrewModeGroup
 import dev.mateux.caparao.ui.components.EmptyState
 import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
 /** The Recipes tab (wireframe 1): one mode at a time, a card per recipe, and a button for a new one. */
 @Composable
@@ -43,13 +44,13 @@ fun RecipesScreen(viewModel: RecipesViewModel, onOpen: (Recipe) -> Unit, onNew: 
     val all by viewModel.recipes.collectAsStateWithLifecycle()
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            BrewModeGroup(mode, viewModel::show, Modifier.padding(vertical = 12.dp))
+        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.larger)) {
+            BrewModeGroup(mode, viewModel::show, Modifier.padding(vertical = Spacing.medium))
             val recipes = all?.get(mode) ?: return@Column
             if (recipes.isEmpty()) {
-                EmptyState(R.drawable.ic_menu_book, stringResource(R.string.no_recipes_title), Modifier.padding(top = 48.dp))
+                EmptyState(R.drawable.ic_menu_book, stringResource(R.string.no_recipes_title), Modifier.padding(top = Spacing.section))
             } else {
-                LazyColumn(Modifier.testTag("recipes-list"), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                LazyColumn(Modifier.testTag("recipes-list"), contentPadding = PaddingValues(bottom = Spacing.fabClearance), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                     itemsIndexed(recipes, key = { _, recipe -> recipe.id }) { index, recipe ->
                         RecipeRow(recipe, segmentedShape(index, recipes.size)) { onOpen(recipe) }
                     }
@@ -58,7 +59,7 @@ fun RecipesScreen(viewModel: RecipesViewModel, onOpen: (Recipe) -> Unit, onNew: 
         }
         FloatingActionButton(
             onClick = { onNew(mode) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.larger),
         ) { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.new_recipe)) }
     }
 }

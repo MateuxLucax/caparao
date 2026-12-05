@@ -90,6 +90,7 @@ import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.format.title
 import dev.mateux.caparao.ui.format.message
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -123,7 +124,7 @@ fun SettingsScreen(
         onPauseOrDispose {}
     }
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.small),
     ) {
         SettingsSection(R.string.settings_brewing)
         SettingsRow(stringResource(R.string.section_scale), subtitle = when {
@@ -155,7 +156,7 @@ fun SettingsScreen(
                 onDismissRequest = { editRatingReminderDelay = false },
                 title = { Text(stringResource(R.string.rating_reminder_delay_title)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                         Text(stringResource(R.string.rating_reminder_delay_value, selectedDelay.roundToInt()))
                         Slider(
                             value = selectedDelay,
@@ -224,7 +225,7 @@ fun SettingsScreen(
 private fun SettingsSection(@StringRes title: Int) {
     Text(
         stringResource(title),
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
+        Modifier.fillMaxWidth().padding(start = Spacing.large, end = Spacing.large, top = Spacing.extraLarge, bottom = Spacing.small).semantics { heading() },
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
     )
@@ -251,7 +252,7 @@ private fun SettingsRow(
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp).then(interaction)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing.large, vertical = Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -260,11 +261,11 @@ private fun SettingsRow(
         }
         when {
             value != null -> {
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.large))
                 Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             checked != null -> {
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.large))
                 Switch(
                     checked = checked,
                     onCheckedChange = null,
@@ -276,7 +277,7 @@ private fun SettingsRow(
                 )
             }
             onClick != null -> {
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.large))
                 Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -303,15 +304,15 @@ fun SettingsDetailScreen(
         })
     }) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(vertical = Spacing.large),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             when (detail) {
-                SettingsDetail.Scale -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SettingsDetail.Scale -> Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
                     ScaleSection(scale, actions)
                     PermissionsSection(actions)
                 }
-                SettingsDetail.Server -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SettingsDetail.Server -> Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
                     ServerSection(server, actions)
                 }
                 SettingsDetail.Diagnostics -> if (diagnostics.available) DiagnosticsSection(diagnostics)
@@ -345,7 +346,7 @@ private fun ServerSection(viewModel: ServerViewModel, actions: AppActions) {
                 token = ""
             }) { Text(stringResource(R.string.remove_server)) }
         } else {
-            Spacer(Modifier.width(1.dp))
+            Spacer(Modifier)
         }
         Button(
             shapes = ButtonDefaults.shapes(),
@@ -405,7 +406,7 @@ private val PREP_MODES = listOf(BrewMode.ESPRESSO, BrewMode.FILTER, BrewMode.FRE
 private fun PrepStepsSection(viewModel: SettingsViewModel) {
     Text(
         stringResource(R.string.settings_prep_steps_text),
-        Modifier.padding(horizontal = 16.dp),
+        Modifier.padding(horizontal = Spacing.large),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -443,7 +444,7 @@ private fun GuideAlertsSection(viewModel: SettingsViewModel) {
             VibrationTarget.entries,
             selected = on,
             onSelect = { on = it; viewModel.guideVibrationOn = it },
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = Spacing.large, end = Spacing.large, bottom = Spacing.small),
             label = {
                 stringResource(
                     when (it) {
@@ -469,7 +470,7 @@ private fun DiagnosticsSection(viewModel: CaptureViewModel) {
         onCheckedChange = viewModel::setOptedIn,
         testTag = "diagnostics-opt-in",
     )
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         Text(
             stringResource(R.string.diagnostics_text),
             style = MaterialTheme.typography.bodyMedium,
@@ -488,7 +489,7 @@ private fun DiagnosticsSection(viewModel: CaptureViewModel) {
         enter = fadeIn(Motion.standardOrSnap(still)) + expandVertically(Motion.standardOrSnap(still)),
         exit = fadeOut(Motion.standardOrSnap(still)) + shrinkVertically(Motion.standardOrSnap(still)),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.capture_title), style = MaterialTheme.typography.titleMedium)
             SettingsRow(
                 stringResource(R.string.capture_every_brew),
@@ -560,7 +561,7 @@ private fun DiagnosticsSection(viewModel: CaptureViewModel) {
             if (state.stopFailed) {
                 Text(stringResource(R.string.diagnostics_stop_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 if (!state.starting && (!state.captureEveryBrew || capture is CaptureWriterState.Recording)) {
                     when (capture) {
                         is CaptureWriterState.Recording -> Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::stop) {

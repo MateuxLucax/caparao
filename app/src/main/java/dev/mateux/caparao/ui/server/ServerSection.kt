@@ -36,6 +36,7 @@ import dev.mateux.caparao.ui.components.StatusLine
 import dev.mateux.caparao.ui.components.SyncErrorLine
 import dev.mateux.caparao.ui.server.ServerCheck
 import dev.mateux.caparao.ui.server.ServerViewModel
+import dev.mateux.caparao.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,7 +60,7 @@ fun ServerForm(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val localNetworkAccess = rememberLocalNetworkAccess(viewModel::isLocalNetworkBlocked, actions)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         ServerFields(
             url, { onUrlChange(it); viewModel.edited() },
             token, { onTokenChange(it); viewModel.edited() },
@@ -126,7 +127,7 @@ private fun TestResultLine(result: TestResult?, onOpenSettings: () -> Unit) {
     when {
         result.ok == null -> StatusLine(null, stringResource(R.string.test_running), busy = true)
         result.ok -> StatusLine(true, stringResource(R.string.test_ok))
-        error?.kind == SyncError.Kind.LOCAL_NETWORK_PERMISSION -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        error?.kind == SyncError.Kind.LOCAL_NETWORK_PERMISSION -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             StatusLine(false, stringResource(R.string.local_network_denied))
             OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_app_settings)) }
         }
@@ -189,7 +190,7 @@ private fun LocalNetworkNotice(url: String, isBlocked: suspend (String) -> Boole
         value = isBlocked(url)
     }
     if (!blocked) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         StatusLine(null, stringResource(R.string.local_network_needed))
         OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { actions.requestLocalNetwork(); checks++ } }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.local_network_allow))

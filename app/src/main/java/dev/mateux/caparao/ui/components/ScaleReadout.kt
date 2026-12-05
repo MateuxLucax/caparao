@@ -34,11 +34,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.WeightReadout
+import dev.mateux.caparao.ui.theme.WeightReadoutLarge
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.animatedFlex
 import dev.mateux.caparao.ui.theme.animationsOff
@@ -141,13 +143,12 @@ fun ScaleReadout(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     Format.grams(weight.toDouble(), locale),
-                    style = weightStyle,
-                    fontSize = 64.sp,
+                    style = weightStyle.merge(WeightReadout),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     stringResource(R.string.unit_grams),
-                    Modifier.padding(start = 4.dp, bottom = 12.dp),
+                    Modifier.padding(start = Spacing.extraSmall, bottom = Spacing.medium),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -156,22 +157,21 @@ fun ScaleReadout(
         }
     }
     if (ratio == null && spacious) {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.extraLarge)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     Format.grams(weight.toDouble(), locale),
-                    style = weightStyle,
-                    fontSize = 120.sp,
+                    style = weightStyle.merge(WeightReadoutLarge),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     stringResource(R.string.unit_grams),
-                    Modifier.padding(start = 4.dp, bottom = 24.dp),
+                    Modifier.padding(start = Spacing.extraSmall, bottom = Spacing.extraLarge),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 StatCard(stringResource(R.string.label_time), Format.timer(timerSeconds), shownTimerColor, Modifier.weight(1f))
                 StatCard(stringResource(R.string.label_flow), flowText, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
             }
@@ -183,7 +183,7 @@ fun ScaleReadout(
             weightAndTimer()
             Text(
                 flowText,
-                Modifier.padding(top = 4.dp),
+                Modifier.padding(top = Spacing.extraSmall),
                 style = MaterialTheme.typography.titleMedium.merge(Tabular),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -252,7 +252,7 @@ fun ScaleReadout(
             }
             weightAndTimer()
         }
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = Spacing.larger)) {
             Stat(stringResource(R.string.label_flow), flowText, colors.secondary, null, Modifier.weight(1f))
             Stat(
                 stringResource(R.string.label_ratio),
@@ -279,7 +279,7 @@ private fun Stat(label: String, value: String, color: Color, note: String?, modi
 @Composable
 private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(vertical = Spacing.large), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.displaySmall.merge(Tabular), color = color, maxLines = 1)
         }

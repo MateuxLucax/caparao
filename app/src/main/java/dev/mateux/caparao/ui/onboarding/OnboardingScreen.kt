@@ -58,6 +58,7 @@ import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.server.ServerCheck
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 /** The onboarding steps, in order. */
@@ -82,7 +83,7 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
         viewModel.finish()
         onFinished()
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(24.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(Spacing.extraLarge)) {
         StepIndicator(step)
         val density = LocalDensity.current
         AnimatedContent(
@@ -92,9 +93,9 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
             label = "step",
         ) { shown ->
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.extraLarge),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
             ) {
                 when (shown) {
                     OnboardingStep.WELCOME -> Welcome()
@@ -147,7 +148,7 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
 /** One segment per step; the done and current ones filled. */
 @Composable
 private fun StepIndicator(step: OnboardingStep) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         OnboardingStep.entries.forEach { entry ->
             val color by animateColorAsState(
                 if (entry <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,

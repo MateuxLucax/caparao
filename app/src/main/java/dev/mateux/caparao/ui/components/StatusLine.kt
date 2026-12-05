@@ -17,17 +17,18 @@ import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.SyncError
 import dev.mateux.caparao.ui.format.message
+import dev.mateux.caparao.ui.theme.Spacing
 
 /** A check or error icon (a spinner while [ok] is null and [busy]) next to [text], with an optional detail below. */
 @Composable
 fun StatusLine(ok: Boolean?, text: String, detail: String? = null, busy: Boolean = false) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         when {
             busy -> LoadingIndicator(Modifier.size(20.dp))
             ok == true -> Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             else -> Icon(painterResource(R.drawable.ic_error), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
             if (!detail.isNullOrBlank()) {
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

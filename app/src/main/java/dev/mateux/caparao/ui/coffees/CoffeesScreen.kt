@@ -38,6 +38,7 @@ import dev.mateux.caparao.ui.components.EmptyState
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.RowTitle
 import dev.mateux.caparao.ui.theme.RowDetail
+import dev.mateux.caparao.ui.theme.Spacing
 import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
@@ -58,11 +59,11 @@ fun CoffeesScreen(viewModel: CoffeeBagsViewModel, onOpen: (String) -> Unit, onAd
             val finished = all.filter { it.finished }
             LazyColumn(
                 Modifier.fillMaxSize().testTag("coffees-list"),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = Spacing.larger, end = Spacing.larger, top = Spacing.medium, bottom = Spacing.fabClearance),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 if (all.isEmpty()) {
-                    item(key = "empty") { EmptyState(R.drawable.ic_coffee, stringResource(R.string.coffees_empty), Modifier.padding(top = 48.dp)) }
+                    item(key = "empty") { EmptyState(R.drawable.ic_coffee, stringResource(R.string.coffees_empty), Modifier.padding(top = Spacing.section)) }
                 }
                 items(open, key = { it.id }) { bag -> BagRow(bag, now) { onOpen(bag.id) } }
                 if (finished.isNotEmpty()) {
@@ -77,7 +78,7 @@ fun CoffeesScreen(viewModel: CoffeeBagsViewModel, onOpen: (String) -> Unit, onAd
         }
         FloatingActionButton(
             onClick = onAdd,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.larger),
         ) { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.coffee_add)) }
     }
 }
@@ -87,7 +88,7 @@ private fun BagRow(bag: CoffeeBag, now: Long, onClick: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("coffee-row-${bag.id}"), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(
                 listOfNotNull(bag.name, bag.roaster).joinToString(" · "),
                 style = MaterialTheme.typography.titleMedium.merge(RowTitle),

@@ -37,6 +37,7 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.ui.components.BrewNumbers
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
 /** A saved brew: its numbers, the weight and flow curves, and delete. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,8 +68,8 @@ fun BrewDetailScreen(
     ) { padding ->
         val brew = state.brew ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.larger),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             Text(
                 Format.dateTime(brew.startedAt, locale) + " · " +
@@ -78,7 +79,7 @@ fun BrewDetailScreen(
             )
             BrewNumbers(brew)
             NotesCard(state, viewModel)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                 BrewChart(
                     state.samples,
                     brew.durationMs,
@@ -112,7 +113,7 @@ fun BrewDetailScreen(
 private fun NotesCard(state: BrewDetailUiState, viewModel: BrewDetailViewModel) {
     val brew = state.brew ?: return
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.brew_notes), style = MaterialTheme.typography.titleMedium)
             val form = state.notes
             if (form != null) {

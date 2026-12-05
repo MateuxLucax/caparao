@@ -93,6 +93,7 @@ import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.SectionHeading
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
 import java.io.File
@@ -248,9 +249,9 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
                 modifier = Modifier.fillMaxSize(),
             ) { shown ->
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.medium)
                         .testTag("coffee-step-${shown.name.lowercase()}"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
                     when (shown) {
                         CoffeeStep.START -> StartStep(labelDraft.message, onRead = ::takeLabelPhoto, onByHand = viewModel::startCoffee)
@@ -297,9 +298,9 @@ private fun StepProgress(step: CoffeeStep, enabled: Boolean, onStep: (CoffeeStep
     val index = CoffeeStep.shown.indexOf(step)
     val description = stringResource(R.string.coffee_step_progress, index + 1, CoffeeStep.shown.size, stringResource(step.label))
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.larger).semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }
             .testTag("coffee-step-progress"),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
     ) {
         CoffeeStep.shown.forEachIndexed { i, segment ->
             val color by animateColorAsState(
@@ -314,9 +315,9 @@ private fun StepProgress(step: CoffeeStep, enabled: Boolean, onStep: (CoffeeStep
             val name = stringResource(segment.label)
             Column(
                 Modifier.weight(1f).clickable(enabled = enabled && i != index, role = Role.Tab, onClickLabel = name) { onStep(segment) }
-                    .padding(vertical = 6.dp).testTag("coffee-segment-${segment.name.lowercase()}"),
+                    .padding(vertical = Spacing.small).testTag("coffee-segment-${segment.name.lowercase()}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
                 Box(Modifier.fillMaxWidth().height(4.dp).background(color, CircleShape))
                 Text(
@@ -342,7 +343,7 @@ private fun StepButtons(
     onSave: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.larger, vertical = Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (step == CoffeeStep.REVIEW) {
@@ -366,16 +367,16 @@ private fun StepButtons(
 private fun StepHeading(title: Int, text: Int? = null) {
     Text(stringResource(title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), modifier = Modifier.semantics { heading() })
     text?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Spacing.extraSmall))
 }
 
 /** Read the label first, or fill in by hand: the label fills what it can across the steps. */
 @Composable
 private fun StartStep(message: LabelMessage?, onRead: () -> Unit, onByHand: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 48.dp),
+        Modifier.fillMaxWidth().padding(top = Spacing.section),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         MorphingShape(0, Modifier.size(144.dp), MaterialTheme.colorScheme.primaryContainer) {
             Icon(painterResource(R.drawable.ic_coffee), contentDescription = null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -415,7 +416,7 @@ private fun LabelLines(step: CoffeeStep, form: BagForm, draft: LabelDraft, onLin
     if (lines.isEmpty()) return
     Text(stringResource(R.string.coffee_label_review), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val dash = MaterialTheme.colorScheme.primary
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         lines.forEach { line ->
             Text(
                 line,
@@ -429,7 +430,7 @@ private fun LabelLines(step: CoffeeStep, form: BagForm, draft: LabelDraft, onLin
                         )
                     }
                     .clickable(role = Role.Button) { onLine(line) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = Spacing.medium, vertical = Spacing.small)
                     .testTag("coffee-label-$line"),
             )
         }
@@ -527,7 +528,7 @@ private fun BagFields(viewModel: CoffeeEditorViewModel, form: BagForm, others: L
         if (form.copiedAdjustmentCount > 0) Text(pluralStringResource(R.plurals.coffee_adjustments_copied, form.copiedAdjustmentCount, form.copiedAdjustmentCount))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = form.finishSource, onCheckedChange = { viewModel.change(form.copy(finishSource = it)) })
-            Text(stringResource(R.string.coffee_finish_old_bag), Modifier.padding(start = 12.dp))
+            Text(stringResource(R.string.coffee_finish_old_bag), Modifier.padding(start = Spacing.medium))
         }
     }
     if (picking) {
@@ -580,7 +581,7 @@ private fun TastingFields(
         },
     )
     if (form.tastingNotes.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
             form.tastingNotes.forEach { note ->
                 InputChip(
                     selected = true,
@@ -592,10 +593,10 @@ private fun TastingFields(
         }
     }
     val suggestions = coffeeNoteSuggestions(others, defaultTastingNotes.map { stringResource(it) }, form.tastingNotes, form.id)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         suggestions.forEach { value -> FilterChip(selected = false, onClick = { viewModel.change(form.withNote(value)) }, label = { Text(value) }) }
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.small))
     Text(stringResource(R.string.coffee_notes_section), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
     Field(form.notes, R.string.brew_notes) { viewModel.change(form.copy(notes = it.take(500))) }
 }
@@ -624,7 +625,7 @@ private fun ReviewCards(form: BagForm, onEdit: (CoffeeStep) -> Unit) {
             modifier = Modifier.fillMaxWidth().testTag("coffee-review-${step.name.lowercase()}"),
             shape = MaterialTheme.shapes.large,
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                 Text(stringResource(step.label), style = MaterialTheme.typography.labelLarge.merge(flex(700)))
                 Text(summary, style = MaterialTheme.typography.bodyMedium)
             }
@@ -647,7 +648,7 @@ private fun Field(
         label = { Text(stringResource(label)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
     )
-    if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         suggestions.forEach { suggestion ->
             FilterChip(selected = false, onClick = { onSuggestion(suggestion) }, label = { Text(suggestion) })
         }

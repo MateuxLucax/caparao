@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.R
 import kotlin.math.roundToInt
 
@@ -59,6 +60,11 @@ val RowDetail = TextStyle(fontFamily = RobotoFlex)
 val SectionHeading = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold)
 /** Tabular emphasized values such as ratings, weights, and times. */
 val Figure = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+
+val WeightReadout = TextStyle(fontSize = 64.sp)
+val WeightReadoutLarge = TextStyle(fontSize = 120.sp)
+val ChartLabel = TextStyle(fontSize = 11.sp)
+val GuideLabel = TextStyle(letterSpacing = 0.sp)
 
 private val flexCache = mutableMapOf<Pair<Int, Int>, FontFamily>()
 

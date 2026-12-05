@@ -39,6 +39,7 @@ import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
 /**
@@ -57,11 +58,11 @@ fun CoffeeStep(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { System.currentTimeMillis() }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(Spacing.extraLarge), horizontalAlignment = Alignment.CenterHorizontally) {
         GuideHeader(GuideStage.COFFEE)
         Column(
-            Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.weight(1f).fillMaxWidth().padding(top = Spacing.large).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             state.bags.forEach { bag ->
                 val details = buildList {
@@ -94,7 +95,7 @@ fun CoffeeStep(
             }
             CoffeeChoice(name = stringResource(R.string.no_bag), selected = state.bagId == null, onClick = { onSelect(null) }, testTag = "coffee-none")
         }
-        ScaleConnection(state, onRetryScale, Modifier.padding(bottom = 8.dp))
+        ScaleConnection(state, onRetryScale, Modifier.padding(bottom = Spacing.small))
         Button(
             onClick = onNext,
             modifier = Modifier.testTag("coffee-step-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
@@ -126,7 +127,7 @@ private fun CoffeeChoice(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = container),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             details.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             warning?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
@@ -145,13 +146,13 @@ private fun AdjustmentCard(adjustment: BagRecipeAdjustment, recipe: Recipe, foll
     val c = stringResource(R.string.unit_celsius)
     val g = stringResource(R.string.unit_grams)
     Column(
-        Modifier.fillMaxWidth().testTag("coffee-adjustment").background(colors.surfaceContainer, MaterialTheme.shapes.large).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().testTag("coffee-adjustment").background(colors.surfaceContainer, MaterialTheme.shapes.large).padding(start = Spacing.large, end = Spacing.small, top = Spacing.medium, bottom = Spacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         if (followRecipe) {
             Text(stringResource(R.string.adjustment_following_recipe), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.larger)) {
                 adjustment.grind?.let {
                     AdjustedValue(R.string.recipe_grind, it.toString(), recipe.grind?.toString())
                 }

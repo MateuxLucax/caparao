@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +87,7 @@ internal fun ScaleConnection(state: BrewUiState, onRetry: () -> Unit, modifier: 
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.error_not_found), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(stringResource(R.string.hint_not_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onRetry) { Text(stringResource(R.string.retry)) }
@@ -132,7 +133,7 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
             }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.extraLarge)) {
         val compact = maxHeight < 500.dp
         val ringSize = minOf(260.dp, maxHeight * 0.4f)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -157,10 +158,10 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
             }
             // Whose dose the ring counts to, when it is the coffee's and not the recipe's (#463).
             state.bags.firstOrNull { it.id == state.bagId }?.takeIf { state.adjustedDose }?.let { bag ->
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape, modifier = Modifier.padding(top = 12.dp).testTag("weigh-dose-source")) {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape, modifier = Modifier.padding(top = Spacing.medium).testTag("weigh-dose-source")) {
                     Text(
                         stringResource(R.string.weigh_dose_for, bag.name),
-                        Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         maxLines = 1,
@@ -168,9 +169,9 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
                     )
                 }
             }
-            GuideHeader(GuideStage.BEANS, Modifier.padding(top = if (compact) 16.dp else 32.dp))
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = if (compact) 8.dp else 16.dp).height(56.dp), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = 8.dp))
+            GuideHeader(GuideStage.BEANS, Modifier.padding(top = if (compact) Spacing.large else Spacing.huge))
+            FilledTonalButton(onClick = onTare, Modifier.padding(top = if (compact) Spacing.small else Spacing.large).height(56.dp), enabled = state.connected) {
+                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
                 Text(stringResource(R.string.tare))
             }
             Spacer(Modifier.weight(1f))

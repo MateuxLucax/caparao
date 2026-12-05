@@ -37,8 +37,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.model.BrewSample
+import dev.mateux.caparao.ui.theme.ChartLabel
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
 
@@ -63,8 +64,8 @@ fun BrewChart(samples: List<BrewSample>, durationMs: Long, weightLabel: String, 
                 // Everything that grows with the samples is built once per size or sample change (#320).
                 val left = 36.dp.toPx()
                 val right = size.width - 36.dp.toPx()
-                val top = 8.dp.toPx()
-                val bottom = size.height - 20.dp.toPx()
+                val top = Spacing.small.toPx()
+                val bottom = size.height - Spacing.larger.toPx()
                 fun x(ms: Long) = left + (right - left) * timeAxis.fraction(ms / 1000.0).toFloat()
                 fun yWeight(g: Double) = bottom - (bottom - top) * weightAxis.fraction(g).toFloat()
                 fun yFlow(f: Double) = bottom - (bottom - top) * flowAxis.fraction(f).toFloat()
@@ -76,12 +77,12 @@ fun BrewChart(samples: List<BrewSample>, durationMs: Long, weightLabel: String, 
                     if (i > 0) axisLabel(measurer, trim(tick), right + 6.dp.toPx(), yFlow(tick), labelStyle) else null
                 }
                 val timeLabels = timeAxis.ticks.map { tick ->
-                    axisLabel(measurer, "${tick.toInt()}s", x((tick * 1000).toLong()) - 8.dp.toPx(), bottom + 12.dp.toPx(), labelStyle)
+                    axisLabel(measurer, "${tick.toInt()}s", x((tick * 1000).toLong()) - Spacing.small.toPx(), bottom + Spacing.medium.toPx(), labelStyle)
                 }
                 val flowPath = if (samples.size >= 2) curvePath(samples.map { Offset(x(it.atMs), yFlow(it.flowGramsPerSecond)) }) else null
                 val weightPath = if (samples.size >= 2) curvePath(samples.map { Offset(x(it.atMs), yWeight(it.weightGrams)) }) else null
                 val flowStroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                val weightStroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val weightStroke = Stroke(Spacing.extraSmall.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 onDrawBehind {
                     gridYs.forEach { y -> drawLine(grid, Offset(left, y), Offset(right, y), strokeWidth = gridWidth, cap = StrokeCap.Round) }
                     weightLabels.forEach { drawText(it.text, topLeft = it.at) }
@@ -95,10 +96,10 @@ fun BrewChart(samples: List<BrewSample>, durationMs: Long, weightLabel: String, 
                 }
             },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.small))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Legend(weightColor, weightLabel)
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(Spacing.large))
             Legend(flowColor, flowLabel)
         }
     }
@@ -108,7 +109,7 @@ internal fun trim(value: Double) = if (value % 1.0 == 0.0) value.toInt().toStrin
 
 /** Axis labels in Roboto Flex, slightly condensed with tabular figures, so the numbers line up and stay quiet. */
 @Composable
-internal fun chartLabelStyle(): TextStyle = flex(weight = 500, width = 90).copy(fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun chartLabelStyle(): TextStyle = flex(weight = 500, width = 90).merge(ChartLabel).copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** A few faint horizontal lines and nothing else: the curves carry the chart. */
 @Composable
@@ -160,6 +161,6 @@ internal fun DrawScope.drawCurve(path: Path, color: Color, style: Stroke, left: 
 internal fun Legend(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Text(label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+        Text(label, Modifier.padding(start = Spacing.small), style = MaterialTheme.typography.labelMedium)
     }
 }
