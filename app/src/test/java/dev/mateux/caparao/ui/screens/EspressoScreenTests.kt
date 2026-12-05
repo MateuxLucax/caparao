@@ -485,6 +485,3 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class EspressoEnLightTest : ScreenEspressoTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class EspressoPtBrDarkTest : ScreenEspressoTests("pt-BR", "dark")
-

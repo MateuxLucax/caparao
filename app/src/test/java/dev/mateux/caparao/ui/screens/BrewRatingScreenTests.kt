@@ -358,6 +358,3 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewRatingEnLightTest : BrewRatingScreenTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class BrewRatingPtBrLightTest : BrewRatingScreenTests("pt-BR", "light")

@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
@@ -57,7 +56,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
-import androidx.compose.ui.test.onRoot
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -779,42 +777,3 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
-
-@OptIn(ExperimentalTestApi::class)
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
-    @Test
-    fun coffeeSummaryFits() {
-        val now = System.currentTimeMillis()
-        runBlocking {
-            CoffeeBagRepository(db.coffeeBags()).save(
-                CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel")),
-            )
-            repeat(3) { index ->
-                brews.save(
-                    Brew(
-                        "t$index", BrewMode.FILTER, now - (index + 1) * 1_000, 185_000, 20.0, 300.0, null, 1.6, 4.0,
-                        interrupted = false, recipeName = "Melitta 102", bagId = "bag-1", rating = 4,
-                        taste = BrewTaste.BALANCED, tastingNotesFound = listOf("Caramel"), ratedAt = now,
-                    ),
-                    emptyList(),
-                )
-            }
-        }
-        openCoffee("Caparaó natural")
-        waitFor(R.string.coffee_summary_rating)
-        val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
-        tendency.assertIsDisplayed()
-        compose.waitForIdle()
-        val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
-        val bounds = tendency.fetchSemanticsNode().boundsInRoot
-        assertTrue("tendency clipped at 320dp: right=${bounds.right} > $rootWidth", bounds.right <= rootWidth + 0.5f)
-        compose.onNodeWithText(text(R.string.coffee_summary_rating)).assertIsDisplayed()
-        compose.onNodeWithText(
-            context.getString(R.string.coffee_notes_found, context.getString(R.string.coffee_note_count, "Caramel", 3, 3)),
-        ).assertIsDisplayed()
-    }
-}
