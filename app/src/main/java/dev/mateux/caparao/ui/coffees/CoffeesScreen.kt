@@ -43,10 +43,6 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.TimeZone
 
-/**
- * The Coffees tab (#289, C1 and C2): open bags first, each with what is left, the roast's age and what its brews
- * say; the finished bags sit under a button, collapsed.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoffeesScreen(viewModel: CoffeeBagsViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
@@ -106,7 +102,6 @@ private fun BagRow(bag: CoffeeBag, now: Long, onClick: () -> Unit) {
             val details = buildList {
                 listOfNotNull(bag.region, bag.variety, bag.process).joinToString(" · ").takeIf(String::isNotEmpty)?.let(::add)
                 bag.daysSinceRoast(now)?.let { add(pluralStringResource(R.plurals.coffee_roasted_days, it.toInt(), it.toInt())) }
-                // No "0 brews": pt-BR counts 0 as one, and a new bag says nothing by having none.
                 if (bag.brewCount > 0) add(pluralStringResource(R.plurals.coffee_brew_count, bag.brewCount, bag.brewCount))
                 bag.lastBrewedAt?.let { add(stringResource(R.string.coffee_last_brew, Format.dateTime(it, locale))) }
                 bag.averageRating?.let { add(stringResource(R.string.coffee_average_rating, Format.ratio(it, locale))) }
@@ -116,9 +111,5 @@ private fun BagRow(bag: CoffeeBag, now: Long, onClick: () -> Unit) {
     }
 }
 
-
-/** Bag grams as the list shows them: whole grams, e.g. "142 of 250 g left". */
-
-/** The roast day as the date picker gives it (UTC midnight). */
 internal fun roastDay(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(millis))

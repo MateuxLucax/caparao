@@ -7,9 +7,7 @@ import dev.mateux.caparao.model.StepKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** Recipes on the phone (#102); they never leave it, only a brew's copy of the name does. */
 class RecipeRepository(private val dao: RecipeDao) {
-    /** Every recipe with its steps, by mode, then name. */
     val recipes: Flow<List<Recipe>> = combine(dao.observeAll(), dao.observeAllSteps()) { rows, steps ->
         val byRecipe = steps.groupBy { it.recipeId }
         rows.map { it.toModel(byRecipe[it.id].orEmpty()) }
@@ -17,10 +15,8 @@ class RecipeRepository(private val dao: RecipeDao) {
 
     suspend fun get(id: String): Recipe? = dao.get(id)?.toModel(dao.steps(id))
 
-    /** Inserts or replaces [recipe] and its steps. */
     suspend fun save(recipe: Recipe) = dao.save(recipe.toEntity(), recipe.stepEntities())
 
-    /** Brews that followed it keep their copy of the name. */
     suspend fun delete(id: String) = dao.delete(id)
 }
 

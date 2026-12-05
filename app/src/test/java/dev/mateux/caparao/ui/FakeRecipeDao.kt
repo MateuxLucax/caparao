@@ -6,7 +6,6 @@ import dev.mateux.caparao.data.local.RecipeStepEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** The recipe DAO's behaviour in memory; the real queries are tested on a device (RecipeDaoTest). */
 class FakeRecipeDao : RecipeDao {
     val recipes = MutableStateFlow<List<RecipeEntity>>(emptyList())
     val steps = MutableStateFlow<List<RecipeStepEntity>>(emptyList())

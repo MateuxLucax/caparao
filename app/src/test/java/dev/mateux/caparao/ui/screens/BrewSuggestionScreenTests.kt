@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** What follows "How was it?" for a brew with a bag and a recipe (#468). The target window is 2:30 to 3:00. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalTestApi::class)
@@ -39,7 +38,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
 
     private fun adjustment() = runBlocking { adjustments.get("bag-1", "suggest") }
 
-    /** Saves a brew of [seconds] with the seeded bag, opens it from the Brews tab and rates it with [taste]. */
     private fun rate(seconds: Int, taste: Int) {
         seedCoffeeBags()
         runBlocking {
@@ -60,7 +58,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         openBrewAndRate(taste)
     }
 
-    /** Brews tab -> the seeded brew -> Rate -> taste -> Save rating, waiting for the rating screen to close. */
     private fun openBrewAndRate(taste: Int) {
         open("idle-5min", 0)
         click(R.string.tab_brews)
@@ -77,7 +74,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
     private fun waitForSuggestionClosed() =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.suggestion_title)).fetchSemanticsNodes().isEmpty() }
 
-    /** Long and bitter: one number coarser, with the reasons; saving stores it with a history row for the brew. */
     @Test
     fun acceptingSavesTheSuggestionForTheCoffee() {
         rate(201, R.string.brew_taste_bitter)
@@ -95,11 +91,9 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         val history = runBlocking { adjustments.history("bag-1", "suggest").first() }.single()
         assertEquals(BagRecipeAdjustmentReason.SUGGESTION, history.reason)
         assertEquals("rated", history.brewId)
-        // Back on the brew it was rated from.
         waitFor(R.string.delete)
     }
 
-    /** − and + move the proposed value; back at today's value there is nothing to save. */
     @Test
     fun theProposedValueCanBeChangedBeforeSaving() {
         rate(201, R.string.brew_taste_bitter)
@@ -116,7 +110,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         assertEquals(24, adjustment()?.grind)
     }
 
-    /** "Not now" leaves everything as it was. */
     @Test
     fun decliningChangesNothing() {
         rate(120, R.string.brew_taste_sour)
@@ -127,7 +120,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         assertNull(adjustment())
     }
 
-    /** On target but sour: hotter water, and the grind stays. */
     @Test
     fun onTargetAndSourSuggestsHotterWater() {
         rate(165, R.string.brew_taste_sour)
@@ -143,7 +135,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         assertNull(adjustment()?.grind)
     }
 
-    /** Short but bitter: both facts, no proposed value, and the way to the adjustment screen. */
     @Test
     fun oppositeSignalsLeadToTheAdjustmentScreen() {
         rate(120, R.string.brew_taste_bitter)
@@ -157,7 +148,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         assertNull(adjustment())
     }
 
-    /** On target and balanced: no screen; the adjustment is marked tuned. */
     @Test
     fun onTargetAndBalancedMarksTheAdjustmentTuned() {
         rate(165, R.string.brew_taste_balanced)
@@ -166,7 +156,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         assertTrue(adjustment()?.tuned == true)
     }
 
-    /** The brew followed the recipe despite the saved adjustment: rating it closes without suggesting or tuning it. */
     @Test
     fun ratingABrewThatFollowedTheRecipeSuggestsNothingAndNeverTunes() {
         seedCoffeeBags()
@@ -178,7 +167,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
                 ),
             )
             adjustments.save(BagRecipeAdjustment("bag-1", "suggest", grind = 21, waterTempCelsius = 92, doseGrams = 21.0), 1)
-            // The brew recorded the recipe's values: the adjustment was left out for this brew (#463).
             brews.save(
                 Brew(
                     "rated", BrewMode.FILTER, System.currentTimeMillis(), 165 * 1000L, 20.0, 300.0, null, 1.6, 4.0, interrupted = false,
@@ -188,8 +176,6 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
             )
         }
         openBrewAndRate(R.string.brew_taste_balanced)
-        // The rating closed with nothing to say: no suggestion screen, no tuned confirmation, and the unused
-        // adjustment is exactly as it was.
         waitFor(R.string.delete)
         compose.onAllNodesWithText(text(R.string.suggestion_title)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.suggestion_tuned)).assertCountEquals(0)

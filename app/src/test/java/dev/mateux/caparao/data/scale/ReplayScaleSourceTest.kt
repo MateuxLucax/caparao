@@ -13,7 +13,6 @@ import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReplayScaleSourceTest {
-    // Unit tests run in the module directory.
     private val pressRamp = File("src/test/resources/sessions/press-ramp.jsonl").readLines()
 
     @Test
@@ -22,7 +21,6 @@ class ReplayScaleSourceTest {
         replay.start()
         runCurrent()
         assertEquals(0.0, replay.reading.value!!.weightGrams, 0.0)
-        // In the recording the weight peaks at 1300.1 g about 46.7 s in, and the battery answer came at 3.6 s.
         advanceTimeBy(46_700 - 2_638)
         assertEquals(1300.1, replay.reading.value!!.weightGrams, 1.0)
         assertEquals(ScaleState.Connected(ScaleBattery(percent = 100, bars = 3)), replay.state.value)

@@ -83,7 +83,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** What the preparation screens change for this brew (#568). */
 class PrepTweakActions(
     val setGrind: (Int) -> Unit = {},
     val stepGrind: (Int) -> Unit = {},
@@ -92,14 +91,9 @@ class PrepTweakActions(
     val confirmDose: (Double) -> Unit = {},
     val tare: () -> Unit = {},
     val stepRinseTarget: (Int) -> Unit = {},
-    /** Settings allows the phone to buzz, as on the beans step. */
     val vibrate: Boolean = false,
 )
 
-/**
- * The grind for this brew, large, with − and + and the number to tap and type; the water temperature under it when the
- * recipe has one. A changed number rolls up or down to its new value.
- */
 @Composable
 internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     val recipe = state.recipe ?: return
@@ -178,7 +172,6 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     if (typing) GrindInputDialog(recipe.grind, onDone = { actions.setGrind(it); typing = false }, onDismiss = { typing = false })
 }
 
-/** The dose for this brew, half a gram at a time, with what it yields at the brew's ratio. Use goes on to the beans. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: () -> Unit) {
@@ -236,11 +229,6 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
     }
 }
 
-/**
- * Bringing the beans to a new dose (#568): how much to remove or add, the live weight against the new dose on a ring,
- * Tare for the container, and Done with what the scale reads. The first reach of the dose springs the ring and Done and
- * buzzes if Settings allows, as the beans step does (#198); a scale jittering around it stays quiet after that.
- */
 @Composable
 internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, onDone: (Double) -> Unit, vibrate: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
@@ -248,7 +236,6 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     val weighed = state.dose ?: target
     val difference = Format.grams(abs(weighed - target), locale)
     val progress by animateFloatAsState((state.weightGrams / target).coerceIn(0.0, 1.0).toFloat(), Motion.standard(), label = "trim")
-    // Within a tenth of a gram, as the scale reads it.
     val reached = state.connected && abs(state.weightGrams - target) < 0.05
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
@@ -321,11 +308,6 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     }
 }
 
-/**
- * The filter rinse (#569): the water poured on the paper since the screen opened, on a ring against the target, with
- * − and + for this brew only. Nothing tares here (#202). The first reach springs the ring and buzzes if Settings
- * allows; Next never waits for it.
- */
 @Composable
 internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
@@ -348,7 +330,6 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
         pulse.animateTo(1.08f, bounce)
         pulse.animateTo(1f, bounce)
     }
-    // One TalkBack node for the ring: what was poured of the target, not two separate numbers.
     val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
     Box(
         Modifier.padding(top = Spacing.extraSmall).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
@@ -398,7 +379,6 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
     }
 }
 
-/** "Save to the coffee's adjustment?" with what would change; dismissing it stays on the screen (#568). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SaveAdjustmentSheet(state: BrewUiState, prompt: SavePrompt, onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {

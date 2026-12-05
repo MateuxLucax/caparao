@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Builds a release APK signed with the release key (created by scripts/release-key.sh), the same way the Release
-# workflow does, without spending Actions minutes. With --install it also installs it on the one connected device.
-#
-#   scripts/release-apk.sh [--install] [keystore path]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,7 +10,6 @@ SIGNING_STORE_PASSWORD="$(security find-generic-password -s "${CAPARAO_SIGNING_S
 export SIGNING_STORE_PASSWORD SIGNING_KEY_PASSWORD="$SIGNING_STORE_PASSWORD" SIGNING_KEY_ALIAS=release
 
 version="$(tr -d '[:space:]' < VERSION)-local"
-# The signing passwords are read during configuration; keep them out of the project cache.
 ./gradlew --console=plain --no-configuration-cache assembleRelease -PversionName="$version"
 apk=app/build/outputs/apk/release/app-release.apk
 

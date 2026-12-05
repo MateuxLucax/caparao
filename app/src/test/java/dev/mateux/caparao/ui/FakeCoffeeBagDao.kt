@@ -10,10 +10,6 @@ import dev.mateux.caparao.data.local.BagRecipeAdjustmentHistoryEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * The bag DAO in memory, without the brews it counts: a bag's usage is whatever a test sets in [usages]. The real
- * queries are tested on a device and in CoffeeBagRepositoryTest.
- */
 class FakeCoffeeBagDao : CoffeeBagDao {
     val usages = MutableStateFlow<List<CoffeeBagUsage>>(emptyList())
     private val useEntries = mutableListOf<CoffeeUseEntryEntity>()

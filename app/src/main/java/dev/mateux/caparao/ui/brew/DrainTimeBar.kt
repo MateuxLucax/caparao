@@ -41,7 +41,6 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** The filter recipe's ideal drain-time range, shown only after the guided pours finish. */
 @Composable
 fun DrainTimeBar(state: BrewUiState, modifier: Modifier = Modifier) {
     val window = state.drainWindow ?: return

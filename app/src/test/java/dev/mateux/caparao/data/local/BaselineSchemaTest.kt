@@ -15,13 +15,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
-/**
- * Version 9 is the compatibility baseline (#396): a phone already on it opens with its brews, curves, recipes and bags.
- */
 @RunWith(RobolectricTestRunner::class)
 class BaselineSchemaTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    // Kept in step with BrewDatabase's @Database version; the schema file name must match it.
     private val version = 9
     private val schemaDir = File("schemas/dev.mateux.caparao.data.local.BrewDatabase")
 
@@ -76,7 +72,6 @@ class BaselineSchemaTest {
             assertEquals(1, db.recipes().steps("recipe").size)
             assertNotNull(db.coffeeBags().get("bag"))
 
-            // Independent of the exported JSON: Room's open database has every model table and column.
             val sqlite = db.openHelper.readableDatabase
             val tables = mutableSetOf<String>()
             sqlite.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->

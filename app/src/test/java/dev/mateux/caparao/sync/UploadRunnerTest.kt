@@ -146,7 +146,6 @@ class UploadRunnerTest {
         val releaseUpload = CompletableDeferred<Unit>()
         val sentNotes = mutableListOf<String?>()
         var attempts = 0
-        // Suspends the first upload so the test can edit the brew while the request is in flight, like the real server.
         val exporter = object : ExporterClient() {
             override suspend fun upload(serverUrl: String, token: String, brew: Brew, samples: List<BrewSample>) {
                 sentNotes += brew.notes

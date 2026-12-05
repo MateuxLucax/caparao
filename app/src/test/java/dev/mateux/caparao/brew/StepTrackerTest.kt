@@ -12,12 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * The guide against synthetic pour-overs (no real filter brew is recorded yet; the thresholds come from the two brews
- * on the exporter, #103) and the synthetic filter replay session.
- */
 class StepTrackerTest {
-    /** A V60 in four pours, fixed here so the guide's tests don't move with the built-in recipes. */
     private val v60 = listOf(
         RecipeStep(StepKind.BLOOM, 50.0, 0),
         RecipeStep(StepKind.POUR, 100.0, 45_000),
@@ -25,7 +20,6 @@ class StepTrackerTest {
         RecipeStep(StepKind.POUR, 300.0, 120_000),
     )
 
-    /** Feeds a pour-over built from [session], from the first water, and keeps every event with its time. */
     private fun run(steps: List<RecipeStep>, session: SyntheticSession): Pair<StepTracker, List<Pair<Long, StepEvent>>> {
         val tracker = StepTracker(steps)
         val smoother = FlowSmoother()
@@ -36,7 +30,6 @@ class StepTrackerTest {
         return tracker to events
     }
 
-    /** The V60 poured on time: bloom to 52 g, then 101, 151 and 302 g at 0:45, 1:25 and 2:00, plateaus between. */
     private fun onTimeV60() = SyntheticSession()
         .ramp(0.0, 52.0, 10.0, noise = 0.1).hold(52.0, 35.0, noise = 0.1)
         .ramp(52.0, 101.0, 12.0, noise = 0.1).hold(101.0, 28.0, noise = 0.1)
@@ -50,7 +43,6 @@ class StepTrackerTest {
         assertEquals(listOf(0, 1, 2, 3), reached)
         assertTrue(events.any { it.second == StepEvent.AllDone })
         assertEquals(listOf(1, 2, 3), events.mapNotNull { (it.second as? StepEvent.Started)?.index })
-        // Each target is reached within 3 g: the 100 g step ends at 97 g, partway up the ramp.
         val reached100At = events.first { it.second == StepEvent.Reached(1) }.first
         assertEquals(45_000 + 12_000 * (97.0 - 52) / (101 - 52), reached100At.toDouble(), 300.0)
         assertTrue(tracker.state.allDone(v60.size))
@@ -101,7 +93,6 @@ class StepTrackerTest {
 
     @Test
     fun paceIsMeasuredWhenAPourBegins() {
-        // The second pour begins 10 s late, the third 8 s early.
         val session = SyntheticSession()
             .ramp(0.0, 50.0, 10.0).hold(50.0, 45.0)
             .ramp(50.0, 100.0, 10.0)
@@ -126,7 +117,6 @@ class StepTrackerTest {
 
     @Test
     fun aContinuousPourIntoTheNextStepCountsFromWhenItGoesOn() {
-        // No rest after the bloom: the 100 g pour begins when the weight is clearly past 50 g.
         val session = SyntheticSession().ramp(0.0, 100.0, 20.0)
         val (tracker, events) = run(v60, session)
         assertTrue(events.any { it.second == StepEvent.Reached(1) })
@@ -139,7 +129,6 @@ class StepTrackerTest {
         val (tracker, _) = run(v60, session)
         assertEquals(1, tracker.state.index)
         assertEquals(8.0, tracker.state.overshootGrams!!, 0.11)
-        // Within 3 g it is not worth a word.
         val (onTarget, _) = run(v60, SyntheticSession().ramp(0.0, 52.0, 10.0).hold(52.0, 5.0))
         assertNull(onTarget.state.overshootGrams)
     }
@@ -155,7 +144,6 @@ class StepTrackerTest {
         val session = SyntheticSession().ramp(0.0, 45.0, 8.0).hold(45.0, 40.0)
         val (tracker, events) = run(steps, session)
         val started = events.filter { it.second is StepEvent.Started }
-        // The wait is current once the bloom is reached, and ends at 0:30, when the swirl is due; the swirl at 0:40.
         assertEquals(listOf(1, 2, 3), started.map { (it.second as StepEvent.Started).index })
         assertEquals(30_000.0, started[1].first.toDouble(), 100.0)
         assertEquals(40_000.0, started[2].first.toDouble(), 100.0)
@@ -175,10 +163,8 @@ class StepTrackerTest {
 
         val started = events.filter { it.second is StepEvent.Started }.map { (it.second as StepEvent.Started).index to it.first }
         assertEquals(listOf(1, 2), started.map { it.first })
-        // The bloom is done within 3 g of its 45 g target, at ~7.4 s on the 8 s ramp.
         assertEquals(7_400.0, started[0].second.toDouble(), 100.0)
         assertEquals(40_000.0, started[1].second.toDouble(), 100.0)
-        // Like a wait, the stir counts down its last five seconds, then the pour is due.
         assertEquals(
             listOf(5, 4, 3, 2, 1),
             events.filter { (it.second as? StepEvent.Countdown)?.index == 1 }.map { (it.second as StepEvent.Countdown).secondsLeft },
@@ -275,11 +261,6 @@ class StepTrackerTest {
         assertFalse(tracker.state.allDone(v60.size))
     }
 
-    /**
-     * The synthetic filter replay session decoded frame by frame: dripper and server (400 g, tared away), pours from 20 s
-     * to 50, 100, 150 and 255 g ending at 28, 63, 78 and 88 s. Followed with that V60, whose second and third
-     * pours are due at 0:45 and 1:25, the replay begins them at 0:35 and 0:50: ahead.
-     */
     @Test
     fun theFilterReplaySessionRunsAheadOfTheV60() {
         val decoder = FrameDecoder()
@@ -299,7 +280,6 @@ class StepTrackerTest {
             tracker.update(elapsed, raw - tare, smoother.add(elapsed, raw - tare))
             tracker.state.pace?.let { paces.putIfAbsent(tracker.state.index, it) }
         }
-        // The last pour stops at 255 g, short of the V60's 300 g: still the current step, begun ahead of 2:00.
         assertEquals(3, tracker.state.index)
         assertEquals(mapOf(0 to Pace.ON_TIME, 1 to Pace.AHEAD, 2 to Pace.AHEAD, 3 to Pace.AHEAD), paces)
     }

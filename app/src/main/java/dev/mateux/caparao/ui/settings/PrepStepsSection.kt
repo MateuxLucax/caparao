@@ -18,13 +18,8 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** The modes in the order Settings lists their preparation steps. */
 internal val PREP_MODES = listOf(BrewMode.ESPRESSO, BrewMode.FILTER, BrewMode.FRENCH_PRESS)
 
-/**
- * One switch per preparation screen, grouped by mode (#571). Grind has none: it always stays, as the grind setting
- * lives there.
- */
 @Composable
 internal fun PrepStepsSection(viewModel: SettingsViewModel) {
     Text(

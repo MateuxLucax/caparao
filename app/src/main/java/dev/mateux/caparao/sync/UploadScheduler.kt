@@ -12,9 +12,7 @@ import androidx.work.WorkManager
 import dev.mateux.caparao.data.local.ServerConfig
 import java.util.concurrent.TimeUnit
 
-/** Where upload jobs go: WorkManager in the app ([WorkManagerUploadQueue]), a list in tests. */
 interface UploadQueue {
-    /** One job per brew; [replace] restarts a job that failed or waits in backoff, otherwise an existing one is kept. */
     fun enqueue(brewId: String, replace: Boolean)
 
     fun cancel(brewId: String)
@@ -22,33 +20,22 @@ interface UploadQueue {
     fun cancelAll()
 }
 
-/**
- * Decides when brews are uploaded (#100): after each save, all unsynced ones again when a
- * server is saved, and any unsynced one without a job when the app opens. Nothing is enqueued without a server (#87).
- */
 class UploadScheduler(
     private val server: ServerConfig,
     private val queue: UploadQueue,
-    /** Ids of the brews not confirmed by the server (BrewRepository.unsyncedIds). */
     private val unsyncedIds: suspend () -> List<String>,
 ) {
-    /** A brew was saved; call it after the insert finished, so the job always finds the brew. */
     fun brewSaved(brewId: String) {
         if (server.serverConfigured) queue.enqueue(brewId, replace = false)
     }
 
     fun brewDeleted(brewId: String) = queue.cancel(brewId)
 
-    /** A server was saved or changed, or a problem was fixed: every unsynced brew is sent (again). */
     suspend fun resendUnsynced() {
         if (!server.serverConfigured) return
         unsyncedIds().forEach { queue.enqueue(it, replace = true) }
     }
 
-    /**
-     * The app opened: makes sure every unsynced brew has a job, without restarting the ones waiting in backoff. Picks
-     * up brews whose job failed for good (a wrong token since fixed on the server, say) or was lost.
-     */
     suspend fun ensurePending() {
         if (!server.serverConfigured) return
         unsyncedIds().forEach { queue.enqueue(it, replace = false) }
@@ -57,10 +44,6 @@ class UploadScheduler(
     fun serverRemoved() = queue.cancelAll()
 }
 
-/**
- * [UploadQueue] on WorkManager: unique work `upload-<brew id>`, tagged [TAG], network constraint, exponential backoff.
- * [worker] is the app's UploadWorker, passed in so a test can substitute it.
- */
 class WorkManagerUploadQueue(context: Context, private val worker: Class<out ListenableWorker>) : UploadQueue {
     private val context = context.applicationContext
 
@@ -87,14 +70,12 @@ class WorkManagerUploadQueue(context: Context, private val worker: Class<out Lis
     }
 
     companion object {
-        // Work names, the tag and the input key are stored by WorkManager on users' phones: never change them.
         const val TAG = "upload"
         private const val KEY_BREW_ID = "brew_id"
         private const val BACKOFF_SECONDS = 30L
 
         fun workName(brewId: String) = "upload-$brewId"
 
-        /** The brew a job uploads, from its input. */
         fun brewId(input: Data): String? = input.getString(KEY_BREW_ID)
     }
 }

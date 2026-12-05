@@ -52,7 +52,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
     @Test
     fun pressArtStagesWithAnimationsOff() = pressArtStages(animated = false)
 
-    /** The same stages with animations on: the motion ends on the same frames and the steps stay readable (#226). */
     @Test
     fun pressArtStagesWithAnimationsOn() {
         val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -97,7 +96,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         }
     }
 
-    /** The French press steep keeps one clock (#302): the press on its shape, the countdown and the bar to the deadline, no ring and no total elapsed note. */
     @Test
     fun frenchPressSteepShowsOneClock() {
         val recipe = Recipe(
@@ -127,7 +125,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onAllNodesWithText(Format.timer(137)).assertCountEquals(0)
     }
 
-    /** The stir step counts down with the shared ring and says the spoon is not water (#219, R3b). */
     @Test
     fun guideStirShowsTheRingAndTheSpoonHint() {
         val recipe = Recipe(
@@ -157,7 +154,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onNodeWithText(Format.timer(15)).assertIsDisplayed()
     }
 
-    /** The ideal drain-time bar follows the timer before, within and after its range; recipes without one stay unchanged. */
     @Test
     fun frenchPressFlowShowsOnlyWhilePouring() {
         val recipe = Recipe(
@@ -187,7 +183,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         }
     }
 
-    /** The French press summary leaves out the average flow, which divides the water by the whole steep (#224). */
     @Test
     fun frenchPressSummaryHidesTheAverageFlow() {
         fun brew(mode: BrewMode) = Brew("avg-flow-${mode.name}", mode, 0L, 240_000L, 20.0, 300.0, null, 1.25, 0.0, false)
@@ -201,7 +196,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onNodeWithText(text(R.string.label_flow_avg)).assertIsDisplayed()
     }
 
-    /** The third mode selector and its preselected built-in French press recipe. */
     @Test
     fun frenchPressGuide() {
         val scale = open("synthetic-french-press", 0)
@@ -223,7 +217,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
             compose.waitForIdle()
         }
         compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
-        play(scale, 0) // a reading after Beans cannot start the brew; the zeros after Ready finish the tare
+        play(scale, 0)
         compose.waitForIdle()
         compose.onNodeWithTag("prep-step-press-scale").assertIsDisplayed()
         assertEquals("only Ready starts the tare", beanWeighTares, scale.tareCommands)
@@ -233,7 +227,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         play(scale, 80_000)
         compose.waitForIdle()
         assertMilestone(R.string.milestone_brew)
-        // The milestone bar names the step; the guide carries no "Step n of m" counter.
         compose.onAllNodes(hasText(context.getString(R.string.step_of_named, 1, 4, "").substringBefore("1"), substring = true)).assertCountEquals(0)
         play(scale, 241_100)
         waitFor(R.string.guide_remove_press)
@@ -248,22 +241,19 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         assertMilestone(R.string.milestone_done)
     }
 
-    /** A free French press: the Steep field on the dose screen, the pour on the ring, then the steep like a recipe's (#218). */
     @Test
     fun frenchPressFreeBrewSteepsOnReachingTheTargetWater() {
         val scale = openFreePress(waterMl = "90")
-        play(scale, 5_000) // the scale jumps to 100 g at 1.1 s, past the 90 g target
+        play(scale, 5_000)
         waitFor(R.string.guide_steep_text)
         compose.onAllNodesWithText(text(R.string.brewing_press)).assertCountEquals(0)
     }
 
-    /** A steep that ends before the pour does goes straight to the alert (#218). */
     @Test
     fun frenchPressFreeBrewDeadlineDuringThePourGoesStraightToTheAlert() {
         val scale = openFreePress(steep = "0:10")
         play(scale, 8_000)
         waitFor(R.string.brewing_press)
-        // The session's next frame comes at 60 s: the deadline, 10 s after the first water, has long passed.
         play(scale, 61_000)
         waitFor(R.string.guide_remove_press)
         compose.onAllNodesWithText(text(R.string.guide_steep_text)).assertCountEquals(0)
@@ -280,7 +270,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onNodeWithText(text(R.string.keep_brewing)).assertIsDisplayed()
     }
 
-    /** After the deadline Done ends the brew directly (#222). */
     @Test
     fun frenchPressDoneEndsDirectlyAfterTheDeadline() {
         val scale = frenchPressSteep()
@@ -292,7 +281,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onAllNodesWithText(text(R.string.guide_remove_press)).assertCountEquals(0)
     }
 
-    /** A press lifted before the deadline keeps the deadline copy and error color off while it is being confirmed (#279). */
     @Test
     fun frenchPressRemovalCandidatePastTheDeadlineShowsNoDeadlineState() {
         val scale = frenchPressSteep("synthetic-french-press-early-lift")

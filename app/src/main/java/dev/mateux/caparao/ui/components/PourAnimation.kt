@@ -36,16 +36,12 @@ private const val DOSE = 36.0
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-/** Progress of the segment [from]..[to] (ms) at [t], eased. */
 private fun segment(t: Float, from: Float, to: Float, easing: Easing = FastOutSlowInEasing) =
     easing.transform(((t - from) / (to - from)).coerceIn(0f, 1f))
 
-/** One frame of the pour, all derived from the loop time so every part stays in step. */
 private class PourFrame(t: Float) {
-    /** How full the cup is, 0..1: fills with the pour, drains on the tare. */
     val fill = segment(t, 700f, 3_700f, Emphasized) * (1f - segment(t, 4_500f, 5_000f))
 
-    /** The stream's head grows down from the top, then its tail follows it into the cup. */
     val streamHead = segment(t, 300f, 700f)
     val streamTail = segment(t, 3_700f, 4_100f, EmphasizedAccelerate)
     val pouring = t in 300f..4_100f
@@ -54,11 +50,6 @@ private class PourFrame(t: Float) {
     val settled = t in 4_100f..4_400f
 }
 
-/**
- * Welcome animation: a thin stream pours into the cup on the scale, the coffee rises with the weight, the scale's LED
- * glows while it measures, then the cup is tared back to zero. One 5.2 s loop that starts and ends empty. With
- * animations off (developer options or accessibility), a still frame of the full cup.
- */
 @Composable
 fun PourAnimation(modifier: Modifier = Modifier) {
     val still = animationsOff()
@@ -72,9 +63,7 @@ fun PourAnimation(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.size(240.dp)) {
-            // Drawn in a 240-unit square.
             scale(size.width / 240f, pivot = Offset.Zero) {
-                // Solid shapes, no outlines (#109): the handle, the cup, the scale.
                 val cup = Rect(76f, 108f, 164f, 188f)
                 val handle = Path().apply {
                     moveTo(158f, 124f)

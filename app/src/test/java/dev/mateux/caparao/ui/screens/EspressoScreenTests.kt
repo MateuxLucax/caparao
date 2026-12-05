@@ -58,28 +58,21 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitForIdle()
         click(R.string.next)
         compose.waitForIdle()
-        // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         click(R.string.next)
         click(R.string.prepare_ready)
-        // The shot starts 14 s into the session and pours for about 25 s.
         play(scale, 21_000)
         compose.waitForIdle()
         playUntilShown(scale, R.string.brew_saved, 60_000)
         compose.waitForIdle()
-        // By action, not touch: the saved summary can still shift while the flow transition settles.
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
-        // The list loads the brew from the database off the main thread, so wait for its row before taking it.
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
-        // The dose is what the scale showed on the weigh step, so take the only brew in the list.
         compose.onAllNodes(hasText(" ${text(R.string.unit_grams)} →", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
-        // The brew loads from the database off the main thread.
         waitFor(R.string.delete)
         compose.waitForIdle()
     }
 
-    /** The espresso summary keeps its numbers and reminder, with rating entry deferred to its own screen (#464). */
     @Test
     fun savedSummaryShowsReminderInsteadOfRatingForm() {
         settings.ratingReminder.remindToRate = true
@@ -100,11 +93,9 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         assertNotNull(runBlocking { brews.latest() })
     }
 
-    /** Discard on the summary still asks first, and Cancel keeps the brew (#181, A1). */
     @Test
     fun summaryDiscardStillAsks() {
         espressoSummary()
-        // By action, not touch: the curve pushes Discard below the fold.
         compose.onNode(hasText(text(R.string.discard)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         waitFor(R.string.discard_brew_title)
         click(R.string.cancel)
@@ -112,7 +103,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.brew_saved)).assertIsDisplayed()
     }
 
-    /** An espresso on its dose step, before anything is weighed (#185). */
     @Test
     fun doseBackClosesTheBrew() {
         espressoDose()
@@ -127,7 +117,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         waitForBrewClosed()
     }
 
-    /** Back on the beans step returns to the dose (#185, Beans row); the X closes the brew. */
     @Test
     fun beansBackReturnsToTheDoseStep() {
         espressoDose()
@@ -136,7 +125,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         tapBack()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("weigh-step-next")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(text(R.string.ratio_caption)).assertIsDisplayed()
-        // Next from the dose weighs the beans again.
         click(R.string.next)
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
     }
@@ -150,10 +138,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         waitForBrewClosed()
     }
 
-    /**
-     * Back on the espresso preparation walks its screens back one at a time, then returns to the beans (#185, #567), and
-     * the X closes the brew.
-     */
     @Test
     fun portafilterBackReturnsToTheBeansStep() {
         espressoDose()
@@ -182,7 +166,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         waitForBrewClosed()
     }
 
-    /** The guided espresso from the synthetic session, on its brewing shot (#287). */
     @Test
     fun liveBackAsksToRestartAndCancelKeepsBrewing() {
         espressoLive()
@@ -194,7 +177,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.brewing_espresso)).assertIsDisplayed()
     }
 
-    /** Restart drops the shot and returns to Prepare, and nothing is saved (#287). */
     @Test
     fun liveRestartReturnsToPrepareAndSavesNothing() {
         espressoLive()
@@ -207,14 +189,12 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         assertTrue(runBlocking { brews.latest() } == null)
     }
 
-    /** The filter checklist keeps its marks through a step back and forward again (#185, Prepare row). */
     @Test
     fun summaryHasNoCloseBrewButton() {
         espressoSummary()
         compose.onAllNodes(hasContentDescription(text(R.string.close_brew))).assertCountEquals(0)
     }
 
-    /** Espresso with a recipe: a target, so its values are shown and nothing changes the dose or ratio (#189). */
     @Test
     fun espressoFreeBrewCalculatesWater() {
         settings.brew.setLastRecipeId(BrewMode.ESPRESSO, BrewPrefs.FREE_BREW)
@@ -228,15 +208,10 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithContentDescription(text(R.string.ratio_more)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(water(2.1)), 5_000)
 
-        // The dose is still the user's to set.
         compose.onNodeWithText("${Format.grams(18.0, locale)} ${text(R.string.unit_grams)}").performClick()
         compose.onNodeWithText(text(R.string.dose_field)).assertExists()
     }
 
-    /**
-     * Preparation steps in Settings (#571): WDT turned off leaves espresso Grind → Tamp, counted out of four; Grind has
-     * no switch, and the Settings row says how many are off.
-     */
     @Test
     fun aPreparationStepTurnedOffInSettingsLeavesTheWalk() {
         open("synthetic-espresso-guide", 0)
@@ -271,7 +246,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithTag("prep-ready").assertIsDisplayed()
     }
 
-    /** The 320dp runner width from #145: keep the weigh action in the rendered viewport. */
     @Test
     fun espressoGuide() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -279,21 +253,16 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
         compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
         click(R.string.next)
-        // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         click(R.string.next)
         waitForPreparation()
-        // The milestone announces the preparation screen it stands on (#567).
         compose.onNode(hasContentDescription(text(R.string.milestone_and_step, text(R.string.milestone_portafilter), text(R.string.prep_rdt_title)))).assertIsDisplayed()
-        // The localized counter's own prefix ("Step " or "Etapa "), so the check means something in pt-BR too.
         val counterPrefix = context.getString(R.string.step_of_named, 1, 8, "").substringBefore("1")
         compose.onAllNodes(hasText(counterPrefix, substring = true)).assertCountEquals(0)
         compose.onNodeWithTag("prep-dose").assertExists()
-        // One screen per step, each with its title, and a count of where it stands.
         listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_wdt_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
                 compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5)).assertIsDisplayed()
-                // This recipe sets no grind: the Grind screen shows none yet, and one can be set for this brew (#568).
                 if (title == R.string.prep_grind_title) {
                     compose.onNodeWithTag("prep-grind").assertTextEquals("–")
                 } else {
@@ -308,9 +277,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithTag("prep-ready").assertIsDisplayed()
         click(R.string.prepare_ready)
         compose.waitForIdle()
-        // One screen from the cup to the first drop (#458): it asks for the cup with no button to confirm it.
         compose.onNodeWithText(text(R.string.espresso_place_cup)).assertIsDisplayed()
-        // The cup lands at 8 s and is tared as soon as it is still; the cup's words stay through the tare.
         playUntilShown(scale, R.string.taring, 15_000)
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.espresso_place_cup)).assertIsDisplayed()
@@ -345,7 +312,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)) )).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)), useUnmergedTree = true).performClick()
         click(R.string.save)
-        // Back on the Grind screen it left, with the new setting.
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-grind"), 5_000)
         compose.onNodeWithTag("prep-dose").assertTextContains(text(R.string.brew_strip_grind, "11"), substring = true)
         compose.onNodeWithTag("prep-grind").assertTextContains("11")
@@ -367,10 +333,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText("Espresso Oster").assertExists()
     }
 
-    /**
-     * In-brew changes (#568): the grind stepped and typed, a lower dose brought to on the scale, then Next asks whether
-     * the coffee keeps them, and Save stores them as a change by hand.
-     */
     @Test
     fun preparationChangesAskToSaveToTheCoffee() {
         seedCoffeeBags()
@@ -396,7 +358,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithTag("grind-input-done").performClick()
         compose.onNodeWithTag("prep-grind").assertTextContains("80")
 
-        // A lower dose: the sheet, then the beans brought to it on the scale.
         compose.onNodeWithTag("prep-dose").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("dose-sheet"), 5_000)
         compose.onNodeWithTag("dose-less").performClick()
@@ -427,7 +388,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.adjustment_edit)).assertDoesNotExist()
     }
 
-    /** A cup already on the scale never reads as a rise: after a short wait the screen offers the tare by hand (#458). */
     @Test
     fun espressoOffersTareNowWhileWaitingForTheCup() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -442,10 +402,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         playUntilShown(scale, R.string.taring, 5_000)
     }
 
-    /**
-     * With animations off, the espresso pictures are still frames: the cup, the LED and the open ring show the same
-     * state as the animated ones, and the weight, timer and flow stay on screen through the shot (#194).
-     */
     @Test
     fun espressoMotionStill() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -469,10 +425,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.stop)).assertIsDisplayed()
     }
 
-    /**
-     * With animations off, the preparation screens still walk forward and back at once, and Ready on the last one stays
-     * on screen and enabled (#198, #567).
-     */
     @Test
     fun portafilterStepsWithoutMotion() {
         open("synthetic-espresso-guide", 0)
@@ -492,11 +444,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.prepare_ready)).assertIsDisplayed()
     }
 
-    /**
-     * The same espresso path with animations on (#194): the cup lands, the tare rolls the weight to zero and the first
-     * drop falls. The milestone, weight, timer and flow stay on screen through each stage. The ring's open state is
-     * covered by ScaleReadoutRingTest, since the Canvas has no semantics to query here.
-     */
     @Test
     fun espressoMotionAnimated() {
         val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -512,7 +459,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
             compose.waitForIdle()
             playUntilShown(scale, R.string.taring, 15_000)
             compose.waitForIdle()
-            // The tare rolls the weight down to zero on its 400 ms tween; the readout keeps its labels while it does.
             while (compose.onAllNodes(hasText(Format.grams(0.0, locale))).fetchSemanticsNodes().isEmpty()) {
                 check(scale.nowMs < 20_000) { "the weight never rolled to zero" }
                 compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
@@ -520,7 +466,6 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
                 play(scale, scale.nowMs + 100)
                 compose.waitForIdle()
             }
-            // While it tares, "Taring…" stands where the timer will run (#458); the weight stays.
             compose.onNode(textMatching(Regex("\\d+[.,]\\d"))).assertIsDisplayed()
             compose.onNodeWithText(text(R.string.taring)).assertIsDisplayed()
             compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()

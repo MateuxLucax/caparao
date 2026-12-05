@@ -78,12 +78,6 @@ import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.flex
 import java.util.Locale
 
-
-/**
- * The ratio first for a free brew: the recipe chips set it, - and + nudge it, and the dose and water under it are a reference that a
- * tap edits. Next goes to the coffee when there are open bags (#291), otherwise to weighing the beans. Espresso with a recipe is a target (#189): its dose and ratio are shown
- * as a summary. A filter or French press recipe makes water the control and scales its steps for this brew (#204, #215).
- */
 @Composable
 fun DoseStep(
     state: BrewUiState,
@@ -107,10 +101,8 @@ fun DoseStep(
     val haptic = LocalHapticFeedback.current
     val espresso = state.mode == BrewMode.ESPRESSO
     val filter = state.mode == BrewMode.FILTER
-    // A tick on the ratio buttons, for espresso's free brew (#198); the other modes' ratio stays as it was.
     fun tick() { if (espresso) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     fun filterTick() { if (filter) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-    // The summary keeps the last recipe while it folds away, so switching to Free brew doesn't blank it first.
     var summaryRecipe by remember { mutableStateOf(espressoRecipe) }
     LaunchedEffect(espressoRecipe) { espressoRecipe?.let { summaryRecipe = it } }
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
@@ -160,7 +152,6 @@ fun DoseStep(
             }
         }
         Spacer(Modifier.weight(1f))
-        // The dose needs no scale: it stays editable while the scale connects (#182).
         ScaleConnection(state, onRetryScale, Modifier.padding(bottom = Spacing.small))
         Button(
             onClick = onNext,
@@ -275,7 +266,6 @@ private fun FilterRecipePlan(
     }
 }
 
-/** Roll changed recipe amounts in together; reduced motion swaps directly to the complete new plan. */
 private fun filterNumberRoll(still: Boolean) = if (still) {
     EnterTransition.None togetherWith ExitTransition.None
 } else {
@@ -283,33 +273,25 @@ private fun filterNumberRoll(still: Boolean) = if (still) {
         (slideOutVertically(Motion.standard()) { -it / 2 } + fadeOut(Motion.standard()))
 }
 
-/** Built-in filter recipes keep their ideal time in the existing note; show its final time range when present. */
 private fun idealTime(notes: String?): String? = notes
     ?.let { Regex("\\d+:\\d{2}(?:\\s*[–-]\\s*\\d+:\\d{2})?").findAll(it).lastOrNull()?.value?.replace('-', '–') }
 
 private enum class Editing { DOSE, WATER }
 
-/** The free brew controls fade and grow in; a plain swap with animations off (#183). */
 private fun reveal(still: Boolean): EnterTransition =
     fadeIn(Motion.standardOrSnap(still)) + expandVertically(Motion.standardOrSnap(still))
 
 private fun conceal(still: Boolean): ExitTransition =
     fadeOut(Motion.standardOrSnap(still)) + shrinkVertically(Motion.standardOrSnap(still))
 
-/** 1:16 rather than 1:16,0; a half or a tenth shows its decimal. */
 private fun ratioText(ratio: Double, locale: Locale) =
     if (Math.round(ratio * 10) % 10 == 0L) Math.round(ratio).toString() else Format.ratio(ratio, locale)
 
-/**
- * Espresso with a recipe: a target to follow, not settings to change (#189). Fields the recipe doesn't have are left
- * out, so a bare recipe still reads as a short summary.
- */
 @Composable
 private fun EspressoRecipeSummary(recipe: Recipe, locale: Locale, still: Boolean) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.extraLarge,
-        // Another recipe with more or fewer rows resizes the card.
         modifier = Modifier.fillMaxWidth().animateContentSize(Motion.standardOrSnap(still)),
     ) {
         Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
@@ -348,7 +330,6 @@ private fun SummaryRow(label: String, value: String, still: Boolean) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // A new recipe's value rolls in from below as the old one rolls out.
         AnimatedContent(
             value,
             label = "summary value",
@@ -373,7 +354,6 @@ private fun SummaryRow(label: String, value: String, still: Boolean) {
 @Composable
 private fun amount(grams: Double, @StringRes unit: Int, locale: Locale) = "${Format.grams(grams, locale)} ${stringResource(unit)}"
 
-/** The recipes of this mode and a free brew, as a connected group; the chosen one sets the dose and the ratio. */
 @Composable
 private fun RecipeChips(state: BrewUiState, onRecipe: (Recipe?) -> Unit) {
     val options = state.recipes + null
@@ -397,7 +377,6 @@ private fun RecipeChips(state: BrewUiState, onRecipe: (Recipe?) -> Unit) {
     }
 }
 
-/** An amount on a filled pill, in g for the beans and ml for the water; a tap edits it. */
 @Composable
 private fun Amount(
     grams: Double?,
@@ -421,7 +400,6 @@ private fun Amount(
     }
 }
 
-/** A free French press steeps for this long, from the first water (#218). */
 @Composable
 private fun SteepField(steepMs: Long, onClick: () -> Unit) {
     Surface(

@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** The DAO's behaviour in memory; the real queries are tested on a device (BrewDaoTest). */
 class FakeBrewDao : BrewDao {
     val brews = MutableStateFlow<List<BrewEntity>>(emptyList())
     val samples = HashMap<String, List<BrewSampleEntity>>()

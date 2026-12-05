@@ -1,11 +1,9 @@
-// Wear OS companion: mirrors the phone's scale and brew over the Data Layer (#107).
 plugins {
     alias(libs.plugins.android.application)
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val appVersionName = (findProperty("versionName") as String?) ?: "0.0.0-dev"
-// Play takes the phone and watch bundles in one app, so the watch's versionCode must differ from the phone's (#442).
 val appVersionCode = ((findProperty("versionCode") as String?)?.toInt() ?: 1) + 1_000_000
 val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
 
@@ -14,9 +12,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // The phone app's id and signing key: the Data Layer only pairs apps that share both.
         applicationId = "dev.mateux.caparao"
-        // Wear OS 3+.
         minSdk = 30
         targetSdk = 37
         versionCode = appVersionCode
@@ -35,7 +31,6 @@ android {
     }
 
     buildTypes {
-        // Matches the phone's debug build, which it pairs with.
         debug {
             applicationIdSuffix = ".debug"
         }
@@ -43,7 +38,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Same rule as the phone: without the release key the APK stays unsigned, never debug-signed (#327).
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -57,7 +51,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // WatchTests render the watch screen on the JVM, like the phone's screen tests.
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
@@ -74,14 +67,12 @@ android {
 dependencies {
     implementation(project(":wearlink"))
     implementation(libs.activity.compose)
-    // One Compose version for the app, its tests and ui-test-manifest: mixed versions break the screen tests.
     implementation(platform(libs.compose.bom))
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.foundation)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.lifecycle.runtime.compose)
-    // The Ongoing Activity during a brew.
     implementation(libs.wear.ongoing)
     implementation(libs.core)
 

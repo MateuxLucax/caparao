@@ -9,10 +9,8 @@ import dev.mateux.caparao.ui.components.formatClockText
 import dev.mateux.caparao.ui.components.parseClockText
 import java.util.Locale
 
-/** One step row as typed: weight in grams, start as m:ss, and an optional flow target in g/s. */
 data class StepForm(val kind: StepKind, val weight: String = "", val start: String = "", val flowTarget: String = "")
 
-/** A recipe as typed in the editor: text fields, checked by [validate] before saving. */
 data class RecipeForm(
     val mode: BrewMode,
     val name: String = "",
@@ -21,13 +19,11 @@ data class RecipeForm(
     val ratio: String = "",
     val grind: String = "",
     val temp: String = "",
-    /** Espresso shot or filter total-time window, as m:ss. */
     val minTime: String = "",
     val maxTime: String = "",
     val notes: String = "",
     val steps: List<StepForm> = emptyList(),
 ) {
-    /** The fields that are wrong; empty when the form can be saved. */
     fun validate(): Set<Field> = buildSet {
         if (name.isBlank()) add(Field.NAME)
         if (method.isBlank()) add(Field.METHOD)
@@ -85,7 +81,6 @@ data class RecipeForm(
         }
     }
 
-    /** The recipe this form describes; call only when [validate] is empty. */
     fun toRecipe(id: String, createdAt: Long, now: Long) = Recipe(
         id = id,
         name = name.trim(),
@@ -122,7 +117,6 @@ data class RecipeForm(
         updatedAt = now,
     )
 
-    /** The X of 1:X total: water (filter) or beverage (espresso); null while the dose or ratio is not a number. */
     val targetGrams: Double? get() = number(dose)?.let { d -> number(ratio)?.let { d * it } }
 
     enum class Field { NAME, METHOD, DOSE, RATIO, GRIND, TEMP, WINDOW, STEPS }
@@ -139,7 +133,6 @@ data class RecipeForm(
     companion object {
         private fun flowRate(text: String): Double? = number(text)?.takeIf { it.isFinite() }
 
-        /** Suggestions for [method]; any text is allowed. */
         val METHODS = mapOf(
             BrewMode.FILTER to listOf("V60", "Melitta", "Kalita", "AeroPress", "Chemex", "Origami"),
             BrewMode.ESPRESSO to listOf("Espresso"),
@@ -173,7 +166,6 @@ data class RecipeForm(
             },
         )
 
-        /** A new pour-based recipe: one bloom at 0:00, plus the French press steep deadline. */
         fun new(mode: BrewMode) = RecipeForm(
             mode = mode,
             method = METHODS.getValue(mode).first(),
@@ -184,18 +176,14 @@ data class RecipeForm(
             },
         )
 
-        /** A comma or a dot. */
         fun number(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
 
-        /** m:ss or plain seconds, from one second to ten minutes. */
         private fun window(text: String): Long? = clock(text)?.takeIf { it in 1_000..600_000 }
 
-        /** m:ss, or plain seconds. */
         fun clock(text: String): Long? = parseClockText(text)
 
         fun clockText(ms: Long): String = formatClockText(ms)
 
-        /** No trailing ",0": 18 and 16,7. */
         fun plain(value: Double, locale: Locale): String =
             if (value % 1.0 == 0.0) value.toLong().toString() else String.format(locale, "%.1f", value)
     }

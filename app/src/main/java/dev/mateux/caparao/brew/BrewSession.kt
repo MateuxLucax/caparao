@@ -4,7 +4,6 @@ import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 
-/** Pure owner of one detector run. */
 interface BrewSession {
     val doseGrams: Double
     val targetRatio: Double
@@ -36,7 +35,6 @@ interface BrewSession {
     }
 }
 
-/** Espresso and filter run state, with all detector-specific rules kept here. */
 internal class DetectorBrewSession(
     private val mode: BrewMode,
     override val doseGrams: Double,
@@ -255,7 +253,6 @@ internal class DetectorBrewSession(
             val target = steps[lastPour].targetWeightGrams ?: return false
             return guide.state.index == lastPour && weightGrams >= target - StepTracker.TOLERANCE_GRAMS
         }
-        // The pause reading can already be below the settled pre-lift water (#277).
         val ratio = if (doseGrams > 0.0 && weightGrams > 0.0) weightGrams / doseGrams else null
         return ratio == null || ratioBand(ratio, targetRatio) != RatioBand.BELOW
     }

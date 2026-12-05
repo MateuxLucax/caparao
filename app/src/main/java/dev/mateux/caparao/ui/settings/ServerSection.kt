@@ -28,7 +28,6 @@ import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.server.rememberLocalNetworkAccess
 import kotlinx.coroutines.launch
 
-/** The editable server: the shared form, Save and Remove server. */
 @Composable
 internal fun ServerSection(viewModel: ServerViewModel, actions: AppActions) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,7 +56,6 @@ internal fun ServerSection(viewModel: ServerViewModel, actions: AppActions) {
         Button(
             shapes = ButtonDefaults.shapes(),
             onClick = {
-                // Check the host, then ask for local network access now, while the user is here; the worker can't ask.
                 scope.launch {
                     if (!viewModel.checkHost(url, ServerCheck.Save)) return@launch
                     localNetworkAccess(url.trim())

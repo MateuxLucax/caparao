@@ -1,20 +1,4 @@
 #!/bin/sh
-# Builds and starts the pinned real exporter for local E2E (#166).
-#
-# The exporter [timemore-dot-prometheus-exporter] is fetched as an
-# immutable module version through `go install <module>@<commit>`; no
-# sibling checkout, git clone, or deployed server is required. The
-# binary lands under ${XDG_CACHE_HOME:-$HOME/.cache}; pinning stays the
-# commit below, so the binary is reproducible from it.
-#
-# Usage:
-#   scripts/exporter.sh build             build the pinned exporter binary
-#   scripts/exporter.sh start <output-dir>  start it (env: EXPORTER_PORT, AUTH_TOKEN)
-#
-# Env:
-#   EXPORTER_COMMIT   override the pinned commit (default below)
-#
-# [timemore-dot-prometheus-exporter]: https://github.com/MateuxLucax/timemore-dot-prometheus-exporter
 set -eu
 
 case "${1:-}" in
@@ -42,12 +26,6 @@ start() {
   port="${EXPORTER_PORT:-8099}"
   build
   mkdir -p "$out_dir"
-  # REMOTE_WRITE_URL is required by the exporter even though SQLite is the
-  # source of truth: POST /api/v1/brews commits to SQLite first and answers
-  # 2xx before any Prometheus sync. Point it at a discarded loopback address
-  # with a long sync interval so no sync is attempted during a test;
-  # Prometheus remote-write coverage lives in the exporter's own
-  # integration suite, not here (#166).
   AUTH_TOKEN="${AUTH_TOKEN:?start needs AUTH_TOKEN}" \
     LISTEN_ADDR="127.0.0.1:$port" \
     DB_PATH="$out_dir/caparao.db" \
@@ -56,5 +34,4 @@ start() {
     exec "$build_bin" >"$out_dir/server.log" 2>&1
 }
 
-# "$@": forward build/start; exit status is the command's status.
 "$@"

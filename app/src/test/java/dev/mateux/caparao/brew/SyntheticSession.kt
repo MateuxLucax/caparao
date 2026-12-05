@@ -4,24 +4,17 @@ import dev.mateux.caparao.model.ScaleReading
 import kotlin.math.round
 import kotlin.random.Random
 
-/**
- * Builds a 10 Hz stream of [TimedReading]s from segments, like a Dot would send. Weights are rounded to 0.1 g; noise
- * is uniform in ±[noise] and seeded so tests are repeatable. The scale's flow is a plausible value unless overridden.
- */
 class SyntheticSession(startMs: Long = 0, seed: Int = 1) {
     val readings = mutableListOf<TimedReading>()
 
-    /** Clock time of the next reading. */
     var nowMs = startMs
         private set
 
     private val random = Random(seed)
 
-    /** Holds [weight] for [seconds]. */
     fun hold(weight: Double, seconds: Double, noise: Double = 0.0, flow: Double? = null, overload: Boolean = false) =
         apply { emit(seconds, noise, flow, overload) { weight } }
 
-    /** Goes linearly from [from] to [to] over [seconds]; the last reading is [to]. */
     fun ramp(
         from: Double,
         to: Double,
@@ -46,7 +39,6 @@ class SyntheticSession(startMs: Long = 0, seed: Int = 1) {
     }
 }
 
-/** Feeds every reading to [detector] and returns the commands with the time each came. */
 fun BrewDetector.feed(readings: List<TimedReading>): List<Pair<Long, ScaleCommand>> =
     readings.mapNotNull { r -> onReading(r)?.let { r.atMs to it } }
 

@@ -66,7 +66,6 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.flex
 import java.util.Locale
 
-/** A step's question and the line under it. */
 @Composable
 private fun StepHeading(title: Int, text: Int? = null) {
     Text(stringResource(title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), modifier = Modifier.semantics { heading() })
@@ -74,7 +73,6 @@ private fun StepHeading(title: Int, text: Int? = null) {
     Spacer(Modifier.height(Spacing.extraSmall))
 }
 
-/** Read the label first, or fill in by hand: the label fills what it can across the steps. */
 @Composable
 internal fun StartStep(message: LabelMessage?, onRead: () -> Unit, onByHand: () -> Unit) {
     Column(
@@ -109,10 +107,6 @@ private val LabelMessage.text: Int get() = when (this) {
     LabelMessage.COULD_NOT_READ -> R.string.coffee_label_could_not_read
 }
 
-/**
- * The label lines not used yet that fit this step, as dashed chips; tapping one fills its field, or asks which when
- * more than one field is blank.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LabelLines(step: CoffeeStep, form: BagForm, draft: LabelDraft, onLine: (String) -> Unit) {
@@ -204,7 +198,6 @@ internal fun OriginFields(viewModel: CoffeeEditorViewModel, form: BagForm, other
 @Composable
 internal fun BagFields(viewModel: CoffeeEditorViewModel, form: BagForm, others: List<CoffeeBag>, now: () -> Long) {
     var picking by remember { mutableStateOf(false) }
-    // A new bag starts from the usual weight: the same roaster's last bag, and the line says so.
     val usual = remember(others, form.roaster) { usualBagWeight(others, form.roaster) }
     var prefilledFrom by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -305,7 +298,6 @@ internal fun TastingFields(
     Field(form.notes, R.string.brew_notes) { viewModel.change(form.copy(notes = it.take(500))) }
 }
 
-/** One card per part; tapping one opens its step, and Done there comes back here. */
 @Composable
 internal fun ReviewCards(form: BagForm, onEdit: (CoffeeStep) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]

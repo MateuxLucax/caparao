@@ -27,10 +27,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewLimits
 
-/**
- * Types a grinder number (#568). Grinders with 120 settings would take dozens of taps on − and +. The number opens
- * selected, so typing replaces it.
- */
 @Composable
 fun GrindInputDialog(current: Int?, onDone: (Int) -> Unit, onDismiss: () -> Unit) {
     val start = current?.toString().orEmpty()

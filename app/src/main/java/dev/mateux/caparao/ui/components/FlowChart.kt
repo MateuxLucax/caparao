@@ -25,11 +25,6 @@ import dev.mateux.caparao.brew.PourRate
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-/**
- * The live pour rate with its optional ideal band. The band's geometry and every settled point are built once per
- * reading, so each animation frame only draws them and rebuilds the tail to the moving last point; the animated flow is
- * read in the draw phase and never recomposes the chart (#321).
- */
 @Composable
 internal fun FlowChart(liveFlow: Double, animatedFlow: State<Float>, history: List<FlowPoint>, target: Double?, locale: java.util.Locale) {
     val colors = MaterialTheme.colorScheme
@@ -52,14 +47,12 @@ internal fun FlowChart(liveFlow: Double, animatedFlow: State<Float>, history: Li
                 val right = size.width - left
                 val top = stroke
                 val bottom = size.height - top
-                // The last point already holds the flow the animation eases to, so the scale holds still between frames.
                 val maxFlow = maxOf(history.maxOfOrNull { it.flow } ?: 0.0, band?.endInclusive ?: 0.0, 1.0)
                 fun y(value: Double) = bottom - (value / maxFlow).coerceIn(0.0, 1.0).toFloat() * (bottom - top)
                 val points = history.mapIndexed { index, point ->
                     val x = if (history.size == 1) right else left + (right - left) * index / (history.size - 1)
                     Offset(x, y(point.flow))
                 }
-                // Midpoint smoothing: each sample is a control point, the curve passes through the midpoints between them.
                 fun mid(a: Offset, b: Offset) = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)
                 val settled = Path()
                 if (points.size > 3) {
@@ -70,7 +63,6 @@ internal fun FlowChart(liveFlow: Double, animatedFlow: State<Float>, history: Li
                         settled.quadraticTo(control.x, control.y, middle.x, middle.y)
                     }
                 }
-                // Everything before the midpoint into the last point is settled; only this tail follows the animation.
                 val tailStart = when {
                     points.size > 3 -> mid(points[points.lastIndex - 2], points[points.lastIndex - 1])
                     points.isNotEmpty() -> points.first()

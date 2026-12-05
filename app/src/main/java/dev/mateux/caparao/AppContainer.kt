@@ -59,16 +59,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.SupervisorJob
 
-/** Manual dependency injection: builds the app's long-lived objects once (#95). */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    /** Lives as long as the process: the scale connection outlives screens and is stopped with the activity. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val settings = SettingsStore(SettingsStore.open(appContext))
 
-    /** Opt-in remote diagnostics (#333); a no-op unless the setting is on and the build carries a DSN. */
     private val sentry = SentryDiagnostics(
         context = appContext,
         prefs = settings.diagnostics,
@@ -78,7 +75,6 @@ class AppContainer(context: Context) {
         scope = scope,
     )
 
-    /** Opt-in BLE and brew lifecycle capture, retained privately only until Sentry confirms delivery. */
     private val captureWriter = CaptureWriter(
         directory = appContext.filesDir.resolve("captures"),
         scope = scope,
@@ -98,10 +94,8 @@ class AppContainer(context: Context) {
         scope.launch { settings.diagnostics.remoteDiagnosticsChanges.collect { enabled -> if (!enabled) captureWriter.clear() } }
     }
 
-    /** The seam every producer reports through: the replay capture and, while opted in, Sentry. */
     val diagnostics: Diagnostics = FanOutDiagnostics(captureWriter, sentry)
 
-    /** Public for the screen tests, which empty it between runs. */
     val database = BrewDatabase.open(appContext)
 
     val brews = BrewRepository(database.brews()) {
@@ -122,19 +116,13 @@ class AppContainer(context: Context) {
 
     private val exporter = ExporterClient()
 
-    /**
-     * Whether Android 17 local network protection would block connecting to a URL; used by [uploadRunner] and the
-     * server form. Bound to the application context, so ViewModels can hold it.
-     */
     private val localNetworkBlocked: suspend (String) -> Boolean = { url -> LocalNetwork.isBlocked(appContext, url) }
 
-    /** Upload jobs, one per brew, only with a server (#100). */
     val uploads = UploadScheduler(settings.server, WorkManagerUploadQueue(appContext, UploadWorker::class.java), brews::unsyncedIds)
     private val ratingReminders = RatingReminderScheduler(appContext, RatingReminderReceiver::class.java)
 
     init {
         scope.launch(Dispatchers.IO) {
-            // A force stop drops the app's alarms too: schedule the pending rating reminder again (#553).
             runCatching { ratingReminders.restore() }.onFailure { error ->
                 if (error is CancellationException) throw error
                 Log.w(TAG, "could not restore the rating reminder", error)
@@ -142,19 +130,15 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** Used by [UploadWorker]. */
     val uploadRunner = UploadRunner(brews, settings.server, settings.sync, exporter, localNetworkBlocked, diagnostics = diagnostics)
 
-    /** Chosen once at startup; debug variants may provide replay or a scripted source. */
     private val scaleSetup = debugHooks.createScale(appContext, scope)
         ?: ScaleSetup(ScaleClient(AndroidBleTransport(appContext), scope, diagnostics = diagnostics), SystemClock::elapsedRealtime)
     val scale: ScaleSource = scaleSetup.source
     private val brewClock = scaleSetup.clock
 
-    /** Scale mode's timer, driven from Home and the watch. */
     private val scaleTimer = ScaleTimer(scale)
 
-    /** The paired watch, if any (#107); follows one that connects later (#324) and reads [scale] when it starts. */
     val watch = WatchLink(AndroidWatchTransport(appContext), scope, scaleTimer, scale)
 
     private val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {

@@ -22,7 +22,6 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** Vibration and sound for the guided brew; the visual cue is always on. */
 @Composable
 internal fun GuideAlertsSection(viewModel: SettingsViewModel) {
     var vibrate by rememberSaveable { mutableStateOf(viewModel.guideVibration) }

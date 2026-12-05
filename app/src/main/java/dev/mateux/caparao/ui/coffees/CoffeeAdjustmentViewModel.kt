@@ -20,23 +20,17 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 data class CoffeeAdjustmentState(
-    /** Null while the bag and the recipe load, and when either is gone. */
     val recipe: Recipe? = null,
     val bagName: String = "",
-    /** The values this coffee brews with: the adjustment's, or the recipe's where it has none. */
     val grind: Int? = null,
     val temp: Int? = null,
     val dose: Double = 0.0,
     val tuned: Boolean = false,
-    /** Something differs from the recipe, so there is an adjustment to put back. */
     val adjusted: Boolean = false,
-    /** The values differ from the ones saved. */
     val dirty: Boolean = false,
-    /** Saved: the screen closes. */
     val closed: Boolean = false,
 )
 
-/** Edits what one coffee changes in one recipe: grind, water temperature and dose (#462). */
 class CoffeeAdjustmentViewModel(
     private val target: Target,
     bags: CoffeeBagRepository,
@@ -50,7 +44,6 @@ class CoffeeAdjustmentViewModel(
     private val _state = MutableStateFlow(CoffeeAdjustmentState())
     val state: StateFlow<CoffeeAdjustmentState> = _state.asStateFlow()
 
-    /** Newest first. */
     val history: StateFlow<List<BagRecipeAdjustmentHistory>> =
         adjustments.history(target.bagId, target.recipeId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -76,20 +69,16 @@ class CoffeeAdjustmentViewModel(
         }
     }
 
-    /** One grinder number finer or coarser; a recipe without a number starts at 1. */
     fun stepGrind(by: Int) = change { it.copy(grind = ((it.grind ?: 0) + by).coerceIn(BrewLimits.GRIND)) }
 
-    /** A grinder number typed in, for grinders with many settings (#568). */
     fun setGrind(value: Int) = change { it.copy(grind = value.coerceIn(BrewLimits.GRIND)) }
 
     fun stepTemp(by: Int) = change { state ->
         state.temp?.let { state.copy(temp = (it + by).coerceIn(BrewLimits.TEMPERATURE_CELSIUS)) } ?: state
     }
 
-    /** Half a gram at a time. */
     fun stepDose(by: Double) = change { it.copy(dose = (((it.dose + by) * 2).roundToInt() / 2.0).coerceIn(BrewLimits.DOSE_GRAMS)) }
 
-    /** Back to the recipe's own values; nothing is stored until Save. */
     fun reset() = change { state ->
         val recipe = state.recipe ?: return@change state
         state.copy(grind = recipe.grind, temp = recipe.waterTempCelsius, dose = recipe.doseGrams)
@@ -103,7 +92,6 @@ class CoffeeAdjustmentViewModel(
         return copy(adjusted = adjusted, dirty = saved != null && (grind != saved.grind || temp != saved.temp || dose != saved.dose))
     }
 
-    /** Stores only what differs from the recipe; a value changed by hand is no longer the tuned one. */
     fun save() {
         val state = _state.value
         val recipe = state.recipe ?: return

@@ -35,14 +35,12 @@ abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSuppor
         var latest by mutableStateOf<Brew?>(
             Brew("screen-test-widget", BrewMode.ESPRESSO, System.currentTimeMillis() - 300_000L, 28_000L, 18.0, 36.0, 4_000L, 1.3, 2.4, false, coffee = "Sítio Boa Vista"),
         )
-        // A neutral home screen behind the widget, so its rounded shape reads in both themes.
         val wallpaper = if (theme == "dark") Color(0xFF2B3038) else Color(0xFFDDE4ED)
         var rendered: View? = null
         compose.setContent {
             Box(Modifier.background(wallpaper)) {
                 key(latest) {
                     AndroidView(
-                        // The RemoteViews the provider builds, applied to a real view as on a home screen.
                         factory = { BrewWidgetProvider().views(context, 1, latest).apply(context, null).also { rendered = it } },
                         modifier = Modifier.size(180.dp, 176.dp).testTag("widget"),
                     )
@@ -52,7 +50,6 @@ abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSuppor
         compose.waitForIdle()
         compose.onNodeWithTag("widget").assertExists()
 
-        // The saved state shows the last brew: title, method label, and the suggested action.
         val saved = rendered
         assertNotNull("the applied widget view was not created", saved)
         assertWidgetText(saved!!, R.id.widget_coffee, "Sítio Boa Vista")
@@ -63,7 +60,6 @@ abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSuppor
         compose.waitForIdle()
         compose.onNodeWithTag("widget").assertExists()
 
-        // The empty state shows the empty title and the coffee action.
         val empty = rendered
         assertNotNull("the applied widget view was not created", empty)
         assertWidgetText(empty!!, R.id.widget_empty_title, text(R.string.widget_empty_title_yet))

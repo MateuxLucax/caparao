@@ -49,12 +49,6 @@ import dev.mateux.caparao.watch.WatchSnapshot
 import dev.mateux.caparao.watch.WatchState
 import dev.mateux.caparao.watch.WatchStepKind
 
-/**
- * Wear Material 3 Expressive (#109), one thing at a time: the weight large and the
- * timer under it. In Scale mode a tap on the timer starts or pauses it, a long press resets it, and tare is the edge
- * button hugging the bottom of the round screen; a brew hides it. A pour to a target draws its progress around the
- * edge, colored by the pace.
- */
 @Composable
 fun WatchScreen(
     snapshot: WatchSnapshot?,
@@ -76,7 +70,6 @@ fun WatchScreen(
                             colors = ProgressIndicatorDefaults.colors(indicatorColor = paceColor(snapshot?.guide?.paceMs)),
                         )
                     }
-                    // Clear of the edge button when it shows.
                     Box(
                         Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, bottom = if (tare) 28.dp else 0.dp),
                         contentAlignment = Alignment.Center,
@@ -98,7 +91,6 @@ fun WatchScreen(
     }
 }
 
-/** The weight against the current pour's target, while a guided brew is on a step that has one. */
 private fun pourProgress(snapshot: WatchSnapshot?): Float? {
     if (snapshot?.state != WatchState.BREWING) return null
     val target = snapshot.guide?.targetGrams?.takeIf { it > 0f } ?: return null
@@ -133,7 +125,6 @@ private fun Readout(snapshot: WatchSnapshot, onTimer: () -> Unit, onReset: () ->
         val time = WatchFormat.time(snapshot.elapsedMs)
         val timeStyle = MaterialTheme.typography.titleLarge
         if (snapshot.state == WatchState.SCALE) {
-            // Scale mode's timer, the phone Home's play and reset folded into the timer itself; a brew runs its own clock.
             Row(
                 Modifier.clip(CircleShape).combinedClickable(
                     onClickLabel = stringResource(if (snapshot.timerRunning) R.string.timer_pause else R.string.timer_start),
@@ -155,7 +146,6 @@ private fun Readout(snapshot: WatchSnapshot, onTimer: () -> Unit, onReset: () ->
         } else {
             Text(time, style = timeStyle, color = MaterialTheme.colorScheme.primary)
         }
-        // The pace shows as the arc's color; only the countdown to the next step stays in words.
         val due = WatchFormat.nextStepDueMs(snapshot)
         if (due != null) {
             Text(stringResource(R.string.guide_due_in, WatchFormat.seconds(due)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -163,7 +153,6 @@ private fun Readout(snapshot: WatchSnapshot, onTimer: () -> Unit, onReset: () ->
     }
 }
 
-/** Keeps the localized number and unit together inside the round screen's safe width. */
 @Composable
 private fun WeightReadout(weightGrams: Float) {
     val number = WatchFormat.weight(weightGrams)
@@ -197,7 +186,6 @@ private fun WeightReadout(weightGrams: Float) {
     }
 }
 
-/** "2/5 · 150 g" for a step with a target, "3/5 · Wait" without, or "Last pour done" once every step is. */
 @Composable
 private fun stepLabel(guide: WatchGuide): String {
     if (guide.index == guide.count && guide.kind == WatchStepKind.WAIT) {
@@ -217,7 +205,6 @@ private fun stepLabel(guide: WatchGuide): String {
     return stringResource(R.string.step_of, guide.index + 1, guide.count, step)
 }
 
-/** The pour's pace against the recipe, in words for TalkBack; ±5 s counts as on time (#103). */
 @Composable
 private fun paceLabel(guide: WatchGuide): String? {
     val pace = guide.paceMs ?: return null
@@ -228,7 +215,6 @@ private fun paceLabel(guide: WatchGuide): String? {
     }
 }
 
-/** The arc's color: the theme's primary on time, amber ahead, error behind. */
 @Composable
 private fun paceColor(pace: Long?): Color = when {
     pace == null -> MaterialTheme.colorScheme.primary

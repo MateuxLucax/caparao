@@ -1,10 +1,3 @@
-"""Focused tests for scripts/ci/e2e-diagnostics.py and the E2E diagnostic wrappers.
-
-Every device identifier here is fake. A stub adb records its argv and emits a multi-device inventory plus
-logcat lines containing fake serials, model names, a locally administered MAC address and a fake token.
-The tests verify the AndroidRuntime filter, line/byte bounds, sanitization of every visible device and both
-the success and failure paths of scripts/ci/e2e-ci.sh without a real emulator or phone.
-"""
 from __future__ import annotations
 
 import argparse

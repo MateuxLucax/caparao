@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The phone finds the watch by this capability to send snapshots (WatchPaths.WATCH_CAPABILITY). -->
 <resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>caparao_watch</item>

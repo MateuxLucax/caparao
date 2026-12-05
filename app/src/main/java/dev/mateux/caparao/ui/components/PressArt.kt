@@ -28,25 +28,10 @@ import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.ui.components.CupArt.drawScale
 import kotlin.math.min
 
-/**
- * The French press: a flat object in the portafilter's style, a glass beaker in a metal frame with feet, a C handle and,
- * from the steep on, a lid with a knob and a plunger whose plate is the mesh (#280). It fills with the real weight (its
- * color tells the distance from the target, no line, as the filter server), darkens while it steeps, rises off the
- * scale on removal and then lowers its plunger (#226).
- */
 object PressArt {
-    /**
-     * Coffee as it steeps, in the theme's [primary]: a light tint at the first water, a deep shade at the deadline
-     * (#302). [progress] is 0..1 of the steep.
-     */
     fun steepColor(progress: Float, primary: Color): Color =
         lerp(lerp(primary, Color.White, 0.3f), lerp(primary, Color.Black, 0.45f), progress.coerceIn(0f, 1f))
 
-    /**
-     * The press in [box], drawn in its 80 × 90 viewBox. [metal] is the frame, lid, rod and mesh; [glass] the beaker,
-     * [coffee] the water filled to [fill] (0..1.1 of the target). The lid and plunger show only when [lid] is set, and
-     * [plunger] 0 raised to 1 lowered moves the mesh from the neck into the coffee.
-     */
     fun DrawScope.drawPress(
         box: Rect,
         metal: Color,
@@ -57,7 +42,6 @@ object PressArt {
         plunger: Float,
     ) {
         val scale = min(box.width / VIEW_WIDTH, box.height / VIEW_HEIGHT)
-        // The beaker and its rod sit on the box's center line, over the scale; the handle hangs off to the right.
         val left = box.left + box.width / 2f - CENTER_X * scale
         val top = box.top + (box.height - VIEW_HEIGHT * scale) / 2f
         translate(left, top) {
@@ -108,7 +92,6 @@ object PressArt {
         )
     }
 
-    /** The C handle on the right of the beaker, starting inside it so the glass covers its join. */
     private fun handlePath(): Path = Path().apply {
         moveTo(GLASS_RIGHT - 2f, HANDLE_TOP)
         lineTo(HANDLE_RIGHT - 4f, HANDLE_TOP)
@@ -152,11 +135,6 @@ object PressArt {
     private const val MESH_HEIGHT = 2.5f
 }
 
-/**
- * The press on the scale. [fill] is 0..1.1 of the target, [coffee] its color, [plunger] 0 raised to 1 lowered, [lid]
- * whether the lid is on (from the steep on) and [lift] 0 on the scale to 1 off it. Tags: `guided-cup` on the frame,
- * `guided-server` on the press canvas.
- */
 @Composable
 fun PressOnScale(
     fill: Float,

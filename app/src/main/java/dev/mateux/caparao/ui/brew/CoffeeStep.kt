@@ -42,11 +42,6 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/**
- * Which coffee the brew uses, before weighing the beans (#291): each open bag with what is left and how long since the
- * roast, or No bag. A bag with less than the dose left says so, without blocking. Next goes on to the beans; the scale
- * is needed only from there, so the step says when it is still connecting.
- */
 @Composable
 fun CoffeeStep(
     state: BrewUiState,
@@ -80,7 +75,6 @@ fun CoffeeStep(
                     warning = if (short) stringResource(R.string.coffee_below_dose) else null,
                     testTag = "coffee-${bag.id}",
                 )
-                // What this coffee changes in the recipe, right under the bag it belongs to (#463).
                 val adjustment = state.adjustment
                 val saved = state.recipes.firstOrNull { it.id == adjustment?.recipeId }
                 if (state.bagId == bag.id && adjustment != null && saved != null) {
@@ -107,7 +101,6 @@ fun CoffeeStep(
     }
 }
 
-/** One choice of the coffee step: a radio row on a card, tinted when it is the one picked. */
 @Composable
 private fun CoffeeChoice(
     name: String,
@@ -135,10 +128,6 @@ private fun CoffeeChoice(
     }
 }
 
-/**
- * The picked coffee's adjusted grind, water temperature and dose, each with the recipe's value under it, and the two
- * ways out: edit the adjustment, or brew this once as the recipe says (#463).
- */
 @Composable
 private fun AdjustmentCard(adjustment: BagRecipeAdjustment, recipe: Recipe, followRecipe: Boolean, onFollowRecipe: (Boolean) -> Unit, onEdit: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]

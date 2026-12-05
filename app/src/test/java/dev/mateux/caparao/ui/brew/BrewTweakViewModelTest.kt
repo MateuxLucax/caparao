@@ -30,7 +30,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Grind, temperature and dose changed on the preparation screens, and the question to save them (#568). */
 class BrewTweakViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -61,7 +60,6 @@ class BrewTweakViewModelTest {
         adjustmentDao.upsert(BagRecipeAdjustmentEntity("a", "esp", grind, temp, dose, tuned = true))
     }
 
-    /** On the first preparation screen of an espresso with the recipe and bag "a". */
     private fun preparing(followRecipe: Boolean = false): BrewViewModel {
         runBlocking { recipes.save(espresso) }
         bagDao.usages.value = listOf(bag("a"))
@@ -227,7 +225,6 @@ class BrewTweakViewModelTest {
         vm.end()
     }
 
-    /** An espresso from the portafilter going on the scale to the shot's end, as BrewViewModelTest pulls one. */
     private fun shot(vm: BrewViewModel) {
         pour(0.0, 320.0, 0.5)
         hold(320.0, 1.5)

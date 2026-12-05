@@ -24,10 +24,6 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/**
- * A Material shape behind [content] that springs into the shape of [index] (#109):
- * from a circle when it first shows, from the previous shape when [index] changes. With animations off, it just is.
- */
 @Composable
 fun MorphingShape(
     index: Int,

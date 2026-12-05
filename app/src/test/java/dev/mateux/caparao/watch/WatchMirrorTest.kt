@@ -38,10 +38,8 @@ class WatchMirrorTest {
     fun withoutABrewTheScaleItselfShows() {
         val snapshot = WatchMirror.snapshot(connected, reading, null, timerRunning = true)
         assertEquals(WatchSnapshot(WatchState.SCALE, 18.2f, 0f, 12_000, timerRunning = true), snapshot)
-        // The dose step is still weighing, not brewing.
         val before = WatchBrewState(true, BrewMode.ESPRESSO, BrewPhase.WAITING_FOR_CUP, 0.0, 0.0, 0, null, emptyList(), false)
         assertEquals(WatchState.SCALE, WatchMirror.snapshot(connected, reading, before, false).state)
-        // Nor is the coffee step, which comes before the beans are weighed (#291).
         assertEquals(WatchState.SCALE, WatchMirror.snapshot(connected, reading, before.copy(beforeBrew = true), false).state)
     }
 
@@ -68,9 +66,7 @@ class WatchMirrorTest {
             guide = StepState(2, 0.4f, null, null, 3_000, null), steps = steps,
         )
         assertEquals(WatchGuide(2, 3, WatchStepKind.POUR, 150f, null, 3_000), WatchMirror.snapshot(connected, reading, brew, false).guide)
-        // All steps done: the count stays, the step is gone.
         assertEquals(WatchGuide(3, 3, null, null, null, null), WatchMirror.guide(brew.copy(guide = StepState(3, 1f, null, null, null, null))))
-        // A free brew has no guide.
         assertEquals(null, WatchMirror.snapshot(connected, reading, brew.copy(steps = emptyList(), guide = null), false).guide)
     }
 

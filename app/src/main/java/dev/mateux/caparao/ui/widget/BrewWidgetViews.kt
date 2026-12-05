@@ -11,7 +11,6 @@ import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
 
-/** Builds icon-only and pill variants; larger widths reveal the method summary and text action. */
 internal fun brewWidgetViews(
     context: Context,
     latest: Brew?,

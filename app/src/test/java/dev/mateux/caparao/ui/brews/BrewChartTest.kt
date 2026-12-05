@@ -40,10 +40,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The cached chart drawing (#320): the path is built once and revealed by a clipRect, and animations off show the
- * whole curve at once (#183).
- */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BrewChartTest {
@@ -61,7 +57,6 @@ class BrewChartTest {
     @Test
     fun theDrawInRevealsThePathFromTheLeft() {
         val bitmap = drawCurve(progress = 0.5f)
-        // The clip ends at 60 of the 10..110 path.
         assertTrue("the revealed part should show", bitmap.isRed(30, 50))
         assertTrue("the hidden part should stay clear", !bitmap.isRed(90, 50))
     }
@@ -92,7 +87,6 @@ class BrewChartTest {
             compose.waitForIdle()
             val bitmap = compose.onNodeWithTag("chart").captureFreshImage().asAndroidBitmap()
             val argb = weightColor.toArgb()
-            // The weight curve runs from 0 g at the bottom left corner of the plot to 10 g at the top right one.
             assertTrue("the start of the curve should show", bitmap.hasColorNear(36f * density, 200f * density, argb))
             assertTrue("the end of the curve should show", bitmap.hasColorNear(264f * density, 8f * density, argb))
         } finally {
@@ -125,7 +119,6 @@ class BrewChartTest {
     }
 
     private companion object {
-        /** A straight line from no weight to the axis maximum, so the curve touches both plot corners. */
         val samples = listOf(BrewSample(0, 0.0, 0.0), BrewSample(10_000, 5.0, 0.5), BrewSample(20_000, 10.0, 0.0))
     }
 }

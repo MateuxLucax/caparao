@@ -81,7 +81,6 @@ abstract class HomeModeSelectorTest(
             val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
             node.boundsInRoot
         }
-        // One shared size and maxLines = 1: every label is one line at both 320 dp and 360 dp screen widths.
         val lineHeight = labels.first().height
         labels.drop(1).forEach { label ->
             assertEquals("labels keep one shared line height at ${fontScale}× text", lineHeight, label.height, 0.5f)

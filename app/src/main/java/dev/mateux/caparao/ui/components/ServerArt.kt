@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.components
 
 import androidx.compose.ui.graphics.Path
 
-/** Shared server silhouettes for the filter checklist and guided brew illustrations. */
 internal object ServerArt {
     fun bodyPath(top: Float = 60.5f): Path = Path().apply {
         moveTo(46f, top)

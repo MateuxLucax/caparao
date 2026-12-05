@@ -35,7 +35,6 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** A saved brew: its numbers, the weight and flow curves, and delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrewDetailScreen(
@@ -81,7 +80,6 @@ fun BrewDetailScreen(
                     "${stringResource(R.string.brew_detail_flow)} (${stringResource(R.string.unit_grams_per_second)})",
                 )
                 if (state.samples.isNotEmpty()) {
-                    // The curve starts at the first drop, not at the tare; the wait is the first-drop metric above.
                     Text(
                         stringResource(R.string.brew_chart_origin),
                         style = MaterialTheme.typography.bodyMedium,
@@ -102,7 +100,6 @@ fun BrewDetailScreen(
     }
 }
 
-/** The brew's recipe and notes, or the form to edit them. */
 @Composable
 private fun NotesCard(state: BrewDetailUiState, viewModel: BrewDetailViewModel) {
     val brew = state.brew ?: return

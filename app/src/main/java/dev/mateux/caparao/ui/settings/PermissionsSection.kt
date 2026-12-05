@@ -15,7 +15,6 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.ui.components.AppActions
 import kotlinx.coroutines.launch
 
-/** Nearby devices (Bluetooth): granted or not, re-checked when the app comes back from the system settings. */
 @Composable
 internal fun PermissionsSection(actions: AppActions) {
     var granted by remember { mutableStateOf(actions.bluetoothPermissionGranted()) }
@@ -27,7 +26,6 @@ internal fun PermissionsSection(actions: AppActions) {
     if (!granted) {
         Button(shapes = ButtonDefaults.shapes(), onClick = {
             scope.launch {
-                // After a "don't ask again", the request returns at once without a dialog: the settings are the way.
                 granted = actions.requestBluetoothPermissions()
                 if (!granted) actions.openAppSettings()
             }

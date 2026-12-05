@@ -113,9 +113,9 @@ class CaptureWriterTest {
     fun writerOverrunProducesAnExplicitIncompleteFooter() = runTest {
         val directory = tempDir()
         val recorder = recorder(directory, { 1_000_000_000L }, this, limits = limits(queueCapacity = 2))
-        assertTrue(recorder.start()) // session_started uses one queue slot before the writer is scheduled
+        assertTrue(recorder.start())
         notifyWeight(recorder, zeroWeight)
-        notifyWeight(recorder, zeroWeight) // fills the bounded queue and stops capture
+        notifyWeight(recorder, zeroWeight)
 
         val result = recorder.stop() as CaptureWriterState.Ready
         assertFalse(result.complete)
@@ -542,7 +542,7 @@ class CaptureWriterTest {
         )
 
         recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
-        runCurrent() // The session is published with the marker already enqueued.
+        runCurrent()
         recorder.notification(
             byteArrayOf(1, 2, 3),
             DiagnosticFrameClassification(completedFrames = listOf(DiagnosticFrameType.WEIGHT), hasPartialFrame = false),
@@ -637,7 +637,6 @@ class CaptureWriterTest {
         assertFalse(sentFiles.contains(inProgress))
         assertTrue(inProgress.exists())
         assertTrue(sentFiles.isEmpty())
-        // Disable consent so clearing the live session does not schedule its normal upload.
         enabled = false
         recorder.clear()
         directory.deleteRecursively()
@@ -790,7 +789,6 @@ class CaptureWriterTest {
         DiagnosticFrameClassification(listOf(DiagnosticFrameType.WEIGHT), false),
     )
 
-    /** All tests pass the active TestScope, whose scheduler is shared with the recorder's writer dispatcher. */
     private fun testSchedulerFor(scope: kotlinx.coroutines.CoroutineScope) =
         (scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as? kotlinx.coroutines.test.TestDispatcher)?.scheduler
             ?: error("Test scope must use a TestDispatcher")

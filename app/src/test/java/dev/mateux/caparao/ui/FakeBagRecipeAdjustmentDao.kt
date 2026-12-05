@@ -6,7 +6,6 @@ import dev.mateux.caparao.data.local.BagRecipeAdjustmentHistoryEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** The adjustment DAO's behaviour in memory; the real queries are tested in BagRecipeAdjustmentRepositoryTest. */
 class FakeBagRecipeAdjustmentDao : BagRecipeAdjustmentDao {
     val adjustments = MutableStateFlow<List<BagRecipeAdjustmentEntity>>(emptyList())
     val history = MutableStateFlow<List<BagRecipeAdjustmentHistoryEntity>>(emptyList())

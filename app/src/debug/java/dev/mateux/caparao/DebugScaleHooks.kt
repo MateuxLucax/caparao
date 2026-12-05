@@ -11,7 +11,6 @@ import dev.mateux.caparao.data.scale.ScriptedScaleHttpServer
 import dev.mateux.caparao.data.scale.ScriptedScaleSource
 import kotlinx.coroutines.CoroutineScope
 
-/** Debug and benchmark startup: scale simulation and fixture seeding stay out of shipping code. */
 class DebugScaleHooks : DebugHooks {
     private var intent: Intent? = null
     private var fresh = false

@@ -100,7 +100,7 @@ class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.fl
         }
 
         private fun absorption(dose: Double, hours: Double): Double = dose * KA / (KA - KE) * (kotlin.math.exp(-KE * hours) - kotlin.math.exp(-KA * hours))
-        private const val KA = 2.772588722239781 // ln(2) / 0.25 h
-        private const val KE = 0.13862943611198905 // ln(2) / 5 h
+        private const val KA = 2.772588722239781
+        private const val KE = 0.13862943611198905
     }
 }

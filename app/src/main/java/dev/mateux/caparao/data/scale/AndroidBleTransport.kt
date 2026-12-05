@@ -34,25 +34,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * [BleTransport] on the platform [BluetoothGatt] API, without a library (#86). The flow mirrors
- * the probe that ran against a real Dot.
- *
- * Why it is shaped this way: Android allows one GATT operation in flight and reports each result on a binder thread.
- * Every step therefore sets a single [pending] slot, starts the operation, and suspends until its callback completes
- * the slot or a timeout fires, so a lost callback cannot stall the session. [opMutex] keeps [open] and [write] from
- * interleaving. Callbacks only touch volatile or atomic state, so no handler thread is needed.
- *
- * Privacy: the device name and address are used to match and connect, never logged or put in an exception message;
- * the only place the address leaves is [scan]'s return value.
- */
-@SuppressLint("MissingPermission") // callers check readiness() before scan, open or write
+@SuppressLint("MissingPermission")
 class AndroidBleTransport(context: Context) : BleTransport {
     private val context = context.applicationContext
     private val adapter: BluetoothAdapter? = this.context.getSystemService(BluetoothManager::class.java)?.adapter
 
-    // Notifications arrive at 10 Hz and must not be dropped: the buffer is large and never overwrites. With no
-    // collector yet, tryEmit just discards, which is right (nobody asked for this connection's events).
     private val sharedEvents = MutableSharedFlow<BleEvent>(replay = 0, extraBufferCapacity = EVENT_BUFFER)
     override val events: SharedFlow<BleEvent> = sharedEvents
 
@@ -66,9 +52,7 @@ class AndroidBleTransport(context: Context) : BleTransport {
     private val pending = AtomicReference<Step?>(null)
     private val gatt = AtomicReference<BluetoothGatt?>(null)
     @Volatile private var writeChar: BluetoothGattCharacteristic? = null
-    // True once open() succeeded and until the link drops or close() runs: only then does a drop mean LinkLost.
     private val opened = AtomicBoolean(false)
-    // HCI status of the last disconnect of the current attempt, or [CLOSED]; null while the link is up.
     @Volatile private var linkDown: Int? = null
     @Volatile private var bondReceiver: BroadcastReceiver? = null
 
@@ -82,12 +66,8 @@ class AndroidBleTransport(context: Context) : BleTransport {
     private fun granted(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    // --- scan ----------------------------------------------------------------------------------------------------
-
     override suspend fun scan(timeoutMs: Long): String? {
         val scanner = adapter?.bluetoothLeScanner ?: throw BleException(BleException.Reason.FAILED, "no BLE scanner")
-        // A bonded Dot still advertises, so scan results are enough; no name filter because some stacks only match
-        // the name in the scan response, and the app-side check is cheap.
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         return withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
@@ -105,17 +85,13 @@ class AndroidBleTransport(context: Context) : BleTransport {
                         }
                     }
                 }
-                // Covers the timeout and cancellation paths; stopping an already stopped scan is harmless.
                 cont.invokeOnCancellation { scanner.stopScan(callback) }
                 scanner.startScan(null, settings, callback)
             }
         }
     }
 
-    // Never match a bare "dot": other devices (and bonded phones' accessories) use it.
     private fun isDot(name: String) = name == DOT_NAME || name.contains(DOT_MODEL)
-
-    // --- open ----------------------------------------------------------------------------------------------------
 
     override suspend fun open(address: String) = opMutex.withLock {
         close()
@@ -128,7 +104,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
                 null
             } ?: throw BleException(BleException.Reason.FAILED, "invalid device")
             connect(device)
-            // Handshake order is the one verified on a Dot: MTU, bond, discovery, notifications.
             expectSuccess(step(Kind.MTU, "mtu") { gatt.get()?.requestMtu(MTU) == true }, "mtu")
             bond(device)
             expectSuccess(step(Kind.DISCOVER, "discovery") { gatt.get()?.discoverServices() == true }, "discovery")
@@ -144,7 +119,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
         }
     }
 
-    /** Up to [CONNECT_ATTEMPTS] tries: the first connection after a long idle often fails with status 133. */
     private suspend fun connect(device: BluetoothDevice) {
         var lastStatus: Int? = null
         repeat(CONNECT_ATTEMPTS) { attempt ->
@@ -152,31 +126,28 @@ class AndroidBleTransport(context: Context) : BleTransport {
             linkDown = null
             val result = try {
                 step(Kind.CONNECT, "connect") {
-                    @Suppress("DEPRECATION") // the transport overload is still how to force LE on API 31+
+                    @Suppress("DEPRECATION")
                     gatt.set(device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE))
                     true
                 }
             } catch (e: BleException) {
-                LINK_DOWN // a timeout is retried like a drop
+                LINK_DOWN
             }
             if (result == BluetoothGatt.GATT_SUCCESS) return
             lastStatus = linkDown
             gatt.getAndSet(null)?.close()
         }
-        // A Dot bonded to another phone drops us with 0x3E before anything else happens.
         if (lastStatus == HCI_CONNECTION_FAILED) {
             throw BleException(BleException.Reason.PAIRING_REFUSED, "the scale refused the connection")
         }
         throw BleException(BleException.Reason.FAILED, "could not connect")
     }
 
-    /** Bonding is required: the Dot streams only on an encrypted link. */
     private suspend fun bond(device: BluetoothDevice) {
         if (device.bondState == BluetoothDevice.BOND_BONDED) return
         val code = try {
             step(Kind.BOND, "bonding", BOND_TIMEOUT_MS) {
                 registerBondReceiver()
-                // Re-check after registering so a bond that finished in between is not missed.
                 when (device.bondState) {
                     BluetoothDevice.BOND_BONDED -> {
                         complete(Kind.BOND, BluetoothGatt.GATT_SUCCESS)
@@ -208,7 +179,7 @@ class AndroidBleTransport(context: Context) : BleTransport {
             step(Kind.CCCD, "notifications") {
                 val g = gatt.get() ?: return@step false
                 if (!g.setCharacteristicNotification(notify, true)) return@step false
-                @Suppress("DEPRECATION") // the value-less overloads are the only ones below API 33
+                @Suppress("DEPRECATION")
                 if (Build.VERSION.SDK_INT >= 33) {
                     g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) ==
                         BluetoothStatusCodes.SUCCESS
@@ -221,15 +192,13 @@ class AndroidBleTransport(context: Context) : BleTransport {
         )
     }
 
-    // --- write ---------------------------------------------------------------------------------------------------
-
     override suspend fun write(frame: ByteArray) = opMutex.withLock {
         val g = gatt.get()
         val c = writeChar
         if (g == null || c == null || !opened.get()) throw BleException(BleException.Reason.FAILED, "not connected")
         expectSuccess(
             step(Kind.WRITE, "write") {
-                @Suppress("DEPRECATION") // the value-taking overload only exists on API 33+
+                @Suppress("DEPRECATION")
                 if (Build.VERSION.SDK_INT >= 33) {
                     g.writeCharacteristic(c, frame, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) ==
                         BluetoothStatusCodes.SUCCESS
@@ -243,10 +212,7 @@ class AndroidBleTransport(context: Context) : BleTransport {
         )
     }
 
-    // --- close ---------------------------------------------------------------------------------------------------
-
     override fun close() {
-        // Clear the flag first: a deliberate close is not a LinkLost.
         opened.set(false)
         linkDown = CLOSED
         writeChar = null
@@ -258,17 +224,10 @@ class AndroidBleTransport(context: Context) : BleTransport {
         }
     }
 
-    // --- step plumbing -------------------------------------------------------------------------------------------
-
-    /**
-     * Runs one GATT operation: [start] returns true when the stack accepted it, then this suspends until the matching
-     * callback (or a disconnect) completes the slot. Returns the GATT status, or [LINK_DOWN] / [BOND_REFUSED].
-     */
     private suspend fun step(kind: Kind, label: String, timeoutMs: Long = STEP_TIMEOUT_MS, start: () -> Boolean): Int {
         val step = Step(kind)
         pending.set(step)
         try {
-            // A disconnect that landed before the slot existed would otherwise be waited out.
             if (linkDown != null) return LINK_DOWN
             if (!start()) throw BleException(BleException.Reason.FAILED, "$label was rejected")
             return withTimeoutOrNull(timeoutMs) { step.done.await() }
@@ -300,8 +259,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
         }
     }
 
-    // --- bond broadcasts -----------------------------------------------------------------------------------------
-
     private fun registerBondReceiver() {
         unregisterBondReceiver()
         var bonding = false
@@ -312,7 +269,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
                 when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)) {
                     BluetoothDevice.BOND_BONDING -> bonding = true
                     BluetoothDevice.BOND_BONDED -> complete(Kind.BOND, BluetoothGatt.GATT_SUCCESS)
-                    // NONE after BONDING means the user or the scale said no; NONE alone is a stale state.
                     BluetoothDevice.BOND_NONE -> if (bonding) complete(Kind.BOND, BOND_REFUSED)
                 }
             }
@@ -321,8 +277,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
         context.registerReceiver(
             receiver,
             IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED),
-            // The stack sends it; the probe received it this way on a real phone. Android 12 ignores the flag (its
-            // receivers are exported anyway), so the inlined API 33 constant is harmless there.
             @SuppressLint("InlinedApi") Context.RECEIVER_EXPORTED,
         )
     }
@@ -333,19 +287,16 @@ class AndroidBleTransport(context: Context) : BleTransport {
         try {
             context.unregisterReceiver(receiver)
         } catch (_: IllegalArgumentException) {
-            // already unregistered by a concurrent close
         }
     }
 
-    @Suppress("DEPRECATION") // the typed overload only exists on API 33+
+    @Suppress("DEPRECATION")
     private fun bluetoothDevice(intent: Intent): BluetoothDevice? =
         if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
         } else {
             intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
         }
-
-    // --- GATT callbacks (binder threads) -------------------------------------------------------------------------
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
@@ -355,7 +306,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
             }
             linkDown = status
             pending.get()?.done?.complete(LINK_DOWN)
-            // After open() the drop is news for the client; during open() the failing step reports it instead.
             if (opened.compareAndSet(true, false)) {
                 gatt.getAndSet(null)?.close()
                 sharedEvents.tryEmit(BleEvent.LinkLost)
@@ -372,7 +322,6 @@ class AndroidBleTransport(context: Context) : BleTransport {
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) =
             complete(Kind.WRITE, status)
 
-        // API 33+ calls this overload; below that, the deprecated one that follows.
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
             sharedEvents.tryEmit(BleEvent.Notification(value.copyOf()))
         }
@@ -394,14 +343,11 @@ class AndroidBleTransport(context: Context) : BleTransport {
         const val BOND_TIMEOUT_MS = 60_000L
         const val EVENT_BUFFER = 1024
 
-        // Step results that are not GATT statuses (those are small non-negative numbers).
         const val LINK_DOWN = -1
         const val BOND_REFUSED = -2
 
-        // Value of linkDown after a deliberate close().
         const val CLOSED = -3
 
-        // HCI reasons the Dot uses when it is bonded to another phone.
         const val HCI_CONNECTION_FAILED = 0x3E
         const val HCI_REMOTE_TERMINATED = 0x13
 

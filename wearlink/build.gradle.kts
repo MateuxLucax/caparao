@@ -1,4 +1,3 @@
-// Pure Kotlin shared by :app and :wear: what goes over the Wearable Data Layer (#107).
 plugins {
     id("org.jetbrains.kotlin.jvm")
 }

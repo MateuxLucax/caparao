@@ -14,11 +14,9 @@ import kotlinx.coroutines.flow.stateIn
 data class HomeUiState(
     val scale: ScaleState = ScaleState.Idle,
     val reading: ScaleReading? = null,
-    /** Whether the scale's timer was started from here; the Dot does not report it. */
     val timerRunning: Boolean = false,
 )
 
-/** The live scale readout: connection, weight, flow, battery, and the tare and timer controls. */
 class HomeViewModel(private val scale: ScaleSource, private val timer: ScaleTimer = ScaleTimer(scale)) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(scale.state, scale.reading, timer.running) { state, reading, running ->
@@ -31,7 +29,6 @@ class HomeViewModel(private val scale: ScaleSource, private val timer: ScaleTime
 
     fun resetTimer() = timer.reset()
 
-    /** After the user fixed what stopped the connection (Bluetooth, permission). */
     fun retry() {
         scale.stop()
         scale.start()

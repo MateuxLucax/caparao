@@ -39,7 +39,6 @@ import dev.mateux.caparao.ui.components.NotesForm
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** Coffee (the open bags to pick), grind and temperature. Ratings are edited after the coffee cools (#464). */
 @Composable
 fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -79,7 +78,6 @@ fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm
     }
 }
 
-/** Five stars; tapping the current rating clears it. */
 @Composable
 fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
     val still = animationsOff()
@@ -88,7 +86,6 @@ fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
         Text(stringResource(R.string.brew_rating), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         (1..5).forEach { star ->
             val filled = rating != null && star <= rating
-            // A star that fills or empties springs from a little smaller back to its resting size; the tap gives a tick.
             val pop = remember { Animatable(1f) }
             val shown = remember { mutableStateOf(filled) }
             LaunchedEffect(filled) {

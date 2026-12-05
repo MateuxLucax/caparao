@@ -24,7 +24,6 @@ data class CaptureUiState(
     val history: CaptureHistory = CaptureHistory(),
 )
 
-/** Controls opt-in diagnostics and the bounded brew capture that is uploaded to Sentry. */
 class CaptureViewModel(
     private val capture: DiagnosticCapture,
     private val prefs: DiagnosticsPrefs,

@@ -9,9 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 
-/** Static, flat-filled side view used by the espresso portafilter preparation step. */
 object PortafilterArt {
-    /** Draws the portafilter at 68% of the available width, centered, using [metal] and [handle] as fill colors. */
     fun DrawScope.drawPortafilter(metal: Color, handle: Color) {
         val artWidth = 95f
         val artHeight = 37.5f

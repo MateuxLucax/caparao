@@ -77,7 +77,6 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** One brew: dose, then live with the detector driving it, then the saved result. Keeps the screen on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrewScreen(
@@ -97,12 +96,9 @@ fun BrewScreen(
     val feedback = remember { GuideFeedback(context) }
     DisposableEffect(feedback) { onDispose { feedback.release() } }
     LaunchedEffect(viewModel) { viewModel.alerts.collect(feedback::play) }
-    // Closing while brewing asks before stopping (a stray gesture shouldn't end the shot); before the brew starts it just
-    // closes, as nothing is recorded yet.
     var confirmStop by rememberSaveable { mutableStateOf(false) }
     val finish = onClose
     var remindToRate by rememberSaveable { mutableStateOf(viewModel.remindToRate) }
-    // The Notifications rationale, shown once before the system prompt the first time the reminder needs it (#465).
     var showReminderPermissionRationale by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val declineReminderPermission = {
@@ -153,7 +149,6 @@ fun BrewScreen(
             remindToRate = true
             viewModel.setRemindToRate(true)
         } else if (viewModel.ratingNotificationsPermissionAsked) {
-            // Asked once and not granted: the switch stays off without nagging; App settings is the way (#465).
             remindToRate = false
         } else {
             showReminderPermissionRationale = true
@@ -162,8 +157,6 @@ fun BrewScreen(
     val closeBrew = {
         if (state.step == BrewStep.LIVE && (state.phase == BrewPhase.BREWING || state.phase == BrewPhase.PAUSED)) confirmStop = true else onClose()
     }
-    // Back goes one step back before Live (#185): Beans to Coffee or Dose, Coffee to Dose, Prepare to Beans (one screen at a time, #567); on the Dose step it closes the brew.
-    // In Live it asks to restart the brew, which drops what was recorded (#287); the X keeps the stop dialog above.
     var confirmRestart by rememberSaveable { mutableStateOf(false) }
     val back = {
         when (state.step) {
@@ -206,7 +199,6 @@ fun BrewScreen(
             dismissLabel = R.string.keep_brewing,
         )
     }
-    // The press deadline keeps the surface (#302): its alert is the screen's motion, vibration and sound, not a color.
     val screenColor = MaterialTheme.colorScheme.surface
     val contentColor = MaterialTheme.colorScheme.onSurface
     Scaffold(
@@ -224,7 +216,6 @@ fun BrewScreen(
                     navigationIconContentColor = contentColor,
                     actionIconContentColor = contentColor,
                 ),
-                // The X closes the whole brew from every step but the summary, which closes through Back (#185).
                 actions = {
                     if (state.step != BrewStep.SUMMARY) {
                         IconButton(shapes = IconButtonDefaults.shapes(), onClick = closeBrew) {
@@ -236,13 +227,11 @@ fun BrewScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            // The milestone bar stays while the recipe guide runs. French press past its last step is serving: remove, press, serve.
             val serving = state.guide?.let { it.index >= state.steps.size } == true
             GuideIndicator(
                 state.mode,
                 guideStage(state.mode, state.step, state.phase, serving),
                 Modifier.padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
-                // A free French press has no recipe steps to split the Brew segment into.
                 steps = if (state.recipe != null) state.steps else emptyList(),
                 stepIndex = state.guide?.index,
                 coffee = state.bags.isNotEmpty(),
@@ -251,7 +240,6 @@ fun BrewScreen(
             )
             val still = animationsOff()
             val density = LocalDensity.current
-            // The guide is part of the live step, keyed apart so it can slide in on its own when the first step opens.
             AnimatedContent(
                 state.step to (state.guide != null),
                 Modifier.weight(1f).fillMaxWidth(),
@@ -300,7 +288,6 @@ fun BrewScreen(
 
 private const val PAUSED_RING_ALPHA = 0.45f
 
-/** How long the espresso screen waits for the cup before it offers "Tare now". */
 private const val TARE_LINK_DELAY_MS = 5_000L
 
 @Composable
@@ -326,7 +313,6 @@ private const val ROLL_MS = 600
 
 @Composable
 private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boolean, onConfirmStop: () -> Unit) {
-    // The ring comes back from its paused color instead of jumping when the brew resumes.
     var wasPaused by remember { mutableStateOf(false) }
     if (state.phase == BrewPhase.PAUSED) {
         wasPaused = true
@@ -334,7 +320,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
         return
     }
     if (guided) {
-        // A French press steep still running asks first; one stray tap would end it for good (#222).
         GuidedStep(state, onDone = { if (state.mode == BrewMode.FRENCH_PRESS && !state.frenchPressDeadlineReached) onConfirmStop() else viewModel.stop() })
         return
     }
@@ -347,7 +332,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
         val espresso = state.mode == BrewMode.ESPRESSO
         GuideHeader(guideStage(state.mode, state.step, state.phase), espresso = espresso)
         if (!state.connected) {
-            // A French press pouring when the scale drops keeps counting; say so instead of asking to start a brew.
             val dropped = state.mode == BrewMode.FRENCH_PRESS && brewing
             Text(stringResource(if (dropped) R.string.guide_scale_dropped else R.string.scale_needed), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         }
@@ -359,7 +343,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
                 timerRunning = brewing,
                 modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.85f),
                 ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
-                // Espresso opens on its first drop (#194); filter opens on first water. Both roll through tare.
                 started = when (state.mode) {
                     BrewMode.ESPRESSO, BrewMode.FILTER -> brewing || state.phase == BrewPhase.DONE
                     BrewMode.FRENCH_PRESS -> true
@@ -368,7 +351,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
                 respectMotionSetting = state.mode == BrewMode.FILTER,
                 initialRingAlpha = if (wasPaused) PAUSED_RING_ALPHA else 1f,
                 flowCue = espresso,
-                // The cup and the first drop share one screen (#458): the tare shows where the timer will run.
                 timerText = if (espresso && state.phase == BrewPhase.TARING) stringResource(R.string.taring) else null,
                 timerColor = when (state.window) {
                     BrewUiState.Window.INSIDE -> MaterialTheme.colorScheme.tertiary
@@ -393,8 +375,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
             }
         }
         when (state.phase) {
-            // No button asks to confirm the cup (#458). A cup that was already on the scale never shows up as a rise,
-            // so after a short wait a quiet link offers the tare by hand.
             BrewPhase.WAITING_FOR_CUP -> {
                 var offerTare by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { delay(TARE_LINK_DELAY_MS); offerTare = true }
@@ -425,7 +405,6 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
     }
 }
 
-/** Free and guided filter share the same lift pause: the clock and guide hold until the dripper returns. */
 @Composable
 private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
     Column(
@@ -467,7 +446,6 @@ private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
     }
 }
 
-/** The tare never read zero, even after the retry: the problem, what to do, and Retry. Nothing is recorded. */
 @Composable
 private fun TareFailed(connected: Boolean, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -504,7 +482,6 @@ private fun SummaryStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
     ) {
-        // The result springs open.
         val still = animationsOff()
         val open = remember { Animatable(if (still) 1f else 0.85f) }
         LaunchedEffect(Unit) { open.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
@@ -517,7 +494,6 @@ private fun SummaryStep(
             if (brew.interrupted) {
                 Text(stringResource(R.string.brew_interrupted), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
             }
-            // Espresso's result counts up and its curve draws in (#198); the other modes show their numbers as they are.
             val espressoResult = brew.mode == BrewMode.ESPRESSO
             BrewNumbers(brew, countUp = espressoResult)
             if (espressoResult && state.curve.isNotEmpty()) {
@@ -530,7 +506,6 @@ private fun SummaryStep(
                 )
             }
         }
-        // Rating waits until the coffee can be tasted (#464): a reminder by default, or right away.
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,

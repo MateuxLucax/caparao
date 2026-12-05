@@ -17,7 +17,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The ring turns with the band, and snaps instead of easing when the system turns animations off (#192). */
 @RunWith(AndroidJUnit4::class)
 class RingColorAnimationTest {
     @get:Rule

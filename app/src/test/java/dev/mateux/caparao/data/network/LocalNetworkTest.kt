@@ -10,7 +10,6 @@ import java.net.UnknownHostException
 class LocalNetworkTest {
     private val resolved = mutableListOf<String>()
 
-    /** Resolves every host to [ips] (IP literals, so no real DNS lookup) and records the lookups. */
     private fun resolver(vararg ips: String): (String) -> Array<InetAddress> = { host ->
         resolved += host
         ips.map { InetAddress.getByName(it) }.toTypedArray()
@@ -18,7 +17,6 @@ class LocalNetworkTest {
 
     @Test
     fun hostResolvingToAPrivateAddressIsLocal() {
-        // The reported case: a public-looking name that resolves to the LAN.
         assertTrue(LocalNetwork.isLocal("https://coffee.example.com", resolver("192.168.2.15")))
         assertEquals(listOf("coffee.example.com"), resolved)
     }

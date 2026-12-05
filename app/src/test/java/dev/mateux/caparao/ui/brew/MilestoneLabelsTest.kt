@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Milestone names on a 320 dp phone: each fits its weighted segment on one line at the minimum size. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class MilestoneLabelsTest(
@@ -54,7 +53,6 @@ abstract class MilestoneLabelsTest(
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
                 AppTheme {
-                    // 320 dp wide, with the 24 dp side padding the brew screen gives the indicator.
                     Box(Modifier.width(320.dp)) {
                         GuideIndicator(
                             mode,
@@ -107,7 +105,6 @@ class FilterMilestoneLabelsPortugueseTest : MilestoneLabelsTest(
     List(10) { RecipeStep(StepKind.POUR, null, 0) },
 )
 
-/** Narrower than the names can fit in pt-BR: the indicator shows the current name alone instead of clipping the rest. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "pt-rBR-w280dp-h640dp-notnight-xxhdpi")

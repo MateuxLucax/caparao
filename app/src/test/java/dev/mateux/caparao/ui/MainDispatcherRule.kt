@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
-/** Runs viewModelScope on a test dispatcher: there is no Android main looper on the JVM. [dispatcher] lets a test run its delays. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule : TestWatcher() {
     val dispatcher = UnconfinedTestDispatcher()

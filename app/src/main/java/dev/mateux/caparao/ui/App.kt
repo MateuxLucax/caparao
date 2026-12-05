@@ -100,7 +100,6 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.serialization.Serializable
 
-/** The bottom-bar tabs, in order. */
 enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     HOME(R.string.tab_home, R.drawable.ic_home),
     RECIPES(R.string.tab_recipes, R.drawable.ic_menu_book),
@@ -109,13 +108,6 @@ enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int
     ANALYTICS(R.string.tab_analytics, R.drawable.ic_analytics),
 }
 
-/**
- * Onboarding on first launch, then the tabs under a top bar with the name and the scale connection.
- * The activity owns the scale connection so configuration changes can reuse it; resume still retries (#364).
- *
- * [shortcut] is the launcher shortcut still to apply (#116), consumed with [onShortcutConsumed] once [Main] has opened
- * its destination. It waits here, above the onboarding gate, so a first run still onboards and then honors it.
- */
 @Composable
 fun App(
     viewModels: AppViewModels,
@@ -147,7 +139,6 @@ fun App(
     }
 }
 
-/** The tabs, or a brew on top of them while one is open. */
 @Composable
 private fun Main(
     viewModels: AppViewModels,
@@ -160,14 +151,12 @@ private fun Main(
     entryStoreProvider: ViewModelStoreProvider?,
 ) {
     val backStack = rememberNavBackStack(Destination.Tabs)
-    // Settings and its detail entries must observe the same capture instance: each instance refreshes pending uploads.
     val viewModelFactory = viewModels.factory
     val settingsServer: ServerViewModel = viewModel(key = "server-settings", factory = viewModelFactory)
     val settingsScale: ScaleStatusViewModel = viewModel(factory = viewModelFactory)
     val settingsDiagnostics: CaptureViewModel = viewModel(factory = viewModelFactory)
     val openBrew = remember { mutableStateOf<OpenBrew?>(null) }
     var shortcutTab by remember { mutableStateOf<Tab?>(null) }
-    // Each entry's own system-back policy: a screen registers one when back does more than pop it (#352).
     val backActions = remember { mutableStateMapOf<Destination, () -> Unit>() }
     val density = LocalDensity.current
     val viewModelStoreDecorator: ViewModelStoreNavEntryDecorator<NavKey> = if (entryStoreProvider == null) {
@@ -180,9 +169,6 @@ private fun Main(
         while (backStack.size > 1) backStack.removeLastOrNull()
     }
 
-    // Navigation 3 owns system back (#352): a screen with custom back (brew steps, discarding a dirty recipe) registers
-    // it; every other screen just pops itself, guarded so a second gesture during the exit transition cannot empty
-    // the stack.
     fun handleBack() {
         val top = backStack.lastOrNull() ?: return
         val action = backActions[top]
@@ -245,8 +231,6 @@ private fun Main(
                 val close = remember(brew, shown) {
                     var ended = false
                     {
-                        // Idempotent: a second close or system back during the exit transition must not end the brew
-                        // again or pop the entry underneath (#352).
                         if (!ended) {
                             ended = true
                             brew.end()
@@ -286,7 +270,6 @@ private fun Main(
                 BrewRatingScreen(
                     viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) },
                     onClose = { backStack.popEntry(shown) },
-                    // The suggestion takes the rating's place, so Back from it does not return to the form.
                     onSuggest = {
                         backStack.add(Destination.Suggestion(shown.id))
                         backStack.remove(shown)
@@ -365,13 +348,8 @@ private fun Main(
     )
 }
 
-/**
- * The brew screen on top of the tabs (#116): its [mode], whether it is [running], and how to [close] it. A launcher
- * shortcut consults it before ending a brew or reopening a mode that is already on screen.
- */
 private class OpenBrew(val mode: BrewMode, val running: () -> Boolean, val close: () -> Unit)
 
-/** The registrar a screen uses to claim system back for [key]; stable per entry so registration does not churn (#352). */
 @Composable
 private fun rememberSystemBack(
     key: Destination,
@@ -380,7 +358,6 @@ private fun rememberSystemBack(
     { action -> if (action == null) backActions.remove(key) else backActions[key] = action }
 }
 
-/** Each entry's key is saved by Navigation 3 across rotation and process recreation. */
 @Serializable
 internal sealed interface Destination : NavKey {
     @Serializable data object Tabs : Destination
@@ -446,7 +423,6 @@ private fun Tabs(
     LaunchedEffect(shortcutTab) {
         shortcutTab?.let { tab = it; onShortcutTabConsumed() }
     }
-    // The Home one, so the bar and the screen share a connection state.
     val scale: HomeViewModel = viewModel(factory = viewModelFactory)
     Scaffold(
         modifier = Modifier.nestedScroll(scrollConnection),

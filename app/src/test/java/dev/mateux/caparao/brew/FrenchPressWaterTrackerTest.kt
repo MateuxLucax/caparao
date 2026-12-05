@@ -15,10 +15,6 @@ import org.junit.Test
 import java.io.File
 import kotlin.system.measureNanoTime
 
-/**
- * The live settled water (#322) is the reference [FrenchPressWater.of] at every reading, over every French press
- * session and scripted scenario, and its cost does not grow with the steep.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FrenchPressWaterTrackerTest {
     @Test
@@ -34,7 +30,6 @@ class FrenchPressWaterTrackerTest {
         assertTrue("the scenarios are in src/test/resources/scenarios", scenarios.isNotEmpty())
         var checked = 0
         for (file in scenarios) {
-            // A scenario that fails before the first weight has no reading to feed.
             val readings = scenario(file.readText())
             if (readings.isEmpty()) continue
             assertMatchesReference(readings, file.name)
@@ -58,7 +53,6 @@ class FrenchPressWaterTrackerTest {
         assertEquals(154.0, tracker.waterGrams!!, 0.3)
     }
 
-    /** The longest brew the ViewModel keeps is 20 minutes at 10 Hz; the tracker's cost must not grow with it. */
     @Test
     fun theCostOfAReadingDoesNotGrowWithTheSteep() {
         val readings = SyntheticSession().ramp(0.0, 154.0, 8.0).hold(154.0, 20 * 60.0).readings
@@ -71,7 +65,7 @@ class FrenchPressWaterTrackerTest {
             prefix.forEach(tracker::update)
             measureNanoTime { block.forEach(tracker::update) }
         }
-        nanosOf(head, head) // warm the JIT on the same path
+        nanosOf(head, head)
         val headNanos = nanosOf(emptyList(), head)
         val tailNanos = nanosOf(beforeTail, tail)
         assertTrue(
@@ -80,7 +74,6 @@ class FrenchPressWaterTrackerTest {
         )
     }
 
-    /** Reads a recorded session exactly as it arrived; one line may hold several frames, all at the line's time. */
     private fun session(name: String): List<TimedReading> {
         val decoder = FrameDecoder()
         return File("src/test/resources/sessions/$name.jsonl").readLines().drop(1).map(::JSONObject)
@@ -93,7 +86,6 @@ class FrenchPressWaterTrackerTest {
             }
     }
 
-    /** Plays a scripted scenario at the 10 Hz the scale sends, taking the reading on the scale at each tick. */
     private fun scenario(json: String): List<TimedReading> {
         val source = ScriptedScaleSource(
             CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()),
@@ -113,7 +105,6 @@ class FrenchPressWaterTrackerTest {
 
     private fun assertMatchesReference(readings: List<TimedReading>, name: String) {
         assertTrue("$name has readings", readings.isNotEmpty())
-        // From the first reading and from the first water: the brew itself ignores the readings before it.
         val starts = listOfNotNull(readings.first().atMs, readings.firstOrNull { it.reading.weightGrams > 1.0 }?.atMs)
         for (startedAtMs in starts.distinct()) assertMatchesReference(readings, startedAtMs, name)
     }

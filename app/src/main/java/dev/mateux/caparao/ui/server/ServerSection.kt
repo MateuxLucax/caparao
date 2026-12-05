@@ -41,13 +41,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** An example only: real addresses never go into the code (the repository is public). */
 private const val URL_PLACEHOLDER = "https://coffee.example.com"
 
-/**
- * The server form shared by the onboarding server step and Settings: URL and token fields, the local network notice,
- * "Test connection" and its result. [url] and [token] are kept by the caller, which adds its own buttons below.
- */
 @Composable
 fun ServerForm(
     viewModel: ServerViewModel,
@@ -135,22 +130,12 @@ private fun TestResultLine(result: TestResult?, onOpenSettings: () -> Unit) {
     }
 }
 
-/**
- * For the connection test and saving: true when the server at the URL is reachable, i.e. [isBlocked] says it isn't
- * blocked (not local, or access granted), or the user grants local network access now. Runs in the caller's
- * composition scope, the only place that may hold [actions] (bound to the activity).
- */
 @Composable
 fun rememberLocalNetworkAccess(isBlocked: suspend (String) -> Boolean, actions: AppActions): suspend (String) -> Boolean =
     remember<suspend (String) -> Boolean>(isBlocked, actions) {
         { url -> !isBlocked(url) || actions.requestLocalNetwork() }
     }
 
-/**
- * Starts "Test connection" with [url] and [token]. The host is checked first, so plain http to a non-local server is
- * refused before the token is sent. Local network access is settled here next, asking for the permission if needed,
- * and the ViewModel gets only the answer, so no ViewModel coroutine holds the activity.
- */
 private fun CoroutineScope.launchConnectionTest(
     viewModel: ServerViewModel,
     url: String,
@@ -165,17 +150,14 @@ private fun CoroutineScope.launchConnectionTest(
             val allowed = localNetworkAccess(url.trim())
             started = viewModel.testConnection(url, token, allowed)
         } finally {
-            // The screen went away (e.g. rotated) during the prompt: don't leave "running" behind.
             if (!started) viewModel.clearTest()
         }
     }
 }
 
-/** On Android 17+, explains that the local server at [url] needs the local network permission, until granted. */
 @Composable
 private fun LocalNetworkNotice(url: String, isBlocked: suspend (String) -> Boolean, actions: AppActions) {
     val scope = rememberCoroutineScope()
-    // Bumped when the app resumes, e.g. after the permission dialog or the app's settings: check again.
     var checks by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         checks++
@@ -186,7 +168,7 @@ private fun LocalNetworkNotice(url: String, isBlocked: suspend (String) -> Boole
             value = false
             return@produceState
         }
-        delay(500) // a pause in typing
+        delay(500)
         value = isBlocked(url)
     }
     if (!blocked) return

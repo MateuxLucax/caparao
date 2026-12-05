@@ -17,7 +17,6 @@ import java.io.IOException
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
 
-/** The client against a local HTTP server; its response expectations follow the [exporter's upload contract](https://github.com/MateuxLucax/timemore-dot-prometheus-exporter/blob/main/testdata/contract/README.md). */
 class ExporterClientTest {
     private val server = LocalServer()
     private val client = ExporterClient(connectTimeoutMs = 1_000, readTimeoutMs = 300)
@@ -34,7 +33,6 @@ class ExporterClientTest {
         client.upload(url, "dev-token", brew, listOf(BrewSample(0, 0.0, 0.0), BrewSample(100, 0.1, 0.4)))
     }
 
-    /** The exception [block] throws, mapped like the upload job maps it. */
     private fun failure(block: () -> Unit): Exception {
         try {
             block()

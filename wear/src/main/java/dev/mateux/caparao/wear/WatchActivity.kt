@@ -22,14 +22,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-/**
- * The one watch screen: what the phone sends, and tare and timer buttons sent back
- * (#107). Listens only while visible; the phone sends about 5 snapshots a second.
- */
 class WatchActivity : ComponentActivity() {
     private val messages by lazy { Wearable.getMessageClient(this) }
 
-    /** The latest snapshot, null until one arrives or after the phone goes quiet. */
     private val snapshot = mutableStateOf<WatchSnapshot?>(null)
     private var receivedAtMs = 0L
 
@@ -45,11 +40,9 @@ class WatchActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Debug builds: a fixed brew for demo on an emulator with no phone paired.
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val demo = if (debuggable) intent.getStringExtra(EXTRA_DEMO)?.let { name -> WatchState.entries.find { it.name == name } } else null
         if (demo != null) snapshot.value = DEMOS.getValue(demo)
-        // The Ongoing Activity's notification (Wear OS 4+ asks for it).
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
@@ -61,7 +54,6 @@ class WatchActivity : ComponentActivity() {
                 onReset = { send(WatchPaths.TIMER_RESET) },
             )
         }
-        // The phone closed or went out of range: back to "open the app" instead of a frozen weight.
         lifecycleScope.launch {
             while (true) {
                 delay(STALE_AFTER_MS)
@@ -98,7 +90,6 @@ class WatchActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Debug builds: a [WatchState] name; shows a sample of it instead of waiting for the phone. */
         const val EXTRA_DEMO = "demo"
         private const val STALE_AFTER_MS = 3_000L
 

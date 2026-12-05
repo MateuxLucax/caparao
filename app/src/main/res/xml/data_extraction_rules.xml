@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Keep app data out of cloud backups and device-to-device transfers: the settings hold the server
-    token, brews are personal data, and replay captures are only sent after opt-in.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="." />

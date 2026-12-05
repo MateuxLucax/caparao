@@ -69,7 +69,6 @@ import kotlin.math.roundToInt
 
 enum class SettingsDetail { Scale, Server, Diagnostics, PrepSteps }
 
-/** Everyday controls stay on the list; longer controls open a Navigation 3 entry. */
 @Composable
 fun SettingsScreen(
     server: ServerViewModel,
@@ -106,7 +105,6 @@ fun SettingsScreen(
                 ((scaleState.scale as ScaleState.Connected).battery?.let { " · " + stringResource(R.string.battery_percent, it.percent) } ?: "")
             else -> stringResource(scaleState.scale.label)
         }, onClick = { onOpen(SettingsDetail.Scale) })
-        // Read again each time the list shows, so it reflects what the Preparation steps screen just changed.
         val prepOff = PREP_MODES.sumOf { mode -> allPrepSteps(mode).count { it.optional && it.name in targets.hiddenPrepSteps(mode) } }
         SettingsRow(
             stringResource(R.string.settings_prep_steps),
@@ -192,7 +190,6 @@ fun SettingsScreen(
     }
 }
 
-/** A section title, aligned with the row text and spaced off the section above. */
 @Composable
 internal fun SettingsSection(@StringRes title: Int) {
     Text(
@@ -203,7 +200,6 @@ internal fun SettingsSection(@StringRes title: Int) {
     )
 }
 
-/** One setting row: same padding, height and text styles for switches and navigation alike. */
 @Composable
 internal fun SettingsRow(
     title: String,
@@ -213,7 +209,6 @@ internal fun SettingsRow(
     onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     testTag: String? = null,
-    /** A fixed value at the end, for a row that can't change. */
     value: String? = null,
 ) {
     val interaction = when {

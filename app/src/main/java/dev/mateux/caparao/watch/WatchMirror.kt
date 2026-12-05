@@ -6,15 +6,9 @@ import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.ScaleState
 
-/** What the phone knows, mirrored to the watch (#107). Pure, so the JVM tests cover it. */
 object WatchMirror {
-    /**
-     * The snapshot for the scale's [state] and latest [reading], and the open [brew] if any. With a brew going the
-     * weight, flow and time are the brew screen's; otherwise the scale's own, timer included.
-     */
     fun snapshot(state: ScaleState, reading: ScaleReading?, brew: WatchBrewState?, timerRunning: Boolean): WatchSnapshot {
         if (state !is ScaleState.Connected) return WatchSnapshot(WatchState.DISCONNECTED, 0f, 0f, 0, timerRunning = false)
-        // Before the beans are weighed the watch shows the scale, as the phone's dose and coffee steps do.
         val live = brew?.takeIf { !it.beforeBrew }
         if (live == null) {
             return WatchSnapshot(
@@ -36,7 +30,6 @@ object WatchMirror {
         )
     }
 
-    /** The watch's vibration for a guide [event], the same pattern the phone plays. */
     fun alert(event: StepEvent): WatchAlert = when (event) {
         is StepEvent.Started -> WatchAlert.STEP_STARTED
         is StepEvent.NearTarget -> WatchAlert.NEAR_TARGET
@@ -57,7 +50,6 @@ object WatchMirror {
         StepEvent.FrenchPressReminder -> WatchAlert.FRENCH_PRESS_REMINDER
     }
 
-    /** The guide's current step, for filter or French press brews following a recipe; null otherwise. */
     fun guide(brew: WatchBrewState): WatchGuide? {
         val state = brew.guide ?: return null
         val steps = brew.steps
@@ -84,15 +76,10 @@ object WatchMirror {
     }
 }
 
-/**
- * At most one snapshot every [intervalMs], except a change of [WatchSnapshot.state] or of the timer, which goes at
- * once: the watch should flip to "brewing" without waiting.
- */
 class SnapshotThrottle(private val intervalMs: Long = 200) {
     private var lastSentAtMs: Long? = null
     private var last: WatchSnapshot? = null
 
-    /** Whether to send [snapshot] now; if so it becomes the last one sent. */
     fun offer(nowMs: Long, snapshot: WatchSnapshot): Boolean {
         val previous = last
         val sentAt = lastSentAtMs

@@ -38,7 +38,6 @@ import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** The Recipes tab (wireframe 1): one mode at a time, a card per recipe, and a button for a new one. */
 @Composable
 fun RecipesScreen(viewModel: RecipesViewModel, onOpen: (Recipe) -> Unit, onNew: (BrewMode) -> Unit, modifier: Modifier = Modifier) {
     val all by viewModel.recipes.collectAsStateWithLifecycle()
@@ -75,7 +74,6 @@ private fun RecipeRow(recipe: Recipe, shape: Shape, onClick: () -> Unit) {
     )
 }
 
-/** "18 g · 1:16.7 · 300 g of water", or "18 g → 43.2 g · 28–34 s" for espresso. Shared with the brew's recipe picker. */
 @Composable
 fun recipeSummary(recipe: Recipe): String {
     val locale = LocalConfiguration.current.locales[0]

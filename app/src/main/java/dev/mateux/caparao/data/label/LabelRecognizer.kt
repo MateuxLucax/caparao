@@ -9,7 +9,6 @@ import dev.mateux.caparao.model.LabelLine
 import kotlinx.coroutines.tasks.await
 import java.io.File
 
-/** On-device text recognition for a temporary coffee label photo. */
 fun interface LabelRecognizer {
     suspend fun recognize(photo: File): List<LabelLine>
 }

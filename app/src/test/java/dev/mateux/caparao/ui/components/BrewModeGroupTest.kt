@@ -94,7 +94,6 @@ abstract class BrewModeGroupTest(
             assertTrue("label stays inside its segment", label.right <= buttons[index].boundsInRoot.right + 0.5f)
         }
 
-        // Manual is the scale screen on Home, never a brew mode here.
         compose.onAllNodesWithText("Manual").assertCountEquals(0)
         compose.onNodeWithContentDescription(accessibleNames.last()).assertIsSelected()
     }

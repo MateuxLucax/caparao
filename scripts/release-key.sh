@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Creates the release signing key once, outside the repository, and optionally uploads it as the four repository
-# secrets the Release workflow needs (see the usage below). Every release must be signed with this same key, or
-# updates won't install over the previous version, so back up the keystore and its password.
-#
-#   scripts/release-key.sh [keystore path]            create the key (default ~/.config/caparao/release.jks)
-#   scripts/release-key.sh --upload [keystore path]   upload an existing key to the GitHub repository secrets
-#
-# The password is random, stored in the macOS login Keychain (service caparao-signing) and never printed. The
-# certificate holds no personal data (CN=Caparao), since it ships inside every public APK.
 set -euo pipefail
 
 service="${CAPARAO_SIGNING_SERVICE:-caparao-signing}"
@@ -34,7 +25,6 @@ if [ "$upload" = false ]; then
   chmod 700 "$(dirname "$keystore")"
   SIGNING_PASSWORD="$(openssl rand -hex 32)"
   export SIGNING_PASSWORD
-  # PKCS12 keystores use one password for the store and the key.
   keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias "$alias" \
     -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Caparao" \
     -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD >/dev/null 2>&1

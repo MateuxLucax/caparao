@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** The Recipes tab: every recipe, split by mode; null until the first read. */
 class RecipesViewModel(repository: RecipeRepository) : ViewModel() {
     val recipes: StateFlow<Map<BrewMode, List<Recipe>>?> = repository.recipes
         .map { all -> BrewMode.entries.associateWith { mode -> all.filter { it.mode == mode } } }
@@ -20,7 +19,6 @@ class RecipesViewModel(repository: RecipeRepository) : ViewModel() {
 
     private val _mode = MutableStateFlow(BrewMode.FILTER)
 
-    /** The mode shown; here and not in the screen, which leaves the composition while a recipe is open. */
     val mode: StateFlow<BrewMode> = _mode.asStateFlow()
 
     fun show(mode: BrewMode) {

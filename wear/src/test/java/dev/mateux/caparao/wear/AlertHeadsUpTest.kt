@@ -8,7 +8,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The wrist's heads-up for the brew's final moments (#184): one per brew, naming the next step for the mode. */
 @RunWith(AndroidJUnit4::class)
 class AlertHeadsUpTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

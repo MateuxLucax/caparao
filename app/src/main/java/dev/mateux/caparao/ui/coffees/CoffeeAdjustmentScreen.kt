@@ -52,7 +52,6 @@ import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 import java.util.Locale
 
-/** What one coffee changes in one recipe (#462): grind, water temperature and dose, each beside the recipe's value. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> Unit) {
@@ -89,12 +88,10 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                 shape = segmentedShape(0, 3),
                 onLess = { viewModel.stepGrind(-1) },
                 onMore = { viewModel.stepGrind(1) },
-                // Grinders with many settings: the number opens a field to type it (#568).
                 onValueClick = { typingGrind = true },
                 valueClickLabel = stringResource(R.string.prep_grind_type),
                 valueTag = "adjustment-grind",
             )
-            // A recipe without a temperature has none to adjust.
             recipe.waterTempCelsius?.let { recipeTemp ->
                 AdjustmentStepper(
                     R.string.recipe_temp_short,
@@ -106,7 +103,6 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                     onMore = { viewModel.stepTemp(1) },
                 )
             }
-            // The water follows the dose, at the recipe's ratio.
             val total = Format.grams(state.dose * recipe.targetRatio, locale)
             AdjustmentStepper(
                 R.string.recipe_dose,
@@ -144,8 +140,6 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     }
 }
 
-// One value with − and +, and the recipe's own value under its name. A changed value takes the primary color. With
-// [onValueClick] the value itself is a button.
 @Composable
 private fun AdjustmentStepper(
     label: Int,
@@ -186,12 +180,10 @@ private fun AdjustmentStepper(
     }
 }
 
-// One change: the day, what moved from what to what, and where it came from.
 @Composable
 private fun HistoryLine(entry: BagRecipeAdjustmentHistory, locale: Locale) {
     val g = stringResource(R.string.unit_grams)
     val c = stringResource(R.string.unit_celsius)
-    // A side with no value followed the recipe. It says so instead of a number: the recipe may have changed since.
     val asRecipe = stringResource(R.string.adjustment_as_recipe)
     val changes = buildList {
         if (entry.oldGrind != entry.newGrind) {

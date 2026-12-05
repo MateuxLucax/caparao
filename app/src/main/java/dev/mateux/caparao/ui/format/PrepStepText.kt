@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import dev.mateux.caparao.R
 import dev.mateux.caparao.brew.PrepStep
 
-/** A preparation step's short name, as Settings lists it (#571). */
 @get:StringRes
 val PrepStep.label: Int
     get() = when (this) {

@@ -66,10 +66,6 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.flex
 import java.util.Locale
 
-/**
- * The preparation, one screen per step (#567, #569): Next walks the mode's [prepSteps], and Ready on the last one tares
- * and arms as before. Back walks the screens back through the view model.
- */
 @Composable
 fun PreparationStep(
     state: BrewUiState,
@@ -79,7 +75,6 @@ fun PreparationStep(
     actions: PrepTweakActions = PrepTweakActions(),
 ) {
     val still = animationsOff()
-    // A new dose takes the screen until the beans weigh it; Back leaves it through the view model (#568).
     AnimatedContent(
         state.trimTo,
         transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else fadeIn() togetherWith fadeOut() },
@@ -104,7 +99,6 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
-    // Each new screen springs the picture once; Ready springs as it arrives on the last screen, as it did when the checklist filled (#198).
     val readyScale = remember { Animatable(1f) }
     val pictureScale = remember { Animatable(1f) }
     var seen by remember { mutableStateOf(index) }
@@ -129,7 +123,6 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
       val compact = LocalConfiguration.current.screenHeightDp < 700
       Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = Spacing.extraSmall).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
-        // The dose chip: tapping it changes this brew's dose (#568).
         val changeDose = stringResource(R.string.prep_dose_change)
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -145,7 +138,6 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // French press brews leave the coffee's adjustment out, so there is nothing to edit here.
         if (state.bagId != null && state.mode != BrewMode.FRENCH_PRESS) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
         AnimatedContent(
             index,
@@ -198,7 +190,6 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
     }
 }
 
-/** The preparation's picture: the portafilter, the dripper assembling screen by screen, or the press. */
 @Composable
 private fun PrepPicture(mode: BrewMode, index: Int, modifier: Modifier) = when (mode) {
     BrewMode.ESPRESSO -> PortafilterPicture(index, modifier)
@@ -208,7 +199,6 @@ private fun PrepPicture(mode: BrewMode, index: Int, modifier: Modifier) = when (
     }
 }
 
-/** The portafilter picture; its shape morphs with each preparation screen. */
 @Composable
 private fun PortafilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -219,7 +209,6 @@ private fun PortafilterPicture(checkedCount: Int, modifier: Modifier = Modifier)
     }
 }
 
-/** The filter dripper and server assemble as its preparation checklist advances. */
 @Composable
 private fun FilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
     val still = animationsOff()
@@ -239,9 +228,6 @@ private fun FilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The line above the checklist: the dose, and with a coffee's adjustment its grind and water temperature too (#463).
- */
 @Composable
 private fun prepareStrip(state: BrewUiState, locale: Locale): String {
     val dose = stringResource(R.string.prepare_dose, Format.grams(state.dose ?: 0.0, locale))

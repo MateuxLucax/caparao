@@ -35,7 +35,6 @@ import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
 
-/** Opt-in diagnostics upload and capture of the next brew. */
 @Composable
 internal fun DiagnosticsSection(viewModel: CaptureViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

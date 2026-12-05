@@ -41,10 +41,8 @@ class SettingsViewModel(
         get() = analytics.bedtimeMinutes
         set(value) { analytics.bedtimeMinutes = value }
 
-    /** The preparation screens turned off in [mode], by step name (#571). */
     fun hiddenPrepSteps(mode: BrewMode): Set<String> = brew.hiddenPrepSteps(mode)
 
-    /** Shows or hides one preparation screen in [mode]; Grind always stays (#571). */
     fun setPrepStepShown(mode: BrewMode, step: PrepStep, shown: Boolean) {
         if (!step.optional) return
         val hidden = brew.hiddenPrepSteps(mode)

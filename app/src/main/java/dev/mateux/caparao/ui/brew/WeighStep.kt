@@ -58,17 +58,9 @@ import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.flex
 
-/**
- * The beans actually weighed, when the reading is a dose; otherwise the planned one. Beans left on the scale (0.1 g) or
- * a cup (150 g) don't become the dose (#195).
- */
 fun weighedDose(connected: Boolean, readingGrams: Double, plannedDose: Double): Double =
     if (connected && readingGrams in BrewLimits.DOSE_GRAMS) readingGrams else plannedDose
 
-/**
- * The scale before the brew starts (#182): a quiet line while it connects, and after ten seconds the not-found card
- * with Retry. The app keeps listening either way, so a scale that arrives later goes on by itself.
- */
 @Composable
 internal fun ScaleConnection(state: BrewUiState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (state.connected) return
@@ -95,11 +87,6 @@ internal fun ScaleConnection(state: BrewUiState, onRetry: () -> Unit, modifier: 
     }
 }
 
-/**
- * Weighing the beans before grinding: a ring fills toward the dose around the live weight.
- * The ring and gaps adapt on short screens so Next stays reachable. It takes what was weighed, or the planned dose when
- * the scale shows nothing or the weight is outside the dose limits.
- */
 @Composable
 fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, vibrate: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
@@ -109,9 +96,6 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
     val reached = dose > 0 && state.weightGrams >= dose
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
-    // Espresso's ring pulses, Next springs once and the phone buzzes (if Settings allows) when the weight first reaches the
-    // dose in this visit (#198). The latch keeps a scale that jitters around the dose from firing again; a screen opened
-    // already there stays quiet.
     val openedAtDose = remember { reached }
     var latched by remember { mutableStateOf(false) }
     LaunchedEffect(reached) { if (reached) latched = true }
@@ -156,7 +140,6 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
                     Text(stringResource(R.string.weigh_of, Format.grams(dose, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            // Whose dose the ring counts to, when it is the coffee's and not the recipe's (#463).
             state.bags.firstOrNull { it.id == state.bagId }?.takeIf { state.adjustedDose }?.let { bag ->
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape, modifier = Modifier.padding(top = Spacing.medium).testTag("weigh-dose-source")) {
                     Text(

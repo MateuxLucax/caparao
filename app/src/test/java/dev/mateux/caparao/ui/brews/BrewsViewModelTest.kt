@@ -71,7 +71,6 @@ class BrewsViewModelTest {
             coffee = null,
         )
         assertEquals(listOf("Catuai", "Typed", null), state.toRate.map { it.coffee })
-        // Only open bags are offered as filters.
         assertEquals(listOf(CoffeeFilter("open", "Sitio")), state.coffees)
     }
 

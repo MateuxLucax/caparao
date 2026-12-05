@@ -3,7 +3,6 @@ package dev.mateux.caparao.data.scale
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Converts CSV input to the same JSON event model used by scenario files, without depending on the HTTP layer. */
 object ScriptedScenarioParser {
     fun fromCsv(csv: String): JSONObject {
         val lines = csv.lineSequence().filter { it.isNotBlank() }.map { it.split(',').map(String::trim) }.toList()

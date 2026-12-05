@@ -24,49 +24,36 @@ import dev.mateux.caparao.ui.components.CupArt.drawScale
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** Seconds between drops at the start of the wait, and once the wait has run [DROP_RAMP_S] seconds. */
 private const val DROP_SLOW_S = 1.6
 private const val DROP_FAST_S = 0.5
 private const val DROP_RAMP_S = 20.0
 
-/** Drops in one wait before the drip stops; an endless loop would keep the screen busy. */
 private const val MAX_DROPS = 40
 
-/** Seconds between drops while waiting for the first one: slow when the wait starts, quicker the longer it runs (#194). */
 internal fun dropPeriodSeconds(waitedSeconds: Double): Double {
     val ramp = (waitedSeconds / DROP_RAMP_S).coerceIn(0.0, 1.0)
     return DROP_SLOW_S + (DROP_FAST_S - DROP_SLOW_S) * ramp
 }
 
-/**
- * Espresso's guide picture (#194), driven by the scale's steps instead of a loop: the cup lands on the scale when the
- * cup is detected, the LED lights when the tare is confirmed, and drops fall into the cup only while the shot waits for
- * its first drop, quicker the longer the wait runs. With animations off it is a still frame of the same state, with no
- * drops.
- */
 @Composable
 internal fun EspressoPicture(stage: GuideStage) {
     val still = animationsOff()
     val colors = MaterialTheme.colorScheme
-    // 1 while the cup hovers above the scale, 0 once it has landed on it.
     val hover by animateFloatAsState(
         if (stage == GuideStage.CUP) 1f else 0f,
         if (still) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
         label = "cupHover",
     )
-    // The LED is lit from the confirmed tare on, which is the first-drop stage.
     val led by animateFloatAsState(
         if (stage == GuideStage.FIRST_DROP) 1f else 0f,
         if (still) snap() else tween(Motion.MEDIUM_2, easing = Motion.Standard),
         label = "led",
     )
     val waiting = stage == GuideStage.FIRST_DROP && !still
-    // One drop per cycle, each falling for the period the wait has reached so far; read only while drawing.
     val drop = remember { Animatable(0f) }
     LaunchedEffect(waiting) {
         if (!waiting) return@LaunchedEffect
         var waited = 0.0
-        // A bounded run of drops, so the screen settles once the wait has gone on for a while.
         repeat(MAX_DROPS) {
             val period = dropPeriodSeconds(waited)
             drop.snapTo(0f)
@@ -75,7 +62,6 @@ internal fun EspressoPicture(stage: GuideStage) {
         }
     }
     Canvas(Modifier.size(72.dp)) {
-        // Drawn in a 120-unit square: the scale at the bottom, the cup on it, the drops above the cup's mouth.
         scale(size.width / 120f, pivot = Offset.Zero) {
             val lift = 40f * hover
             val cup = Rect(36f, 62f - lift, 84f, 98f - lift)

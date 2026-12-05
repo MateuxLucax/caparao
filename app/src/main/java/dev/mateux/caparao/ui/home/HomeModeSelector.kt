@@ -37,10 +37,6 @@ private val homeModeOptions = listOf(
     HomeModeOption(BrewMode.FRENCH_PRESS, R.drawable.ic_french_press, R.string.mode_french_press_short, R.string.mode_french_press),
 )
 
-/**
- * Four fixed Home shortcuts, one row of equal buttons: Manual is the scale screen, the other three start a brew mode.
- * Each is an icon above a one-line label and the selected one is a full capsule; the full method name stays spoken.
- */
 @Composable
 internal fun HomeModeSelector(connected: Boolean, onBrew: (BrewMode) -> Unit, modifier: Modifier = Modifier) {
     val labels = homeModeOptions.map { stringResource(it.label) }

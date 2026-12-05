@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Capture the scripted scale scenario checkpoints from the attached Android emulator."""
 
 from __future__ import annotations
 
@@ -49,7 +48,6 @@ def require_emulator(adb: str, serial: str, run: Callable[..., subprocess.Comple
 
 
 def parse_app_locales(output: str) -> str:
-    """The locale list from `cmd locale get-app-locales`, as `set-app-locales --locales` expects it."""
     match = re.search(r"are\s+\[(.*?)]", output)
     if match is None:
         match = re.search(r"\[(.*?)]", output)
@@ -79,7 +77,6 @@ def set_app_locales(
     run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> None:
     command = [adb, "-s", serial, "shell", "cmd", "locale", "set-app-locales", package]
-    # Without --locales the command clears the app override and follows the device again.
     if locales:
         command += ["--locales", locales]
     run(command, check=True, text=True, capture_output=True)
@@ -97,7 +94,6 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
         return result.stdout if binary else result.stdout.decode("utf-8", errors="replace")
 
     def hierarchy() -> ET.Element:
-        # uiautomator returns a non-zero exit and no root while a screen transition is running.
         deadline = time.monotonic() + 10
         while True:
             try:
@@ -139,13 +135,11 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
 
     def tap_text(value: str) -> None:
         root = wait_for_text(value)
-        # A milestone label and a button can share a word ("Done"): the button sits lower on the screen.
         nodes = sorted(
             (node for node in root.iter("node") if node.get("text") == value),
             key=lambda node: (bounds_of(node) or (0, 0, 0, 0))[3],
             reverse=True,
         )
-        # Compose puts the label on a child of the clickable control, so the text node itself can report enabled=false.
         node = next((node for node in nodes if node.get("clickable") == "true"), nodes[0])
         bounds = bounds_of(node)
         if bounds is None:
@@ -162,7 +156,6 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
 
     subprocess.run([adb, "-s", serial, "forward", "--remove", f"tcp:{port}"], check=False, capture_output=True)
     command("forward", f"tcp:{port}", f"tcp:{API_PORT}")
-    # A restored brew screen would otherwise outlive the force stop: NEW_TASK | CLEAR_TASK starts at Home every run.
     command("shell", "am", "start", "-S", "-n", ACTIVITY, "-f", "0x10008000", "--ez", "scripted_api", "true", "--ez", "script_paused", "true")
 
     def api(method: str, endpoint: str, payload: bytes | dict | None = None, content_type: str = "application/json") -> dict:
@@ -186,15 +179,12 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
             remaining -= step
 
     def manual_reading() -> None:
-        # Home looks alive in the README: a steady 3.2 g/s ramp instead of an idle 0.0 g.
         for delta_ms, grams in ((1000, 10.0), (500, 11.6), (500, 13.2)):
             advance_clock(delta_ms)
             api("POST", "/reading", {"weight_g": grams})
         time.sleep(0.6)
 
     def settle_tare() -> None:
-        # Ready arms the filter or press detector; the scenario load below resets the scale, so the steady zero that
-        # confirms the tare has to happen first. The first reading asks for the tare, the next two hold zero (#306).
         for _ in range(3):
             api("POST", "/reading", {"weight_g": 0})
             advance_clock(600)
@@ -227,12 +217,10 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
             manual_reading()
             screenshot("home")
             tap_text(mode_label)
-            # Let the mode's first screen settle before touching a recipe chip.
             wait_for_text("Next")
             if path.stem == "espresso":
                 tap_text("Free brew")
             elif path.stem == "filter":
-                # Filter opens on a free brew; choose the built-in that matches the scenario for the guided flow.
                 tap_text("Melitta 102")
                 wait_for_text("1:15", contains=True)
             screenshot("dose")
@@ -250,16 +238,12 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
             if path.stem == "espresso":
                 wait_for_text("Prepare the portafilter")
                 screenshot("prepare-portafilter")
-                # The cup is already on the scale when Ready arms the detector, so it tares from that reading.
                 api("POST", "/scenario", path.read_bytes())
                 api("POST", "/clock", {"action": "pause"})
                 advance_clock(2100)
                 tap_text("Ready")
                 wait_for_text("Put the cup on the scale")
-                # The cup is already there: arm from that reading instead of waiting for the steady-cup tare.
                 tap_text("Cup's on")
-                # The cup's own readings become zero after the tare offset; let the scenario feed them so the tare
-                # completes and the shot screen opens before the checkpoints start.
                 advance_clock(1000)
                 wait_for_text("Start the shot")
                 time.sleep(0.5)
@@ -286,7 +270,6 @@ def capture(path: Path, output_dir: Path, adb: str = ADB, serial: str | None = N
             advance_clock(at_ms - previous_ms)
             time.sleep(0.8)
             if name == "summary" and path.stem in ("filter", "filter-spoon") and not has_text("Saved"):
-                # A lifted dripper can end the brew already; only finish it from the paused screen.
                 tap_text("Done")
             if name == "finished" or (path.stem in ("filter", "filter-spoon") and name == "summary"):
                 wait_for_text("Saved", timeout=10)
@@ -314,7 +297,6 @@ def main() -> int:
     restore_failed = False
     try:
         require_emulator(ADB, serial)
-        # The script matches English labels; put the app in English for the run and put back what it had afterwards.
         previous_locales = app_locales(ADB, serial)
         set_app_locales(ADB, serial, "en-US")
         scenarios = sorted(SCENARIO_DIR.glob("*.json")) if args.scenario == "all" else [SCENARIO_DIR / f"{args.scenario}.json"]

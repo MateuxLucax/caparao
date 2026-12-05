@@ -29,10 +29,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The espresso beans step (its buzz, once per visit, gated by the vibration setting) and the Done numbers that count up
- * to their saved values (#198). Animations are on here: the count-up and the spring run for real.
- */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class BeansAndDoneTest {
@@ -59,7 +55,6 @@ class BeansAndDoneTest {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
     }
 
-    /** The beans step for an 18 g espresso, the weight on the scale given by [weight]. */
     private fun beansStep(weight: MutableState<Double>, vibrate: Boolean) {
         compose.setContent {
             AppTheme {
@@ -87,7 +82,6 @@ class BeansAndDoneTest {
         assertEquals(1, buzzes())
     }
 
-    /** The setting gate: with vibration off the same arrival is silent. */
     @Test
     fun beansStaySilentWithVibrationOff() {
         val weight = mutableStateOf(0.0)
@@ -98,7 +92,6 @@ class BeansAndDoneTest {
         assertEquals(0, buzzes())
     }
 
-    /** The latch: 18.0 → 17.9 → 18.0 crosses the dose twice, and the buzz fires once for the visit. */
     @Test
     fun beansBuzzOnlyOncePerVisitWhenTheWeightCrossesTheDoseAgain() {
         val weight = mutableStateOf(0.0)
@@ -113,7 +106,6 @@ class BeansAndDoneTest {
         assertEquals(1, buzzes())
     }
 
-    /** A screen opened with the dose already on the scale was never reached on this visit, so it stays quiet. */
     @Test
     fun aBeansStepOpenedAtTheDoseStaysQuiet() {
         val weight = mutableStateOf(18.0)
@@ -139,7 +131,6 @@ class BeansAndDoneTest {
         interrupted = false,
     )
 
-    /** 36.35 g is 36.4 in the brew detail; a Float count would land on 36.3. The count must end on exactly that text. */
     @Test
     fun theCountUpEndsOnTheSavedValueWithAnimationsOn() {
         val brew = espressoBrew(yieldGrams = 36.35)
@@ -155,7 +146,6 @@ class BeansAndDoneTest {
         compose.onNodeWithText(Format.timer(27)).assertIsDisplayed()
     }
 
-    /** With animations off the numbers are the final values at once. */
     @Test
     fun theNumbersShowTheirFinalValuesWithAnimationsOff() {
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)

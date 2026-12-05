@@ -79,7 +79,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitForIdle()
     }
 
-    /** The new-recipe editor, where the brew mode is chosen once (#125); an existing recipe does not show it. */
     @Test
     fun newRecipeEditor() {
         open("press-ramp", 38_300)
@@ -119,7 +118,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.recipe_ideal_time)).assertIsDisplayed()
         compose.onNodeWithText("2:00").assertIsDisplayed()
         compose.onNodeWithText("2:30").assertIsDisplayed()
-        // Save sits in the top bar, and each step is one row (#470).
         compose.onNodeWithText(text(R.string.save)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.step_summary_weight, "45") + " · 0:00").assertIsDisplayed()
     }
@@ -137,7 +135,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         assertEquals(1, recipes.get(BuiltInRecipes.V60_ID)?.grind)
     }
 
-    /** The editor offers the stir step for French press recipes (#219). The filter list is checked in RecipeEditorViewModelTest. */
     @Test
     fun frenchPressRecipeEditorOffersStir() {
         open("press-ramp", 38_300)
@@ -146,13 +143,11 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntilAtLeastOneExists(hasText("French press"), 5_000)
         compose.onNode(hasText("French press")).performClick()
         waitFor(R.string.recipe_name)
-        // The row opens the step's sheet, which lists the kinds.
         compose.onAllNodesWithText(text(R.string.step_bloom)).onFirst().performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_stir)), 5_000)
         compose.onNodeWithText(text(R.string.step_sheet_title, 1)).assertIsDisplayed()
     }
 
-    /** A step is added, edited, moved and removed from its sheet (#471). */
     @Test
     fun recipeEditorAddsEditsMovesAndRemovesAStep() {
         open("press-ramp", 38_300)
@@ -160,17 +155,13 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
         waitFor(R.string.recipe_name)
-        // Add: the sheet opens on the new fourth step, a pour 30 s after the last one.
         click(R.string.add_step)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 4)), 5_000)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.step_start))).assertTextContains("1:30")
-        // Edit: the weight typed in the sheet shows on the row behind it.
         compose.onNode(hasSetTextAction() and hasText(text(R.string.step_weight))).performTextReplacement("300")
-        // Move: one place up, and the sheet follows the step.
         compose.onNodeWithContentDescription(text(R.string.step_move_up)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 3)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.step_move_down)).assertIsEnabled()
-        // Remove: back to three steps.
         click(R.string.remove_step)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.step_sheet_title, 3)).fetchSemanticsNodes().isEmpty() }
         compose.onAllNodesWithText(text(R.string.step_summary_weight, "300"), substring = true).assertCountEquals(0)
@@ -200,7 +191,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.recipe_name)).assertExists()
     }
 
-    /** Opens the V60 recipe in its editor, as the recipes list leads to it. */
     @Test
     fun untouchedRecipeEditorBackClosesAtOnce() {
         openV60Editor()
@@ -209,7 +199,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.discard_changes_title)).assertDoesNotExist()
     }
 
-    /** Back with changes asks first; Cancel keeps the editor, Discard closes it (#181, B1 → B2). */
     @Test
     fun changedRecipeEditorBackAsksBeforeDiscarding() {
         openV60Editor()
@@ -227,7 +216,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
     }
 
-    /** Two open bags: the newest, with plenty left, and an older one with 10 g, under the dose of any mode. */
     @Test
     fun espressoRecipeIsReadOnly() {
         settings.brew.setLastRecipeId(BrewMode.ESPRESSO, BuiltInRecipes.ESPRESSO_ID)
@@ -245,13 +233,11 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("92 ${text(R.string.unit_celsius)}").assertIsDisplayed()
         compose.onNodeWithText("Pirados por Café", substring = true).assertIsDisplayed()
 
-        // No ratio or dose controls: to change the recipe, the user edits it in Recipes.
         compose.onAllNodes(hasText(text(R.string.ratio_caption))).assertCountEquals(0)
         compose.onNodeWithContentDescription(text(R.string.ratio_less)).assertDoesNotExist()
         compose.onNodeWithContentDescription(text(R.string.ratio_more)).assertDoesNotExist()
     }
 
-    /** Espresso free brew: the water follows the dose and the ratio, and can't be edited (#189). */
     @Test
     fun filterRecipeWaterScalesItsSteps() {
         val recipe = Recipe(
@@ -279,7 +265,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("${Format.grams(72.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
         compose.onNodeWithText("${Format.grams(144.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
         compose.onNodeWithText("${Format.grams(400.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        // Reduced motion switches the whole scaled plan together, with no stale outgoing recipe values left behind.
         compose.onAllNodesWithText("${Format.grams(45.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
         compose.onAllNodesWithText("${Format.grams(90.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
         compose.onAllNodesWithText("${Format.grams(250.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
@@ -294,22 +279,15 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("01:00").assertIsDisplayed()
     }
 
-    /**
-     * The guided filter brew (wireframes 3a–3e) on the synthetic filter session, following a recipe shaped like it:
-     * bloom to 50 g, a wait, then pours to 100, 150 and 200 g at 0:35, 0:50 and 1:00 from the first water (20 s in).
-     */
     @Test
     fun frenchPressRecipeSelector() {
         open("press-ramp", 38_300)
         click(R.string.tab_recipes)
-        // The visible label is short; the full method name is the button's accessible name. The built-in recipe is
-        // named "French press" in both languages, so its card confirms the mode switch.
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
         compose.waitUntilAtLeastOneExists(hasText("French press"), 5_000)
         compose.waitForIdle()
     }
 
-    /** The progress bar's single TalkBack node names the current milestone, with the recipe step during Brew. */
     @Test
     fun frenchPressRecipeWaterScalesItsSteps() {
         open("idle-5min", 0)
@@ -328,7 +306,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(ratio).assertIsDisplayed().assertHasNoClickAction()
     }
 
-    /** The timer, post-timer removal prompt and plunger-only serve animation (#126). */
     @Test
     fun frenchPressFreeBrewHasASteepFieldAndSteepsLikeARecipe() {
         val scale = open("synthetic-french-press", 0)
@@ -348,12 +325,10 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         waitForPreparation()
         click(R.string.prepare_ready)
 
-        // The first water: the ring pours under a title of its own, with no steep yet.
         play(scale, 8_000)
         compose.waitForIdle()
         waitFor(R.string.brewing_press)
         compose.onAllNodesWithText(text(R.string.guide_steep_text)).assertCountEquals(0)
-        // The scale reads 300 g at 80 s, the target: the steep starts.
         play(scale, 80_000)
         waitFor(R.string.guide_steep_text)
         compose.onAllNodesWithText(text(R.string.brewing_press)).assertCountEquals(0)

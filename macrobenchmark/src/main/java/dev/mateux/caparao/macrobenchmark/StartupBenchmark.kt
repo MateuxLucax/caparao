@@ -16,10 +16,6 @@ import dev.mateux.caparao.journeys.TARGET_PACKAGE
 import dev.mateux.caparao.journeys.TIMEOUT_MS
 import org.junit.runner.RunWith
 
-/**
- * Cold start to Home, with onboarding done (#312): interpreted (None) against the committed Baseline
- * Profile (Partial). Post the medians in the issue with the date, emulator and app version.
- */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class StartupBenchmark {

@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** A bag's used grams, brew count, last brew and average rating come from the brews linked to it (#288). */
 @RunWith(RobolectricTestRunner::class)
 class CoffeeBagRepositoryTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

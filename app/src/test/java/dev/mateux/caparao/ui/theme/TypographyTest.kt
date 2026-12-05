@@ -3,7 +3,6 @@ package dev.mateux.caparao.ui.theme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Every Material text style, emphasized ones included, is set in Roboto Flex. */
 class TypographyTest {
     @Test
     fun everyStyleUsesRobotoFlex() {

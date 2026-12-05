@@ -1,4 +1,3 @@
-"""Unit tests for scripts/capture/capture-session.py. No Bluetooth adapter or bleak installation is required."""
 from __future__ import annotations
 
 import asyncio

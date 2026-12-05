@@ -7,10 +7,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * Feeds sessions recorded from a real Dot (src/test/resources/sessions) through [FrameDecoder], notification by
- * notification, exactly as they arrived.
- */
 class RecordedSessionTest {
     private fun decode(file: File): List<ScaleMessage> {
         val lines = file.readLines().drop(1).map(::JSONObject)
@@ -21,16 +17,9 @@ class RecordedSessionTest {
     }
 
     private fun decode(name: String): List<ScaleMessage> {
-        // Unit tests run in the module directory.
         return decode(File("src/test/resources/sessions/$name.jsonl"))
     }
 
-    /**
-     * Opt-in check for a fresh capture without copying or editing it:
-     * `CAPARAO_CAPTURE=/absolute/path/session.jsonl ./gradlew --no-build-cache --rerun-tasks
-     * :app:testDebugUnitTest --tests '*RecordedSessionTest'`. Forcing the run matters because Gradle does not track
-     * the environment variable as a task input.
-     */
     @Test
     fun externalCaptureContainsOnlyKnownFrames() {
         val path = System.getenv("CAPARAO_CAPTURE")
@@ -61,7 +50,6 @@ class RecordedSessionTest {
         assertEquals("flow saturates at 99.9 g/s", 99.9, readings.maxOf { it.flowGramsPerSecond }, 0.0)
         assertTrue("flow never went negative", readings.all { it.flowGramsPerSecond >= 0.0 })
         assertTrue("the overload flag turned on", readings.any { it.overload })
-        // The reply to the battery read plus two unsolicited pushes, all 3 bars and 100 %.
         val batteries = messages.filterIsInstance<ScaleMessage.Battery>().map { it.battery }
         assertEquals(3, batteries.size)
         assertTrue(batteries.all { it.percent == 100 && it.bars == 3 })
@@ -71,7 +59,6 @@ class RecordedSessionTest {
     @Test
     fun idleSessionStreamsTenReadingsPerSecond() {
         val readings = decode("idle-5min").filterIsInstance<ScaleMessage.Weight>().map { it.reading }
-        // 5 min 42 s connected at ~10 Hz.
         assertTrue("got ${readings.size} readings", readings.size in 3300..3500)
         assertTrue(readings.all { it.weightGrams == 0.0 && it.flowGramsPerSecond == 0.0 && it.timerSeconds == 0 })
     }

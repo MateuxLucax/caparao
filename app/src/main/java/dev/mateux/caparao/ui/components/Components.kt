@@ -25,22 +25,16 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.theme.Spacing
 
-/**
- * The cup on the scale, without the launcher icon's background, in the theme's primary color, so it follows Material
- * You (wallpaper colors, light and dark) like the themed launcher icon does.
- */
 @Composable
 fun Logo(size: Dp, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
     Icon(
         painterResource(R.drawable.ic_launcher_monochrome),
         contentDescription = null,
-        // The glyph takes the middle ~45 % of the adaptive icon's 108 dp canvas; scale it up to fill the box.
         modifier = modifier.size(size).scale(2.2f),
         tint = tint,
     )
 }
 
-/** Centered icon and line for a list or screen that has nothing to show yet. */
 @Composable
 fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modifier) {
     Column(
@@ -61,7 +55,6 @@ val BrewMode.label: Int
         BrewMode.FRENCH_PRESS -> R.string.mode_french_press
     }
 
-/** The short label under the icon in the mode selectors; the full [label] stays the accessible name. */
 @get:StringRes
 val BrewMode.shortLabel: Int
     get() = when (this) {
@@ -78,10 +71,6 @@ val BrewMode.icon: Int
         BrewMode.FRENCH_PRESS -> R.drawable.ic_french_press
     }
 
-/**
- * One row of a grouped list: large outer corners on the first and last rows, small ones between them, so the rows read
- * as one segmented surface (#109).
- */
 @Composable
 fun segmentedShape(index: Int, count: Int): Shape {
     val outer = MaterialTheme.shapes.large.topStart

@@ -3,7 +3,6 @@ package dev.mateux.caparao.ui.components
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.StepKind
 
-/** The string for a recipe [StepKind], shared by the editor and the brew guide. */
 val StepKind.label: Int
     get() = when (this) {
         StepKind.BLOOM -> R.string.step_bloom
