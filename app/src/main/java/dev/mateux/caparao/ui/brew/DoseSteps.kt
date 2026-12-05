@@ -16,6 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -114,7 +115,7 @@ fun DoseStep(
     LaunchedEffect(espressoRecipe) { espressoRecipe?.let { summaryRecipe = it } }
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     var editingSteep by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(Spacing.extraLarge), horizontalAlignment = Alignment.CenterHorizontally) {
         if (state.recipes.isNotEmpty()) RecipeChips(state, onRecipe)
         Spacer(Modifier.weight(1f))
         AnimatedVisibility(visible = espressoRecipe != null, enter = reveal(still), exit = conceal(still)) {
@@ -134,7 +135,7 @@ fun DoseStep(
                     )
                 }
                 Text(stringResource(R.string.ratio_caption), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(Modifier.padding(top = Spacing.extraLarge), horizontalArrangement = Arrangement.spacedBy(Spacing.extraLarge)) {
                     FilledTonalIconButton(onClick = { tick(); onRatio(state.targetRatio - step) }, Modifier.size(72.dp)) {
                         Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.ratio_less), Modifier.size(32.dp))
                     }
@@ -142,13 +143,13 @@ fun DoseStep(
                         Icon(painterResource(R.drawable.ic_add), stringResource(R.string.ratio_more), Modifier.size(32.dp))
                     }
                 }
-                Row(Modifier.padding(top = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = Spacing.extraHuge), horizontalArrangement = Arrangement.spacedBy(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
                     Amount(state.dose, R.string.unit_grams, locale) { editing = Editing.DOSE }
                     Icon(painterResource(R.drawable.ic_arrow_forward), null, tint = MaterialTheme.colorScheme.outline)
                     if (state.mode == BrewMode.ESPRESSO) {
                         Text(
                             "${state.plannedWater?.let { Format.grams(it, locale) } ?: "–"} ${stringResource(R.string.unit_ml)}",
-                            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                            Modifier.padding(horizontal = Spacing.larger, vertical = Spacing.large),
                             style = MaterialTheme.typography.titleLarge.merge(TabularFlex).merge(flex(700)),
                         )
                     } else {
@@ -160,7 +161,7 @@ fun DoseStep(
         }
         Spacer(Modifier.weight(1f))
         // The dose needs no scale: it stays editable while the scale connects (#182).
-        ScaleConnection(state, onRetryScale, Modifier.padding(bottom = 8.dp))
+        ScaleConnection(state, onRetryScale, Modifier.padding(bottom = Spacing.small))
         Button(
             onClick = onNext,
             modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
@@ -217,7 +218,7 @@ private fun FilterRecipePlan(
             Text(shown, style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(800, 100)))
         }
         Text(stringResource(R.string.label_water), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Row(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.extraLarge)) {
             FilledTonalIconButton(
                 onClick = { onNudge(); onWater((water - FILTER_WATER_STEP_ML).coerceAtLeast(1.0)) },
                 modifier = Modifier.size(56.dp),
@@ -232,8 +233,8 @@ private fun FilterRecipePlan(
             }
         }
         Row(
-            Modifier.padding(top = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(top = Spacing.larger),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.large),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Amount(state.dose, R.string.unit_grams, locale, rollChanges = true, still = still, onClick = onDose)
@@ -245,9 +246,9 @@ private fun FilterRecipePlan(
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.large),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 recipe.steps.forEach { step ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(step.kind.label), style = MaterialTheme.typography.bodyMedium)
@@ -311,7 +312,7 @@ private fun EspressoRecipeSummary(recipe: Recipe, locale: Locale, still: Boolean
         // Another recipe with more or fewer rows resizes the card.
         modifier = Modifier.fillMaxWidth().animateContentSize(Motion.standardOrSnap(still)),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             SummaryRow(stringResource(R.string.label_dose), amount(recipe.doseGrams, R.string.unit_grams, locale), still)
             SummaryRow(stringResource(R.string.label_yield), amount(recipe.targetYieldGrams, R.string.unit_grams, locale), still)
             SummaryRow(stringResource(R.string.label_ratio), stringResource(R.string.ratio_value, ratioText(recipe.targetRatio, locale)), still)
@@ -329,7 +330,7 @@ private fun EspressoRecipeSummary(recipe: Recipe, locale: Locale, still: Boolean
                 SummaryRow(stringResource(R.string.recipe_temp), "$it ${stringResource(R.string.unit_celsius)}", still)
             }
             recipe.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                     Text(stringResource(R.string.recipe_notes), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(notes, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -343,7 +344,7 @@ private fun SummaryRow(label: String, value: String, still: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
         Text(
             label,
-            Modifier.weight(1f).padding(end = 16.dp),
+            Modifier.weight(1f).padding(end = Spacing.large),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -407,7 +408,7 @@ private fun Amount(
     onClick: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onClick)) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = Spacing.larger, vertical = Spacing.large), horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
             val shown = "${grams?.let { Format.grams(it, locale) } ?: "–"} ${stringResource(unit)}"
             if (rollChanges) {
                 AnimatedContent(shown, transitionSpec = { filterNumberRoll(still) }, label = "filter dose") { value ->
@@ -426,9 +427,9 @@ private fun SteepField(steepMs: Long, onClick: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.padding(top = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick).testTag("press-steep-field"),
+        modifier = Modifier.padding(top = Spacing.large).fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick).testTag("press-steep-field"),
     ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = Spacing.larger, vertical = Spacing.large), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.guide_steep), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(formatClockText(steepMs), style = MaterialTheme.typography.titleLarge.merge(TabularFlex).merge(flex(700)))
         }

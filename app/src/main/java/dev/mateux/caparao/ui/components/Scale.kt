@@ -53,6 +53,7 @@ import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.format.hint
 import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.format.title
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.coroutines.launch
 
@@ -66,7 +67,7 @@ fun ScaleStatusRow(state: ScaleState, modifier: Modifier = Modifier) {
             is ScaleState.Failed -> Icon(painterResource(R.drawable.ic_error), null, tint = MaterialTheme.colorScheme.error)
             ScaleState.Idle -> Icon(painterResource(R.drawable.ic_bluetooth_disabled), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.small))
         Text(
             stringResource(state.label),
             Modifier.weight(1f),
@@ -100,7 +101,7 @@ fun ScaleBatteryStatus(state: ScaleState, modifier: Modifier = Modifier) {
     val low = battery.percent <= 20
     val description = stringResource(R.string.scale_battery_accessibility, battery.percent)
     Row(
-        modifier.padding(end = 8.dp).testTag(if (low) "scale-battery-low" else "scale-battery-normal").clearAndSetSemantics {
+        modifier.padding(end = Spacing.small).testTag(if (low) "scale-battery-low" else "scale-battery-normal").clearAndSetSemantics {
             contentDescription = description
         },
         verticalAlignment = Alignment.CenterVertically,
@@ -118,7 +119,7 @@ fun ScaleBatteryStatus(state: ScaleState, modifier: Modifier = Modifier) {
 @Composable
 fun ScaleErrorCard(error: ScaleError, retrying: Boolean, actions: AppActions, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(error.title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(stringResource(error.hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             when {
@@ -169,7 +170,7 @@ fun CopyLogButton(log: List<String>) {
         }
     }) {
         Icon(painterResource(if (copied) R.drawable.ic_check_circle else R.drawable.ic_content_copy), null, Modifier.size(18.dp))
-        Spacer(Modifier.size(8.dp))
+        Spacer(Modifier.size(Spacing.small))
         Text(stringResource(if (copied) R.string.log_copied else R.string.copy_log))
     }
 }

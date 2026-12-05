@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,22 +125,22 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
             readyScale.snapTo(1f)
         }
     }
-    Box(Modifier.fillMaxSize().padding(24.dp)) {
+    Box(Modifier.fillMaxSize().padding(Spacing.extraLarge)) {
       val compact = LocalConfiguration.current.screenHeightDp < 700
       Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = 4.dp).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
+        if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = Spacing.extraSmall).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
         // The dose chip: tapping it changes this brew's dose (#568).
         val changeDose = stringResource(R.string.prep_dose_change)
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.small,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.padding(top = if (compact) 8.dp else 6.dp).clip(MaterialTheme.shapes.small)
+            modifier = Modifier.padding(top = Spacing.small).clip(MaterialTheme.shapes.small)
                 .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
         ) {
             Text(
                 prepareStrip(state, locale),
-                Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -156,7 +157,7 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
             Column(
                 Modifier.fillMaxSize().testTag("prep-step-${step.tag}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
             ) {
                 Text(
                     stringResource(R.string.prep_step_count, shown + 1, steps.size),

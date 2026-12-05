@@ -72,6 +72,7 @@ import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
 /** One brew: dose, then live with the detector driving it, then the saved result. Keeps the screen on. */
@@ -262,7 +263,7 @@ fun BrewScreen(
             GuideIndicator(
                 state.mode,
                 guideStage(state.mode, state.step, state.phase, serving),
-                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
                 // A free French press has no recipe steps to split the Brew segment into.
                 steps = if (state.recipe != null) state.steps else emptyList(),
                 stepIndex = state.guide?.index,
@@ -340,9 +341,9 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
     }
     val brewing = state.phase == BrewPhase.BREWING
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().padding(Spacing.extraLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         val espresso = state.mode == BrewMode.ESPRESSO
         GuideHeader(guideStage(state.mode, state.step, state.phase), espresso = espresso)
@@ -383,7 +384,7 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
                     BrewMode.ESPRESSO -> if (min != null && max != null) {
                         Text(
                             stringResource(R.string.guide_window, (min / 1000).toString(), (max / 1000).toString()),
-                            Modifier.padding(top = 8.dp),
+                            Modifier.padding(top = Spacing.small),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -429,15 +430,15 @@ private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boole
 @Composable
 private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().padding(Spacing.extraLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(stringResource(R.string.filter_paused), style = MaterialTheme.typography.titleLargeEmphasized)
             Text(
                 stringResource(R.string.filter_paused_hint),
-                Modifier.padding(top = 4.dp),
+                Modifier.padding(top = Spacing.extraSmall),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -447,7 +448,7 @@ private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
                 flowGramsPerSecond = 0.0,
                 timerSeconds = (state.elapsedMs / 1000).toInt(),
                 timerRunning = false,
-                modifier = Modifier.padding(top = 12.dp).widthIn(max = 320.dp).fillMaxWidth(0.85f),
+                modifier = Modifier.padding(top = Spacing.medium).widthIn(max = 320.dp).fillMaxWidth(0.85f),
                 ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
                 started = true,
                 ringAlpha = PAUSED_RING_ALPHA,
@@ -455,7 +456,7 @@ private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
             state.pauseRemainingMs?.takeIf { it in 1L..10_000L }?.let { remaining ->
                 Text(
                     stringResource(R.string.filter_finishing_in, Format.timer(((remaining + 999) / 1_000).toInt())),
-                    Modifier.padding(top = 4.dp),
+                    Modifier.padding(top = Spacing.extraSmall),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -470,7 +471,7 @@ private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
 /** The tare never read zero, even after the retry: the problem, what to do, and Retry. Nothing is recorded. */
 @Composable
 private fun TareFailed(connected: Boolean, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(R.string.tare_failed_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         Text(stringResource(R.string.tare_failed_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes(), enabled = connected) {
@@ -500,9 +501,9 @@ private fun SummaryStep(
         )
     }
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.extraLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
     ) {
         // The result springs open.
         val still = animationsOff()
@@ -511,7 +512,7 @@ private fun SummaryStep(
         Column(
             Modifier.graphicsLayer { scaleX = open.value; scaleY = open.value; alpha = ((open.value - 0.85f) / 0.15f).coerceIn(0f, 1f) },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             Text(stringResource(R.string.brew_saved), style = MaterialTheme.typography.headlineMedium)
             if (brew.interrupted) {
@@ -532,16 +533,16 @@ private fun SummaryStep(
         }
         // Rating waits until the coffee can be tasted (#464): a reminder by default, or right away.
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(stringResource(R.string.brew_remind_to_rate), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.brew_rate_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(checked = remindToRate, onCheckedChange = onRemindToRate, modifier = Modifier.testTag("remind-to-rate"))
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.small))
         FilledTonalButton(
             onClick = { onRateNow(brew) },
             modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),

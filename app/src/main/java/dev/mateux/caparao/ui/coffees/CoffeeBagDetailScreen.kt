@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -59,11 +59,13 @@ import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
+import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.RowTitle
 import dev.mateux.caparao.ui.theme.SectionHeading
 import dev.mateux.caparao.ui.theme.Figure
+import dev.mateux.caparao.ui.theme.Spacing
 import java.util.Locale
 import java.util.Date
 import java.text.DateFormat
@@ -108,8 +110,8 @@ fun CoffeeBagDetailScreen(
     ) { padding ->
         val current = bag ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.larger),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             Roast(current)
             if (current.tastingNotes.isNotEmpty()) {
@@ -147,7 +149,7 @@ fun CoffeeBagDetailScreen(
                 }
             }
             if (current.brewCount > 0) Summary(current, remember(current.tastingNotes, brews) { CoffeeSummary.of(current.tastingNotes, brews) }, locale)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 OutlinedButton(onClick = { viewModel.setFinished(!current.finished) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(if (current.finished) R.string.coffee_mark_open else R.string.coffee_mark_finished))
                 }
@@ -158,11 +160,9 @@ fun CoffeeBagDetailScreen(
             }
             if (adjustments.isNotEmpty()) {
                 Text(stringResource(R.string.adjustments_title), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                     adjustments.forEachIndexed { index, row ->
-                        val top = if (index == 0) 16.dp else 4.dp
-                        val bottom = if (index == adjustments.lastIndex) 16.dp else 4.dp
-                        AdjustmentLine(row, locale, RoundedCornerShape(top, top, bottom, bottom)) { onOpenAdjustment(row.recipe.id) }
+                        AdjustmentLine(row, locale, segmentedShape(index, adjustments.size)) { onOpenAdjustment(row.recipe.id) }
                     }
                 }
             }
@@ -252,8 +252,8 @@ private fun Roast(bag: CoffeeBag) {
 @Composable
 private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
     Card(Modifier.fillMaxWidth().testTag("coffee-summary"), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 bag.averageRating?.let { Stat(R.string.coffee_summary_rating, Format.oneDecimal(it, locale)) }
                 Stat(R.string.tab_brews, bag.brewCount.toString())
                 summary.tendency?.let {
@@ -291,7 +291,7 @@ private fun Stat(@StringRes label: Int, value: String) {
 
 /** A recipe the bag was brewed with: what this coffee changes in it, or that it follows the recipe. Tapping it opens the adjustment. */
 @Composable
-private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: RoundedCornerShape, onClick: () -> Unit) {
+private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val adjustment = row.adjustment
     val summary = buildList {
@@ -303,18 +303,18 @@ private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Rounded
         adjustment?.doseGrams?.let { add("${Format.grams(it, locale)} ${stringResource(R.string.unit_grams)}") }
     }.joinToString(" · ").ifEmpty { stringResource(R.string.adjustment_none) }
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).clickable(onClick = onClick).padding(horizontal = Spacing.large, vertical = Spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Text(row.recipe.name, style = MaterialTheme.typography.titleMedium.merge(RowTitle))
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         if (adjustment?.tuned == true) {
             Text(
                 stringResource(R.string.adjustment_tuned),
-                Modifier.background(colors.tertiaryContainer, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                Modifier.background(colors.tertiaryContainer, CircleShape).padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onTertiaryContainer,
             )
@@ -333,10 +333,10 @@ private fun BrewLine(brew: Brew, locale: Locale, onClick: () -> Unit) {
         null -> null
     }
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(Spacing.large), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(brew.mode.icon), contentDescription = null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(Spacing.large))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(
                     (brew.recipeName ?: stringResource(brew.mode.label)) + " · " + Format.dateTime(brew.startedAt, locale),
                     style = MaterialTheme.typography.bodyMedium,

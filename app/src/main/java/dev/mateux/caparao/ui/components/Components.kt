@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.theme.Spacing
 
 /**
  * The cup on the scale, without the launcher icon's background, in the theme's primary color, so it follows Material
@@ -43,9 +44,9 @@ fun Logo(size: Dp, modifier: Modifier = Modifier, tint: Color = MaterialTheme.co
 @Composable
 fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().padding(32.dp),
+        modifier.fillMaxWidth().padding(Spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         Icon(painterResource(icon), contentDescription = null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)

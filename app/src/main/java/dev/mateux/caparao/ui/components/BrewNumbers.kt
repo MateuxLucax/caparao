@@ -27,6 +27,7 @@ import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animatedFlex
 import dev.mateux.caparao.ui.theme.animationsOff
 
@@ -42,7 +43,7 @@ fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = fa
     val g = stringResource(R.string.unit_grams)
     val flowUnit = stringResource(R.string.unit_grams_per_second)
     Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Row(Modifier.fillMaxWidth()) {
                 Metric(
                     stringResource(

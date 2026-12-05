@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -87,7 +85,9 @@ import dev.mateux.caparao.ui.components.RecipeForm.StepError
 import dev.mateux.caparao.ui.components.StepForm
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
+import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
 
 /** Creates or edits a recipe (wireframe 2); closes after saving or deleting. */
@@ -133,15 +133,15 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
                             Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
                         }
                     }
-                    Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::save, modifier = Modifier.padding(end = 12.dp)) { Text(stringResource(R.string.save)) }
+                    Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::save, modifier = Modifier.padding(end = Spacing.medium)) { Text(stringResource(R.string.save)) }
                 },
             )
         },
     ) { padding ->
         val form = state.form ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Form(form, state.errors, state.isNew, viewModel)
         }
@@ -161,8 +161,8 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
     Cell(form.name, { v -> viewModel.edit { it.copy(name = v) } }, R.string.recipe_name, Field.NAME in errors, CellShape, Modifier.fillMaxWidth().height(64.dp), input = Input.TEXT, textStyle = MaterialTheme.typography.titleLarge)
     if (Field.NAME in errors) ErrorText(R.string.required)
     Method(form, Field.METHOD in errors, viewModel)
-    Spacer(Modifier.height(4.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(Spacing.extraSmall))
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Cell(form.dose, { v -> viewModel.edit { it.copy(dose = v) } }, R.string.recipe_dose, Field.DOSE in errors, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
         Cell(form.ratio, { v -> viewModel.edit { it.copy(ratio = v) } }, R.string.recipe_ratio, Field.RATIO in errors, CellShape, cell.weight(1f), prefix = "1:")
         // Computed from the two beside it, so it reads as a result, not a field.
@@ -186,14 +186,14 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
     }
     if (Field.DOSE in errors) ErrorText(R.string.recipe_error_dose)
     if (Field.RATIO in errors) ErrorText(R.string.recipe_error_ratio)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         GrindCell(form.grind, Field.GRIND in errors, { v -> viewModel.edit { it.copy(grind = v) } }, cell.weight(1f))
         Cell(form.temp, { v -> viewModel.edit { it.copy(temp = v) } }, R.string.recipe_temp_short, Field.TEMP in errors, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_celsius))
         if (form.mode != BrewMode.FRENCH_PRESS) {
             CellBox(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_shot_time else R.string.recipe_ideal_time, Field.WINDOW in errors, CellShape, cell.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CellInput(form.minTime, { v -> viewModel.edit { it.copy(minTime = v) } }, Input.CLOCK, Modifier.width(IntrinsicSize.Min).widthIn(min = 16.dp), stringResource(R.string.recipe_window_min))
-                    Text("–", Modifier.padding(horizontal = 2.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("–", Modifier.padding(horizontal = Spacing.tiny), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     CellInput(form.maxTime, { v -> viewModel.edit { it.copy(maxTime = v) } }, Input.CLOCK, Modifier.weight(1f), stringResource(R.string.recipe_window_max))
                 }
             }
@@ -203,10 +203,10 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
     if (Field.TEMP in errors) ErrorText(R.string.recipe_error_temp)
     if (Field.WINDOW in errors) ErrorText(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_error_window else R.string.recipe_error_total_time)
     if (form.mode != BrewMode.ESPRESSO) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.small))
         Steps(form, Field.STEPS in errors, viewModel)
     }
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Spacing.small))
     Cell(form.notes, { v -> viewModel.edit { it.copy(notes = v) } }, R.string.recipe_notes, false, CellShape, Modifier.fillMaxWidth().heightIn(min = CellHeight), input = Input.TEXT, singleLine = false)
 }
 
@@ -215,7 +215,7 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
 private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
     val methods = RecipeForm.METHODS.getValue(form.mode)
     var custom by rememberSaveable(form.mode) { mutableStateOf(form.method.isNotBlank() && form.method !in methods) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         methods.forEach { method ->
             FilterChip(
                 selected = !custom && form.method == method,
@@ -249,7 +249,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
     var dragOffset by remember { mutableStateOf(0f) }
     var rowHeight by remember { mutableStateOf(0) }
     val gap = with(LocalDensity.current) { 2.dp.toPx() }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
         steps.forEachIndexed { index, step ->
             val current by rememberUpdatedState(index)
             val count by rememberUpdatedState(steps.size)
@@ -257,7 +257,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
                 index,
                 step,
                 stepErrors[index],
-                groupShape(index, steps.size),
+                segmentedShape(index, steps.size),
                 Modifier
                     .onSizeChanged { rowHeight = it.height }
                     .zIndex(if (dragging == index) 1f else 0f)
@@ -290,7 +290,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
     }
     FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.addStep(); open = steps.size }) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-        Text(stringResource(R.string.add_step), Modifier.padding(start = 8.dp))
+        Text(stringResource(R.string.add_step), Modifier.padding(start = Spacing.small))
     }
     steps.getOrNull(open)?.let { step ->
         ModalBottomSheet(onDismissRequest = { open = -1 }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -323,7 +323,7 @@ private fun StepSheet(
     onDone: () -> Unit,
 ) {
     val cell = Modifier.height(CellHeight)
-    Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(start = Spacing.extraLarge, end = Spacing.extraLarge, bottom = Spacing.extraLarge).imePadding(), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.step_sheet_title, index + 1), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             // Reordering without dragging: the same move the handle makes, one place at a time.
@@ -334,12 +334,12 @@ private fun StepSheet(
                 Icon(painterResource(R.drawable.ic_arrow_downward), contentDescription = stringResource(R.string.step_move_down))
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             allowedKinds.forEach { kind ->
                 FilterChip(selected = step.kind == kind, onClick = { onChange(step.copy(kind = kind)) }, label = { Text(stringResource(kind.label)) })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             if (step.kind.pours) {
                 Cell(step.weight, { onChange(step.copy(weight = it)) }, R.string.step_weight, errors.any { it.isWeight }, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
             }
@@ -349,22 +349,13 @@ private fun StepSheet(
             }
         }
         errors.forEach { StepErrorText(it) }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = Spacing.extraSmall), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onRemove, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text(stringResource(R.string.remove_step))
             }
             Button(shapes = ButtonDefaults.shapes(), onClick = onDone) { Text(stringResource(R.string.done)) }
         }
     }
-}
-
-// Rows of one list read as one group: full corners outside, small ones between rows.
-private fun groupShape(index: Int, size: Int): Shape {
-    val outer = CornerSize(16.dp)
-    val inner = CornerSize(4.dp)
-    val top = if (index == 0) outer else inner
-    val bottom = if (index == size - 1) outer else inner
-    return RoundedCornerShape(top, top, bottom, bottom)
 }
 
 /** Where each step starts, and where the brew ends: the ideal time when it is later than the last step. */
@@ -382,15 +373,15 @@ private fun Timeline(form: RecipeForm) {
     if (marks.size < 2) return
     val colors = MaterialTheme.colorScheme
     val total = (marks.last() - marks.first()).toFloat()
-    Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth().height(12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Row(Modifier.fillMaxWidth().height(12.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             marks.zipWithNext().forEachIndexed { index, (from, to) ->
                 // A short step keeps a visible sliver.
                 Box(Modifier.weight(((to - from) / total).coerceAtLeast(0.06f)).fillMaxHeight().background(if (index % 2 == 0) colors.primary else colors.tertiary, CircleShape))
             }
         }
         Box(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 marks.zipWithNext().forEach { (from, to) ->
                     Text(
                         RecipeForm.clockText(from),
@@ -403,7 +394,7 @@ private fun Timeline(form: RecipeForm) {
                     )
                 }
             }
-            Text(RecipeForm.clockText(marks.last()), Modifier.align(Alignment.CenterEnd).background(colors.surface).padding(start = 4.dp), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(RecipeForm.clockText(marks.last()), Modifier.align(Alignment.CenterEnd).background(colors.surface).padding(start = Spacing.extraSmall), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -442,8 +433,8 @@ private fun StepSummary(
                     CustomAccessibilityAction(remove) { onRemove(); true },
                 )
             }
-            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(start = Spacing.large, top = Spacing.small, bottom = Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(32.dp).background(if (error) colors.errorContainer else colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
@@ -462,7 +453,7 @@ private fun StepSummary(
 }
 
 private val CellHeight = 56.dp
-private val CellShape = RoundedCornerShape(12.dp)
+private val CellShape: Shape @Composable get() = MaterialTheme.shapes.medium
 
 private enum class Input { TEXT, DECIMAL, INTEGER, CLOCK }
 
@@ -532,7 +523,7 @@ private fun CellBox(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier.background(if (isError) colors.errorContainer else container, shape).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier.background(if (isError) colors.errorContainer else container, shape).padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = if (isError) colors.onErrorContainer else colors.onSurfaceVariant, maxLines = 1)

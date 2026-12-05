@@ -66,7 +66,9 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.components.CupArt.drawCup
 import dev.mateux.caparao.ui.components.CupArt.drawScale
 import dev.mateux.caparao.ui.components.MorphingShape
+import dev.mateux.caparao.ui.theme.GuideLabel
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
 import kotlin.math.PI
@@ -205,7 +207,7 @@ private val MilestoneGap = 8.dp
 private fun rememberMilestoneLabelSize(names: List<String>, weights: List<Float>, maxWidth: Dp, gap: Dp): TextUnit? {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
+    val style = MaterialTheme.typography.labelSmall.merge(GuideLabel).copy(fontWeight = FontWeight.SemiBold)
     val availableWidthPx = with(density) { (maxWidth - gap * (names.size - 1)).toPx() }
     val minimumSize = (MilestoneLabelMinRenderedSize.value / density.fontScale).sp
     return remember(names, weights, availableWidthPx, style, measurer, density.fontScale) {
@@ -279,7 +281,7 @@ private fun Milestones(
         },
     ) {
         val labelSize = rememberMilestoneLabelSize(names, weights, maxWidth, gap)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 segments.forEachIndexed { i, segment ->
                     val color by animateColorAsState(
@@ -306,7 +308,7 @@ private fun Milestones(
                 Text(
                     names[milestone],
                     Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                    style = MaterialTheme.typography.labelSmall.merge(GuideLabel),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -319,7 +321,7 @@ private fun Milestones(
                         Text(
                             name,
                             Modifier.weight(weights[i]),
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                            style = MaterialTheme.typography.labelSmall.merge(GuideLabel),
                             fontSize = labelSize,
                             color = if (i == milestone) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (i == milestone) FontWeight.SemiBold else FontWeight.Normal,
@@ -340,10 +342,10 @@ fun GuideHeader(stage: GuideStage, modifier: Modifier = Modifier, espresso: Bool
     val density = LocalDensity.current
     val filterMotion = stage == GuideStage.PREPARE_FILTER || stage == GuideStage.TARE || stage == GuideStage.POUR || stage == GuideStage.BREWING_FILTER
     val still = filterMotion && animationsOff()
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         // The picture sits on a shape that morphs from stage to stage: taring, cup, first drop.
         if (stage.pictured) {
-            MorphingShape(stage.ordinal, Modifier.padding(bottom = 20.dp).size(128.dp)) {
+            MorphingShape(stage.ordinal, Modifier.padding(bottom = Spacing.larger).size(128.dp)) {
                 // Espresso's picture follows the scale across stages (#194), so it is not swapped per stage.
                 if (espresso) {
                     EspressoPicture(stage)
@@ -376,7 +378,7 @@ fun GuideHeader(stage: GuideStage, modifier: Modifier = Modifier, espresso: Bool
             },
             label = "stage",
         ) { shown ->
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 // Condensed and heavy in Roboto Flex: the step to do now.
                 Text(stringResource(shown.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
                 shown.text?.let {

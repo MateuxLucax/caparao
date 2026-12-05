@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +57,7 @@ import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.ui.components.BrewRating
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
 /** "How was it?" (#464): rated once the coffee can be tasted. The brew's numbers, the taste, the bag's notes found, stars and notes. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -109,7 +110,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 24.dp, vertical = 12.dp).height(ButtonDefaults.MediumContainerHeight),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium).height(ButtonDefaults.MediumContainerHeight),
                     shapes = ButtonDefaults.shapes(),
                     enabled = !state.saving,
                 ) { Text(stringResource(R.string.brew_save_rating), style = MaterialTheme.typography.titleMedium) }
@@ -123,12 +124,12 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
         } else {
             val brew = state.brew ?: return@Scaffold
             Column(
-                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
+                verticalArrangement = Arrangement.spacedBy(Spacing.extraLarge),
             ) {
                 BrewFacts(brew, locale)
                 Section(R.string.brew_taste) {
-                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                         val tastes = listOf(
                             BrewTaste.SOUR to R.string.brew_taste_sour,
                             BrewTaste.BALANCED to R.string.brew_taste_balanced,
@@ -141,7 +142,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                 }
                 if (state.bagTastingNotes.isNotEmpty()) {
                     Section(R.string.brew_tasting_notes_found) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                             state.bagTastingNotes.forEach { note ->
                                 FilterChip(
                                     selected = note in state.tastingNotesFound,
@@ -152,7 +153,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     BrewRating(state.rating, viewModel::setRating)
                     OutlinedTextField(
                         value = state.notes,
@@ -172,7 +173,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
 // A titled group of the form, with an optional line saying what to do.
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         content()
     }
@@ -183,7 +184,7 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 private fun TasteButton(label: String, selected: Boolean, index: Int, count: Int, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val outer = CornerSize(50)
-    val inner = CornerSize(8.dp)
+    val inner = MaterialTheme.shapes.small.topStart
     val start = if (index == 0) outer else inner
     val end = if (index == count - 1) outer else inner
     val shape = RoundedCornerShape(start, end, end, start)
@@ -200,7 +201,7 @@ private fun TasteButton(label: String, selected: Boolean, index: Int, count: Int
 @Composable
 private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
     val g = stringResource(R.string.unit_grams)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Fact(R.string.label_time, Format.timer((brew.durationMs / 1000).toInt()), Modifier.weight(1f))
         Fact(if (brew.mode == BrewMode.ESPRESSO) R.string.label_yield else R.string.label_water, "${Format.grams(brew.yieldGrams, locale)} $g", Modifier.weight(1f))
         brew.grind?.takeIf { it.isNotBlank() }?.let { Fact(R.string.recipe_grind, it, Modifier.weight(1f)) }
@@ -210,7 +211,7 @@ private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
 @Composable
 private fun Fact(label: Int, value: String, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.background(colors.surfaceContainer, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(modifier.background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
         Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
         Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
