@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.coffees
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
@@ -262,7 +261,6 @@ class CoffeeEditorViewModel(
         savedState["labelHasRead"] = value.hasRead
         savedState["labelAssigned"] = Json.encodeToString(value.assigned)
     }
-    companion object { val TARGET = object : CreationExtras.Key<BagForm> {} }
 }
 
 enum class LabelDestination { COFFEE, ROASTER, COUNTRY, REGION, FARM, VARIETY, PROCESS, TASTING_NOTE }

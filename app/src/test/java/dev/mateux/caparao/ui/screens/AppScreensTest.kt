@@ -33,12 +33,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.viewmodel.ViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.ui.App
+import dev.mateux.caparao.ui.AppViewModels
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.FakeScaleSource
 import dev.mateux.caparao.model.ScaleState
@@ -78,6 +78,7 @@ import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
+import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
@@ -139,35 +140,38 @@ abstract class AppScreensTest {
         scale: ScaleSource,
         clock: () -> Long = SystemClock::elapsedRealtime,
         onboardingDone: () -> Unit = {},
-    ): ViewModelProvider.Factory {
+    ): AppViewModels {
         // These Compose tests host App directly, so mirror MainActivity.onResume().
         scale.start()
-        return viewModelFactory {
-            initializer { HomeViewModel(scale) }
-            initializer { OnboardingViewModel(scale, onboardingDone) }
-            initializer { ScaleStatusViewModel(scale) }
-            initializer { TargetRatioViewModel(settings) }
-            initializer { CaptureViewModel(diagnostics, settings, available = true) }
-            initializer { RecipesViewModel(recipes) }
-            initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), coffeeBags, brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), coffeeBags, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
-            initializer { BrewsViewModel(brews, coffeeBags.bags, settings.syncStatus) {} }
-            // No server is reached: Test connection fails, saving enqueues nothing.
-            initializer {
-                ServerViewModel(
-                    settings,
-                    { url, token -> checked += url to token; error("no server in tests") },
-                    {}, {},
-                    localNetwork = { localServerGate?.await(); localServer },
-                )
-            }
-            initializer { BrewViewModel(requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes, coffeeBags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()), clock = clock) }
-            initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews) }
-            initializer { BrewRatingViewModel(requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, coffeeBags) }
-            initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, coffeeBags, BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-        }
+        return AppViewModels(
+            factory = viewModelFactory {
+                initializer { HomeViewModel(scale) }
+                initializer { OnboardingViewModel(scale, onboardingDone) }
+                initializer { ScaleStatusViewModel(scale) }
+                initializer { TargetRatioViewModel(settings) }
+                initializer { CaptureViewModel(diagnostics, settings, available = true) }
+                initializer { RecipesViewModel(recipes) }
+                initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
+                initializer { BrewsViewModel(brews, coffeeBags.bags, settings.syncStatus) {} }
+                // No server is reached: Test connection fails, saving enqueues nothing.
+                initializer {
+                    ServerViewModel(
+                        settings,
+                        { url, token -> checked += url to token; error("no server in tests") },
+                        {}, {},
+                        localNetwork = { localServerGate?.await(); localServer },
+                    )
+                }
+            },
+            brew = { mode -> BrewViewModel(mode, scale, brews, settings, recipes, coffeeBags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()), clock = clock) },
+            brewDetail = { id -> BrewDetailViewModel(id, brews) },
+            brewRating = { id -> BrewRatingViewModel(id, brews, coffeeBags) },
+            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, coffeeBags, BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeBag = { id -> CoffeeBagDetailViewModel(id, coffeeBags, brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
+            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, coffeeBags, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        )
     }
 
     @After

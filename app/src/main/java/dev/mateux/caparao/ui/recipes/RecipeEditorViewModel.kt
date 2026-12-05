@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
@@ -116,9 +115,5 @@ class RecipeEditorViewModel(
             repository.delete(recipe.id)
             _state.update { it.copy(closed = true) }
         }
-    }
-
-    companion object {
-        val TARGET = object : CreationExtras.Key<Target> {}
     }
 }
