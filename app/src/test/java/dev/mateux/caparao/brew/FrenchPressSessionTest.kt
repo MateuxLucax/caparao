@@ -11,16 +11,7 @@ import org.junit.Test
 class FrenchPressSessionTest {
     @Test
     fun freePressOwnsItsGuideAndSteepClockWithoutFilterPauseEvents() {
-        val session = BrewSession(
-            BrewMode.FRENCH_PRESS,
-            doseGrams = 20.0,
-            targetRatio = 2.0,
-            steps = emptyList(),
-            targetMinMs = null,
-            targetMaxMs = null,
-            freeWaterGrams = 80.0,
-            freeSteepMs = 500L,
-        )
+        val session = testSession(BrewMode.FRENCH_PRESS, doseGrams = 20.0, targetRatio = 4.0, freeSteepMs = 500L)
         assertTrue(session is FrenchPressSession)
         assertEquals(listOf(StepKind.POUR, StepKind.PRESS), session.guideSteps.map { it.kind })
 

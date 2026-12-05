@@ -14,7 +14,6 @@ import dev.mateux.caparao.brew.doseFitsScale
 import dev.mateux.caparao.brew.BrewSession
 import dev.mateux.caparao.brew.BrewTweak
 import dev.mateux.caparao.brew.bagRecipeAdjustment
-import dev.mateux.caparao.brew.FilterConfig
 import dev.mateux.caparao.brew.ScaleCommand
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.brew.TimedReading
@@ -126,7 +125,6 @@ class BrewViewModel(
     /** The timer rolling back to the saved time, before the summary opens (#197). */
     private var rollJob: Job? = null
     private var session: BrewSession? = null
-    private val filterConfig = FilterConfig()
     private var brewPlan = BrewPlan.create(mode, null, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs())
 
     /** Whether the recipe was chosen for this brew, by the user or by preselecting the last one. */
@@ -570,7 +568,7 @@ class BrewViewModel(
 
     private fun armDetector(grams: Double, espressoBaseline: ScaleReading? = null) {
         val state = _uiState.value
-        val new = BrewSession(brewPlan.withTweak(tweak).withDose(grams), filterConfig)
+        val new = brewPlan.withTweak(tweak).withDose(grams).createSession()
         session = new
         scaleWatchJob?.cancel()
         scaleWatchJob = null

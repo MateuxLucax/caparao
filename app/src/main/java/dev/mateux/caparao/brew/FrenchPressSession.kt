@@ -14,7 +14,6 @@ class FrenchPressSession(
     override val targetMaxMs: Long?,
     private val freeWaterGrams: Double? = null,
     private val freeSteepMs: Long? = null,
-    private val filterConfig: FilterConfig = FilterConfig(),
 ) : BrewSession {
     override val guideSteps: List<RecipeStep> = steps.ifEmpty {
         listOf(
@@ -40,10 +39,9 @@ class FrenchPressSession(
         steps = guideSteps,
         targetMinMs = targetMinMs,
         targetMaxMs = targetMaxMs,
-        detectorOverride = FilterDetector(filterConfig, detectLifts = false),
+        detectorOverride = FilterDetector(detectLifts = false),
         weightOverride = ::weightForPhase,
         stepTargetHoldMs = 0L,
-        filterConfig = filterConfig,
         recordReadings = false,
     )
 
