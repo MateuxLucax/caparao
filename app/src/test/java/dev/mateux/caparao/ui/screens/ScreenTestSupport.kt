@@ -487,9 +487,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     /** The top bar's arrow, which runs the same action as Back. */
     protected fun tapBack() = compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
-    /** The recipe editor's arrow, which is still labelled Close. */
-    protected fun tapEditorClose() = compose.onNodeWithContentDescription(text(R.string.close)).performClick()
-
     /** The top bar's X, which closes the whole brew from the dose, beans and preparation steps (#185). */
     protected fun tapCloseBrew() = compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
 

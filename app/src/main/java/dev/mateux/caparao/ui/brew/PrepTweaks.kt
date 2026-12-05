@@ -69,6 +69,8 @@ import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.GrindInputDialog
+import dev.mateux.caparao.ui.components.Stepper
+import dev.mateux.caparao.ui.components.StepperDefaults
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
@@ -110,13 +112,16 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = Spacing.small)) {
         Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(name, style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(
-                    onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(-1) },
-                    shapes = IconButtonDefaults.shapes(),
-                    enabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
-                    modifier = Modifier.size(48.dp).testTag("grind-less"),
-                ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
+            Stepper(
+                name,
+                onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(-1) },
+                onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(1) },
+                lessEnabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
+                moreEnabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
+                lessModifier = Modifier.testTag("grind-less"),
+                moreModifier = Modifier.testTag("grind-more"),
+                colors = StepperDefaults.onPrimaryContainerColors(),
+            ) {
                 val value = recipe.grind?.toString() ?: "–"
                 AnimatedContent(
                     recipe.grind ?: 0,
@@ -138,40 +143,36 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
                     Text(
                         if (shown == 0) "–" else shown.toString(),
                         style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(700, 85)),
-                        color = colors.onPrimaryContainer,
+                        color = if (shown == 0) colors.onPrimaryContainer.copy(alpha = 0.6f) else colors.onPrimaryContainer,
                         textAlign = TextAlign.Center,
                     )
                 }
-                FilledTonalIconButton(
-                    onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(1) },
-                    shapes = IconButtonDefaults.shapes(),
-                    enabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
-                    modifier = Modifier.size(48.dp).testTag("grind-more"),
-                ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name)) }
             }
         }
     }
     recipe.waterTempCelsius?.let { temp ->
         val tempName = stringResource(R.string.recipe_temp_short)
         val text = "$temp ${stringResource(R.string.unit_celsius)}"
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(-1) },
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp).testTag("temp-less"),
-            ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, tempName)) }
-            Text(
-                text,
-                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
-                style = MaterialTheme.typography.titleMedium.merge(TabularFlex),
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            FilledTonalIconButton(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(1) },
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp).testTag("temp-more"),
-            ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, tempName)) }
+        Surface(color = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large, modifier = Modifier.padding(top = Spacing.small)) {
+            Column(Modifier.padding(Spacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tempName, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Stepper(
+                    tempName,
+                    onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(-1) },
+                    onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(1) },
+                    buttonSize = 40.dp,
+                    lessModifier = Modifier.testTag("temp-less"),
+                    moreModifier = Modifier.testTag("temp-more"),
+                ) {
+                    Text(
+                        text,
+                        Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
+                        style = MaterialTheme.typography.titleLarge.merge(TabularFlex),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
     if (typing) GrindInputDialog(recipe.grind, onDone = { actions.setGrind(it); typing = false }, onDismiss = { typing = false })
@@ -199,10 +200,15 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
         ) {
             Text(stringResource(R.string.prep_dose_title), style = MaterialTheme.typography.titleLarge)
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge) {
-                Row(Modifier.padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = { step(-0.5) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp).testTag("dose-less")) {
-                        Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
-                    }
+                Stepper(
+                    name,
+                    onLess = { step(-0.5) },
+                    onMore = { step(0.5) },
+                    modifier = Modifier.padding(Spacing.medium),
+                    lessModifier = Modifier.testTag("dose-less"),
+                    moreModifier = Modifier.testTag("dose-more"),
+                    colors = StepperDefaults.onPrimaryContainerColors(),
+                ) {
                     Text(
                         "${Format.grams(dose, locale)} $g",
                         Modifier.widthIn(min = 140.dp).testTag("dose-value"),
@@ -210,9 +216,6 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         textAlign = TextAlign.Center,
                     )
-                    FilledTonalIconButton(onClick = { step(0.5) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp).testTag("dose-more")) {
-                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name))
-                    }
                 }
             }
             val total = Format.grams(dose * state.targetRatio, locale)

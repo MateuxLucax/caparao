@@ -19,8 +19,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -29,7 +27,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +54,9 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.model.CoffeeBag
+import dev.mateux.caparao.ui.components.AppTopBar
+import dev.mateux.caparao.ui.components.ConfirmDialog
+import dev.mateux.caparao.ui.components.LabeledValue
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.components.segmentedShape
@@ -100,12 +100,7 @@ fun CoffeeBagDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { bag?.let { Text(listOfNotNull(it.name, it.roaster).joinToString(" · "), style = MaterialTheme.typography.titleLargeEmphasized) } },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.close)) }
-                },
-            )
+            AppTopBar(title = bag?.let { listOfNotNull(it.name, it.roaster).joinToString(" · ") }, onBack = onClose)
         },
     ) { padding ->
         val current = bag ?: return@Scaffold
@@ -177,15 +172,13 @@ fun CoffeeBagDetailScreen(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.delete_coffee_title)) },
-            text = { Text(stringResource(R.string.delete_coffee_text)) },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false; viewModel.delete(); onClose() }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.delete_coffee_title,
+            text = R.string.delete_coffee_text,
+            confirmLabel = R.string.delete,
+            onConfirm = { confirmDelete = false; viewModel.delete(); onClose() },
+            onDismiss = { confirmDelete = false },
+            destructive = true,
         )
     }
     if (logDialog) AlertDialog(
@@ -210,11 +203,14 @@ fun CoffeeBagDetailScreen(
         gramsFocus.requestFocus()
         keyboard?.show()
     }
-    confirmRemove?.let { entryId -> AlertDialog(
-        onDismissRequest = { confirmRemove = null }, title = { Text(stringResource(R.string.coffee_remove_use_title)) },
-        confirmButton = { TextButton(onClick = { removedEntry = useEntries.firstOrNull { it.id == entryId }; removedEntry?.let(viewModel::removeUseEntry); confirmRemove = null }) { Text(stringResource(R.string.coffee_remove_use)) } },
-        dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.cancel)) } },
-    ) }
+    confirmRemove?.let { entryId ->
+        ConfirmDialog(
+            title = R.string.coffee_remove_use_title,
+            confirmLabel = R.string.coffee_remove_use,
+            onConfirm = { removedEntry = useEntries.firstOrNull { it.id == entryId }; removedEntry?.let(viewModel::removeUseEntry); confirmRemove = null },
+            onDismiss = { confirmRemove = null },
+        )
+    }
     removedEntry?.let { entry ->
         val removedMessage = stringResource(R.string.coffee_use_removed)
         val undoLabel = stringResource(R.string.coffee_use_undo)
@@ -283,10 +279,7 @@ private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
 
 @Composable
 private fun Stat(@StringRes label: Int, value: String) {
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge.merge(Figure))
-    }
+    LabeledValue(stringResource(label), value, Modifier.semantics(mergeDescendants = true) {}, valueStyle = MaterialTheme.typography.titleLarge.merge(Figure))
 }
 
 /** A recipe the bag was brewed with: what this coffee changes in it, or that it follows the recipe. Tapping it opens the adjustment. */

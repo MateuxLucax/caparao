@@ -407,7 +407,7 @@ abstract class AppScreensTest {
         // Edit the notes, then leave: the ViewModel must not outlive the screen with the form still open.
         compose.onNodeWithText(text(R.string.edit_notes)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.save)), 5_000)
-        compose.onNodeWithContentDescription(text(R.string.close)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
         // Opened again: a fresh entry ViewModel, so the notes form is closed.
         compose.waitForIdle()
@@ -435,10 +435,10 @@ abstract class AppScreensTest {
         // A brew over the bag: the bag waits behind it and keeps its ViewModel.
         compose.onNode(hasText(text(R.string.mode_espresso), substring = true) and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
-        compose.onNodeWithContentDescription(text(R.string.close)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.coffee_mark_finished)).assertExists()
 
-        compose.onNodeWithContentDescription(text(R.string.close)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).assertExists()
     }
 

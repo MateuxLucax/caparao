@@ -269,8 +269,14 @@ fun ScaleReadout(
 @Composable
 private fun Stat(label: String, value: String, color: Color, note: String?, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.headlineSmall.merge(Tabular), color = color)
+        LabeledValue(
+            label,
+            value,
+            labelStyle = MaterialTheme.typography.labelLarge,
+            valueStyle = MaterialTheme.typography.headlineSmall.merge(Tabular),
+            valueColor = color,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        )
         if (note != null) Text(note, style = MaterialTheme.typography.labelMedium.merge(Tabular), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -279,9 +285,14 @@ private fun Stat(label: String, value: String, color: Color, note: String?, modi
 @Composable
 private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) {
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(vertical = Spacing.large), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.displaySmall.merge(Tabular), color = color, maxLines = 1)
-        }
+        LabeledValue(
+            label,
+            value,
+            Modifier.padding(vertical = Spacing.large),
+            labelStyle = MaterialTheme.typography.titleMedium,
+            valueStyle = MaterialTheme.typography.displaySmall.merge(Tabular),
+            valueColor = color,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        )
     }
 }

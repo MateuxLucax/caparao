@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +38,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +76,9 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.StepKind
+import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.BrewModeGroup
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.RecipeForm
 import dev.mateux.caparao.ui.components.RecipeForm.Field
 import dev.mateux.caparao.ui.components.RecipeForm.StepError
@@ -102,31 +102,29 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
     SystemBack(close)
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.discard_changes_title)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false; onClose() }) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.discard_changes_title,
+            confirmLabel = R.string.discard,
+            onConfirm = { confirmDiscard = false; onClose() },
+            onDismiss = { confirmDiscard = false },
+            destructive = true,
         )
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.delete_recipe_title)) },
-            text = { Text(stringResource(R.string.delete_recipe_text)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false; viewModel.delete() }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.delete_recipe_title,
+            text = R.string.delete_recipe_text,
+            confirmLabel = R.string.delete,
+            onConfirm = { confirmDelete = false; viewModel.delete() },
+            onDismiss = { confirmDelete = false },
+            destructive = true,
         )
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (state.isNew) R.string.new_recipe else R.string.edit_recipe), style = MaterialTheme.typography.titleLargeEmphasized) },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = close) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.close)) }
-                },
+            AppTopBar(
+                title = stringResource(if (state.isNew) R.string.new_recipe else R.string.edit_recipe),
+                onBack = close,
                 actions = {
                     if (!state.isNew) {
                         IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmDelete = true }) {

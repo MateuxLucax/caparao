@@ -204,7 +204,7 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun untouchedRecipeEditorBackClosesAtOnce() {
         openV60Editor()
-        tapEditorClose()
+        tapBack()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(text(R.string.discard_changes_title)).assertDoesNotExist()
     }
@@ -215,13 +215,13 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         openV60Editor()
         compose.onNode(hasSetTextAction() and hasText("V60 One and Done")).performTextReplacement("V60 short")
         compose.waitForIdle()
-        tapEditorClose()
+        tapBack()
         waitFor(R.string.discard_changes_title)
         compose.onNodeWithText(text(R.string.discard)).assertIsDisplayed()
         click(R.string.cancel)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.discard_changes_title)).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(text(R.string.recipe_name)).assertIsDisplayed()
-        tapEditorClose()
+        tapBack()
         waitFor(R.string.discard_changes_title)
         click(R.string.discard)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }

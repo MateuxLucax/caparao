@@ -49,10 +49,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -66,6 +64,7 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.components.CupArt.drawCup
 import dev.mateux.caparao.ui.components.CupArt.drawScale
 import dev.mateux.caparao.ui.components.MorphingShape
+import dev.mateux.caparao.ui.components.rememberFittingFontSize
 import dev.mateux.caparao.ui.theme.GuideLabel
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
@@ -205,23 +204,17 @@ private val MilestoneGap = 8.dp
  */
 @Composable
 private fun rememberMilestoneLabelSize(names: List<String>, weights: List<Float>, maxWidth: Dp, gap: Dp): TextUnit? {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
     val style = MaterialTheme.typography.labelSmall.merge(GuideLabel).copy(fontWeight = FontWeight.SemiBold)
-    val availableWidthPx = with(density) { (maxWidth - gap * (names.size - 1)).toPx() }
-    val minimumSize = (MilestoneLabelMinRenderedSize.value / density.fontScale).sp
-    return remember(names, weights, availableWidthPx, style, measurer, density.fontScale) {
-        val totalWeight = weights.sum()
-        fun fits(size: TextUnit): Boolean = names.indices.all { i ->
-            val segmentPx = availableWidthPx * weights[i] / totalWeight
-            measurer.measure(AnnotatedString(names[i]), style.copy(fontSize = size), maxLines = 1, softWrap = false).size.width <= segmentPx
-        }
-        var size = MilestoneLabelMaxSize
-        while (!fits(size) && size > minimumSize) {
-            size = (size.value - MilestoneLabelStep.value).coerceAtLeast(minimumSize.value).sp
-        }
-        size.takeIf { fits(it) }
-    }
+    val availableWidthPx = with(LocalDensity.current) { (maxWidth - gap * (names.size - 1)).toPx() }
+    val totalWeight = weights.sum()
+    return rememberFittingFontSize(
+        names,
+        weights.map { availableWidthPx * it / totalWeight },
+        style,
+        MilestoneLabelMaxSize,
+        MilestoneLabelMinRenderedSize,
+        MilestoneLabelStep,
+    )
 }
 
 private data class MilestoneSegment(val milestone: Int, val step: Int?, val weight: Float, val prep: Int? = null)

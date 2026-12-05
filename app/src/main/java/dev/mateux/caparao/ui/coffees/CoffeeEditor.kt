@@ -39,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,7 +49,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +85,8 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.CoffeeBag
+import dev.mateux.caparao.ui.components.AppTopBar
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.MorphingShape
 import dev.mateux.caparao.ui.components.RecipeForm
 import dev.mateux.caparao.ui.components.SystemBack
@@ -163,12 +163,12 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     }
 
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.discard_changes_title)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false; onClose() }) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.discard_changes_title,
+            confirmLabel = R.string.discard,
+            onConfirm = { confirmDiscard = false; onClose() },
+            onDismiss = { confirmDiscard = false },
+            destructive = true,
         )
     }
     assigning?.let { candidate ->
@@ -194,23 +194,12 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
         modifier = Modifier.fillMaxSize().testTag("coffee-bag-editor"),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(if (form.sourceBagId != null) R.string.coffee_new_bag else if (form.id == null) R.string.coffee_add else R.string.coffee_edit),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                },
-                navigationIcon = {
-                    // On the first step the button leaves the form, so it closes; later it goes one step back.
-                    val leaves = !fromReview && (step == CoffeeStep.START || (!viewModel.adding && step == CoffeeStep.COFFEE))
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = back) {
-                        Icon(
-                            painterResource(if (leaves) R.drawable.ic_close else R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(if (leaves) R.string.close else R.string.back),
-                        )
-                    }
-                },
+            val leaves = !fromReview && (step == CoffeeStep.START || (!viewModel.adding && step == CoffeeStep.COFFEE))
+            AppTopBar(
+                title = stringResource(if (form.sourceBagId != null) R.string.coffee_new_bag else if (form.id == null) R.string.coffee_add else R.string.coffee_edit),
+                onBack = back,
+                backIcon = if (leaves) R.drawable.ic_close else R.drawable.ic_arrow_back,
+                backLabel = if (leaves) R.string.close else R.string.back,
                 actions = {
                     if (step != CoffeeStep.START && step != CoffeeStep.REVIEW) {
                         TextButton(onClick = { save() }, enabled = toSave != null, modifier = Modifier.testTag("coffee-save-now")) {

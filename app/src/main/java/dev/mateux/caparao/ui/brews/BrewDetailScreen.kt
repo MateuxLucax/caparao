@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brews
 
+import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.BrewChart
 import dev.mateux.caparao.ui.components.BrewNotesFields
 import androidx.compose.foundation.layout.Arrangement
@@ -9,17 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -29,12 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
@@ -52,11 +48,9 @@ fun BrewDetailScreen(
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { state.brew?.let { Text(stringResource(it.mode.label), style = MaterialTheme.typography.titleLargeEmphasized) } },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.close)) }
-                },
+            AppTopBar(
+                title = state.brew?.let { stringResource(it.mode.label) },
+                onBack = onClose,
                 actions = {
                     if (state.brew != null) {
                         TextButton(shapes = ButtonDefaults.shapes(), onClick = { onRate(state.brew!!.id) }) { Text(stringResource(R.string.brew_rate)) }
@@ -98,12 +92,12 @@ fun BrewDetailScreen(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.delete_brew_title)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.delete(onClose) }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.delete_brew_title,
+            confirmLabel = R.string.delete,
+            onConfirm = { viewModel.delete(onClose) },
+            onDismiss = { confirmDelete = false },
+            destructive = true,
         )
     }
 }

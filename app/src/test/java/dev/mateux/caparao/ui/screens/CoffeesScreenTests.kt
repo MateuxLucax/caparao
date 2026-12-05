@@ -540,8 +540,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(context.getString(R.string.rating_stars, 4)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.mode_filter), substring = true).performClick()
         waitFor(R.string.delete)
-        // The brew detail's arrow is labelled Close.
-        compose.onAllNodes(hasContentDescription(text(R.string.close))).onLast().performClick()
+        compose.onAllNodes(hasContentDescription(text(R.string.back))).onLast().performClick()
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "232", "250")), 5_000)
         click(R.string.coffee_mark_finished)
         waitFor(R.string.coffee_mark_open)
@@ -707,7 +706,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         assertEquals(18, copied?.grind)
         assertFalse(copied?.tuned ?: true)
         assertEquals(true, runBlocking { BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).get("bag-1", recipe.id) }?.tuned)
-        compose.onAllNodes(hasContentDescription(text(R.string.close))).onLast().performClick()
+        compose.onAllNodes(hasContentDescription(text(R.string.back))).onLast().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
         compose.onAllNodesWithText("Caparaó natural", substring = true).onFirst().performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind, "18")), 5_000)

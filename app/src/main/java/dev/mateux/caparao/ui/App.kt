@@ -19,7 +19,6 @@ import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,11 +40,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -58,6 +53,7 @@ import androidx.lifecycle.viewmodel.ViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.ViewModelStoreNavEntryDecorator
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import dev.mateux.caparao.ui.components.AppTopBar
 import kotlinx.coroutines.launch
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -455,17 +451,10 @@ private fun Tabs(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(if (tab == Tab.HOME) R.string.app_name else tab.label),
-                        modifier = Modifier.semantics {
-                            heading()
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                },
+            AppTopBar(
+                title = stringResource(if (tab == Tab.HOME) R.string.app_name else tab.label),
+                onBack = null,
+                announceTitle = true,
                 actions = {
                     val scaleState = scale.uiState.collectAsStateWithLifecycle().value.scale
                     ScaleBatteryStatus(scaleState)
@@ -528,23 +517,7 @@ private fun SettingsHome(
     onOpen: (SettingsDetail) -> Unit,
 ) {
     Scaffold(topBar = {
-        TopAppBar(
-            title = {
-                Text(
-                    stringResource(R.string.tab_settings),
-                    modifier = Modifier.semantics {
-                        heading()
-                        liveRegion = LiveRegionMode.Polite
-                    },
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = onClose) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                }
-            },
-        )
+        AppTopBar(stringResource(R.string.tab_settings), onBack = onClose, announceTitle = true)
     }) { padding ->
         SettingsScreen(server, scale, viewModel(factory = viewModelFactory), diagnostics, actions, versionName, onOpen, Modifier.padding(padding))
     }

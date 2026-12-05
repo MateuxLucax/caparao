@@ -191,7 +191,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         assertEquals(listOf("Chocolate"), saved.tastingNotesFound)
         assertEquals(4, saved.rating)
         assertEquals("Peach and honey", saved.notes)
-        tapEditorClose()
+        tapBack()
     }
 
     @Test

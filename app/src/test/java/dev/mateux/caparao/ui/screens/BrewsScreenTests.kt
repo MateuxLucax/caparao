@@ -79,7 +79,7 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         // A long press no longer starts a selection mode; it opens the detail like a tap.
         row(250.0).performTouchInput { longClick() }
         waitFor(R.string.delete)
-        compose.onNodeWithContentDescription(text(R.string.close)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
         // A tap still opens the detail.
         row(250.0).performClick()
