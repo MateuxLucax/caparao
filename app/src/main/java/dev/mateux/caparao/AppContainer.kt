@@ -1,6 +1,5 @@
 package dev.mateux.caparao
 
-import androidx.core.content.edit
 import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
@@ -11,7 +10,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.mateux.caparao.data.exporter.ExporterClient
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.diagnostics.removeLegacyDiagnosticCaptures
 import dev.mateux.caparao.data.diagnostics.Diagnostics
 import dev.mateux.caparao.data.diagnostics.FanOutDiagnostics
 import dev.mateux.caparao.data.diagnostics.SentryDiagnostics
@@ -97,11 +95,7 @@ class AppContainer(context: Context) {
     )
 
     init {
-        scope.launch(Dispatchers.IO) {
-            val migrations = appContext.getSharedPreferences("caparao-migrations", Context.MODE_PRIVATE)
-            removeLegacyDiagnosticCaptures(appContext.filesDir, migrations)
-            captureWriter.refresh()
-        }
+        scope.launch(Dispatchers.IO) { captureWriter.refresh() }
         scope.launch { settings.remoteDiagnosticsChanges.collect { enabled -> if (!enabled) captureWriter.clear() } }
     }
 
@@ -140,17 +134,6 @@ class AppContainer(context: Context) {
 
     init {
         scope.launch(Dispatchers.IO) {
-            // #396: the worker left the root package, so jobs enqueued by the old build are dead. Run once; leaving
-            // the flag unset on failure retries on the next launch.
-            val migrations = appContext.getSharedPreferences("caparao-migrations", Context.MODE_PRIVATE)
-            runCatching {
-                uploads.rescheduleJobsFromTheOldWorker(migrations.getBoolean(KEY_UPLOAD_WORKER_MOVED, false)) {
-                    migrations.edit(commit = true) { putBoolean(KEY_UPLOAD_WORKER_MOVED, true) }
-                }
-            }.onFailure { error ->
-                if (error is CancellationException) throw error
-                Log.w(TAG, "could not reschedule upload jobs", error)
-            }
             // A force stop drops the app's alarms too: schedule the pending rating reminder again (#553).
             runCatching { ratingReminders.restore() }.onFailure { error ->
                 if (error is CancellationException) throw error
@@ -234,6 +217,3 @@ class AppContainer(context: Context) {
 }
 
 private const val TAG = "Caparao"
-
-/** Set once after the upload worker moved out of the root package (#396). */
-private const val KEY_UPLOAD_WORKER_MOVED = "upload_worker_moved"
