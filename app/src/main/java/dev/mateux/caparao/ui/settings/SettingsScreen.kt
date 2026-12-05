@@ -27,10 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Slider
@@ -59,6 +56,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import android.widget.Toast
 import android.app.TimePickerDialog
+import dev.mateux.caparao.ui.components.AppTopBar
 import java.text.DateFormat
 import java.util.Date
 import androidx.compose.ui.unit.dp
@@ -297,11 +295,7 @@ fun SettingsDetailScreen(
         SettingsDetail.PrepSteps -> R.string.settings_prep_steps
     })
     Scaffold(topBar = {
-        TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized) }, navigationIcon = {
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-            }
-        })
+        AppTopBar(title, onBack = onClose)
     }) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(vertical = Spacing.large),

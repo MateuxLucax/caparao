@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import dev.mateux.caparao.model.BrewMode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,14 +30,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -46,7 +41,6 @@ import androidx.compose.ui.Modifier
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -54,7 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewTaste
+import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.BrewRating
+import dev.mateux.caparao.ui.components.LabeledValue
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
@@ -71,26 +67,11 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.brew_how_was_it), style = MaterialTheme.typography.titleLargeEmphasized)
-                        state.brew?.let { brew ->
-                            // Which brew this is, in one line: the coffee, the recipe and when.
-                            Text(
-                                listOfNotNull(brew.coffee, brew.recipeName ?: stringResource(R.string.free_brew), Format.dateTime(brew.startedAt, locale)).joinToString(" · "),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
+            AppTopBar(
+                title = stringResource(R.string.brew_how_was_it),
+                onBack = onClose,
+                subtitle = state.brew?.let { brew ->
+                    listOfNotNull(brew.coffee, brew.recipeName ?: stringResource(R.string.free_brew), Format.dateTime(brew.startedAt, locale)).joinToString(" · ")
                 },
             )
         },
@@ -211,8 +192,12 @@ private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
 @Composable
 private fun Fact(label: Int, value: String, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+    LabeledValue(
+        stringResource(label),
+        value,
+        modifier.background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        labelStyle = MaterialTheme.typography.labelSmall,
+        valueStyle = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+    )
 }

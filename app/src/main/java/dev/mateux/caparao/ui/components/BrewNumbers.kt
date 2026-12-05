@@ -113,15 +113,18 @@ private const val COUNT_UP_MS = 800
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier = Modifier, large: Boolean = false) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (large) {
-            // The result opens light and narrow and springs to heavy and wide in Roboto Flex.
-            var shown by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { shown = true }
-            Text(value, style = MaterialTheme.typography.displaySmall.merge(animatedFlex(if (shown) 760 else 200, if (shown) 115 else 70)), maxLines = 1)
-        } else {
-            Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular))
-        }
+    if (large) {
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        LabeledValue(
+            label,
+            value,
+            modifier,
+            labelStyle = MaterialTheme.typography.labelLarge,
+            valueStyle = MaterialTheme.typography.displaySmall.merge(animatedFlex(if (shown) 760 else 200, if (shown) 115 else 70)),
+            maxLines = 1,
+        )
+    } else {
+        LabeledValue(label, value, modifier, labelStyle = MaterialTheme.typography.labelLarge, valueStyle = MaterialTheme.typography.titleLarge.merge(Tabular))
     }
 }

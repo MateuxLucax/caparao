@@ -10,23 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +32,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +43,10 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BagRecipeAdjustmentHistory
 import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.components.AppTopBar
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.GrindInputDialog
+import dev.mateux.caparao.ui.components.Stepper
 import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
@@ -69,18 +64,10 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.adjustment_title), style = MaterialTheme.typography.titleLargeEmphasized)
-                        state.recipe?.let {
-                            Text("${state.bagName} · ${it.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.close)) }
-                },
+            AppTopBar(
+                title = stringResource(R.string.adjustment_title),
+                onBack = onClose,
+                subtitle = state.recipe?.let { "${state.bagName} · ${it.name}" },
                 actions = {
                     Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::save, enabled = state.dirty, modifier = Modifier.padding(end = Spacing.medium)) { Text(stringResource(R.string.save)) }
                 },
@@ -94,7 +81,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
         ) {
-            Stepper(
+            AdjustmentStepper(
                 R.string.recipe_grind,
                 recipe.grind?.let { stringResource(R.string.adjustment_recipe_value, it.toString()) },
                 state.grind?.toString() ?: "–",
@@ -109,7 +96,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
             )
             // A recipe without a temperature has none to adjust.
             recipe.waterTempCelsius?.let { recipeTemp ->
-                Stepper(
+                AdjustmentStepper(
                     R.string.recipe_temp_short,
                     stringResource(R.string.adjustment_recipe_value, "$recipeTemp $c"),
                     "${state.temp} $c",
@@ -121,7 +108,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
             }
             // The water follows the dose, at the recipe's ratio.
             val total = Format.grams(state.dose * recipe.targetRatio, locale)
-            Stepper(
+            AdjustmentStepper(
                 R.string.recipe_dose,
                 stringResource(R.string.adjustment_recipe_value, "${Format.grams(recipe.doseGrams, locale)} $g") + " · " +
                     stringResource(if (recipe.mode == BrewMode.ESPRESSO) R.string.adjustment_yield else R.string.adjustment_water, total),
@@ -147,12 +134,12 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
         GrindInputDialog(state.grind, onDone = { viewModel.setGrind(it); typingGrind = false }, onDismiss = { typingGrind = false })
     }
     if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.adjustment_reset_title)) },
-            text = { Text(stringResource(R.string.adjustment_reset_text)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmReset = false; viewModel.reset() }) { Text(stringResource(R.string.adjustment_reset)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.adjustment_reset_title,
+            text = R.string.adjustment_reset_text,
+            confirmLabel = R.string.adjustment_reset,
+            onConfirm = { confirmReset = false; viewModel.reset() },
+            onDismiss = { confirmReset = false },
         )
     }
 }
@@ -160,7 +147,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
 // One value with − and +, and the recipe's own value under its name. A changed value takes the primary color. With
 // [onValueClick] the value itself is a button.
 @Composable
-private fun Stepper(
+private fun AdjustmentStepper(
     label: Int,
     recipeValue: String?,
     value: String,
@@ -182,23 +169,19 @@ private fun Stepper(
             Text(name, style = MaterialTheme.typography.titleMedium)
             recipeValue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         }
-        FilledTonalIconButton(onClick = onLess, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(44.dp)) {
-            Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
-        }
-        Text(
-            value,
-            Modifier.widthIn(min = 84.dp)
-                .then(if (onValueClick != null) Modifier.clip(MaterialTheme.shapes.medium).clickable(onClickLabel = valueClickLabel, role = Role.Button, onClick = onValueClick) else Modifier)
-                .then(if (valueTag != null) Modifier.testTag(valueTag) else Modifier)
-                .padding(horizontal = Spacing.extraSmall)
-                .semantics { contentDescription = "$name $value" },
-            style = MaterialTheme.typography.titleLarge,
-            color = if (changed) colors.primary else colors.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
-        FilledTonalIconButton(onClick = onMore, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(44.dp)) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name))
+        Stepper(name, onLess, onMore, buttonSize = 44.dp) {
+            Text(
+                value,
+                Modifier.widthIn(min = 84.dp)
+                    .then(if (onValueClick != null) Modifier.clip(MaterialTheme.shapes.medium).clickable(onClickLabel = valueClickLabel, role = Role.Button, onClick = onValueClick) else Modifier)
+                    .then(if (valueTag != null) Modifier.testTag(valueTag) else Modifier)
+                    .padding(horizontal = Spacing.extraSmall)
+                    .semantics { contentDescription = "$name $value" },
+                style = MaterialTheme.typography.titleLarge,
+                color = if (changed) colors.primary else colors.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
         }
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -26,9 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -49,34 +46,13 @@ private val ModeLabelStep = 0.5.sp
 @Composable
 internal fun rememberModeLabelSize(labels: List<String>, maxWidth: Dp, style: TextStyle): TextUnit {
     if (!maxWidth.value.isFinite()) return ModeLabelMaxSize
-    val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val widthPx = with(density) { maxWidth.toPx() }
-    val minimumSize = (ModeLabelMinRenderedSize.value / density.fontScale).sp
-    return remember(labels, widthPx, style, measurer, density.fontScale) {
-        fun fits(size: TextUnit): Boolean {
-            val widest = labels.maxOf { label ->
-                measurer.measure(
-                    AnnotatedString(label),
-                    style.copy(fontSize = size),
-                    maxLines = 1,
-                    softWrap = false,
-                ).size.width
-            }
-            return widest <= widthPx
-        }
-
-        var size = ModeLabelMaxSize
-        while (size > minimumSize) {
-            if (fits(size)) return@remember size
-            size = (size.value - ModeLabelStep.value).coerceAtLeast(minimumSize.value).sp
-        }
-        check(fits(minimumSize)) {
+    return rememberFittingFontSize(labels, labels.map { widthPx }, style, ModeLabelMaxSize, ModeLabelMinRenderedSize, ModeLabelStep)
+        ?: error(
             "Mode labels cannot fit one line at the 13 sp rendered minimum " +
-                "(width=${maxWidth.value} dp, fontScale=${density.fontScale}, labels=$labels)"
-        }
-        minimumSize
-    }
+                "(width=${maxWidth.value} dp, fontScale=${density.fontScale}, labels=$labels)",
+        )
 }
 
 /**

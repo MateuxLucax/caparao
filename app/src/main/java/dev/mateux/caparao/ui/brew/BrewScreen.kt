@@ -33,10 +33,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
+import dev.mateux.caparao.ui.components.AppTopBar
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -186,42 +187,22 @@ fun BrewScreen(
     }
     state.savePrompt?.let { prompt -> SaveAdjustmentSheet(state, prompt, viewModel::answerSave, viewModel::dismissSave) }
     if (confirmRestart) {
-        AlertDialog(
-            onDismissRequest = { confirmRestart = false },
-            title = { Text(stringResource(R.string.restart_brew_title)) },
-            text = { Text(stringResource(R.string.restart_brew_text)) },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmRestart = false; viewModel.restart() }) { Text(stringResource(R.string.restart)) }
-            },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmRestart = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.restart_brew_title,
+            text = R.string.restart_brew_text,
+            confirmLabel = R.string.restart,
+            onConfirm = { confirmRestart = false; viewModel.restart() },
+            onDismiss = { confirmRestart = false },
         )
     }
     if (confirmStop) {
-        AlertDialog(
-            onDismissRequest = { confirmStop = false },
-            title = {
-                Text(
-                    stringResource(
-                        when (state.mode) {
-                            BrewMode.ESPRESSO -> R.string.stop_brew_title
-                            BrewMode.FILTER, BrewMode.FRENCH_PRESS -> R.string.finish_brew_title
-                        },
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmStop = false; viewModel.stop() }) {
-                    Text(
-                        stringResource(
-                            when (state.mode) {
-                                BrewMode.ESPRESSO -> R.string.stop
-                                BrewMode.FILTER, BrewMode.FRENCH_PRESS -> R.string.done
-                            },
-                        ),
-                    )
-                }
-            },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmStop = false }) { Text(stringResource(R.string.keep_brewing)) } },
+        val espresso = state.mode == BrewMode.ESPRESSO
+        ConfirmDialog(
+            title = if (espresso) R.string.stop_brew_title else R.string.finish_brew_title,
+            confirmLabel = if (espresso) R.string.stop else R.string.done,
+            onConfirm = { confirmStop = false; viewModel.stop() },
+            onDismiss = { confirmStop = false },
+            dismissLabel = R.string.keep_brewing,
         )
     }
     // The press deadline keeps the surface (#302): its alert is the screen's motion, vibration and sound, not a color.
@@ -231,9 +212,10 @@ fun BrewScreen(
         modifier = Modifier.testTag("brew-screen"),
         containerColor = screenColor,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(state.mode.label), style = MaterialTheme.typography.titleLargeEmphasized) },
-                subtitle = { state.recipe?.let { Text(it.name) } },
+            AppTopBar(
+                title = stringResource(state.mode.label),
+                onBack = back,
+                subtitle = state.recipe?.name,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = screenColor,
                     titleContentColor = contentColor,
@@ -241,11 +223,6 @@ fun BrewScreen(
                     navigationIconContentColor = contentColor,
                     actionIconContentColor = contentColor,
                 ),
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = back) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-                    }
-                },
                 // The X closes the whole brew from every step but the summary, which closes through Back (#185).
                 actions = {
                     if (state.step != BrewStep.SUMMARY) {
@@ -492,12 +469,12 @@ private fun SummaryStep(
     val brew = state.saved ?: return
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.discard_brew_title)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false; onDiscard() }) { Text(stringResource(R.string.discard)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.discard_brew_title,
+            confirmLabel = R.string.discard,
+            onConfirm = { confirmDiscard = false; onDiscard() },
+            onDismiss = { confirmDiscard = false },
+            destructive = true,
         )
     }
     Column(
