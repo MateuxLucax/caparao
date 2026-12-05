@@ -33,8 +33,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.viewmodel.ViewModelStoreProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.ui.App
@@ -53,37 +51,17 @@ import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.data.scale.ScaleSource
-import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
-import dev.mateux.caparao.ui.brews.BrewRatingViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.brew.BrewSuggestions
-import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.ScaleReading
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
-import dev.mateux.caparao.ui.home.HomeViewModel
 import dev.mateux.caparao.ui.components.LauncherShortcut
-import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
-import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
-import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
-import dev.mateux.caparao.ui.recipes.RecipesViewModel
-import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
-import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import kotlinx.coroutines.MainScope
@@ -128,42 +106,17 @@ abstract class AppScreensTest {
     private val checked = mutableListOf<Pair<String, String>>()
     private val diagnostics = CaptureWriter(context.cacheDir.resolve("app-screen-tests-${System.nanoTime()}"), scope)
 
-    private var now = 0L
-
     private fun factory(
         scale: ScaleSource,
         clock: () -> Long = SystemClock::elapsedRealtime,
         onboardingDone: () -> Unit = {},
     ): AppViewModels {
         scale.start()
-        return AppViewModels(
-            factory = viewModelFactory {
-                initializer { HomeViewModel(scale) }
-                initializer { OnboardingViewModel(scale, onboardingDone) }
-                initializer { ScaleStatusViewModel(scale) }
-                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
-                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = true) }
-                initializer { RecipesViewModel(recipes) }
-                initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-                initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus) {} }
-                initializer {
-                    ServerViewModel(
-                        settings.server,
-                        settings.sync,
-                        { url, token -> checked += url to token; error("no server in tests") },
-                        {}, {},
-                        localNetwork = { localServerGate?.await(); localServer },
-                    )
-                }
-            },
-            brew = { mode -> BrewViewModel(mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes, coffeeBags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()), clock = clock) },
-            brewDetail = { id -> BrewDetailViewModel(id, brews) },
-            brewRating = { id -> BrewRatingViewModel(id, brews, coffeeBags) },
-            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, coffeeBags, BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            coffeeBag = { id -> CoffeeBagDetailViewModel(id, coffeeBags, brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
-            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, coffeeBags, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        return testViewModels(
+            scale, db, settings, diagnostics,
+            checkServer = { url, token -> checked += url to token; error("no server in tests") },
+            localNetwork = { localServerGate?.await(); localServer },
+            brews = brews, recipes = recipes, onboardingDone = onboardingDone, clock = clock,
         )
     }
 
@@ -172,24 +125,40 @@ abstract class AppScreensTest {
         scope.cancel()
     }
 
-    private fun pour(scale: FakeScaleSource, from: Double, to: Double, seconds: Double) {
-        val steps = (seconds * 10).toInt()
-        repeat(steps) { i ->
-            now += 100
-            val weight = Math.round((from + (to - from) * (i + 1) / steps) * 10) / 10.0
-            scale.send(ScaleReading(weight, 0.0, 0, overload = false))
-        }
+    private fun FakeScaleSource.play(steps: FakeScaleSource.() -> Unit) {
+        steps()
         compose.waitForIdle()
     }
 
-    private fun hold(scale: FakeScaleSource, weight: Double, seconds: Double) = pour(scale, weight, weight, seconds)
+    private fun showApp(
+        scale: ScaleSource,
+        shortcut: () -> LauncherShortcut?,
+        viewModels: () -> AppViewModels = { factory(scale) },
+        onboardingDone: Boolean = true,
+        onConsumed: () -> Unit = {},
+    ) {
+        compose.setContent {
+            AppTheme { App(viewModels(), scale, onboardingDone, actions, "1.0-test", shortcut = shortcut(), onShortcutConsumed = onConsumed) }
+        }
+    }
+
+    private fun readyEspresso() {
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
+        compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
+        compose.onNodeWithText(text(R.string.next)).performClick()
+        compose.onNodeWithText(text(R.string.next)).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
+        compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
+    }
 
     private fun runEspressoToTheFirstDrops(scale: FakeScaleSource) {
-        pour(scale, 0.0, 150.0, 0.5)
-        hold(scale, 150.0, 1.5)
-        hold(scale, 0.0, 1.0)
-        hold(scale, 0.0, 3.0)
-        pour(scale, 0.0, 36.0, 5.0)
+        scale.play { pour(0.0, 150.0, 0.5) }
+        scale.play { hold(150.0, 1.5) }
+        scale.play { hold(0.0, 1.0) }
+        scale.play { hold(0.0, 3.0) }
+        scale.play { pour(0.0, 36.0, 5.0) }
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.stop)), 5_000)
     }
 
@@ -431,25 +400,18 @@ abstract class AppScreensTest {
             val parentOwner = checkNotNull(LocalViewModelStoreOwner.current)
             val entryStores = remember(parentOwner) { ViewModelStoreProvider(parentOwner, "navigation-entries") }
             AppTheme {
-                App(factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test", entryStoreProvider = entryStores)
+                App(factory(scale, clock = { scale.nowMs }), scale, onboardingDone = true, actions, "1.0-test", entryStoreProvider = entryStores)
             }
         }
 
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
-        compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
-        compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
-        walkPreparationToReady()
-        compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
+        readyEspresso()
         runEspressoToTheFirstDrops(scale)
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
 
         compose.onNodeWithText(text(R.string.stop)).assertExists()
 
-        pour(scale, 36.0, 36.5, 0.5)
+        scale.play { pour(36.0, 36.5, 0.5) }
         compose.onNodeWithText(text(R.string.stop)).assertExists()
     }
 
@@ -548,15 +510,7 @@ abstract class AppScreensTest {
         val idle = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(LauncherShortcut.ESPRESSO)
         var consumed = 0
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(idle), idle, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { consumed++; shortcut.value = null },
-                )
-            }
-        }
+        showApp(idle, { shortcut.value }, onConsumed = { consumed++; shortcut.value = null })
 
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
         compose.onNodeWithText(text(R.string.next)).assertExists()
@@ -570,15 +524,7 @@ abstract class AppScreensTest {
     @Test
     fun aFilterShortcutWaitsForOnboardingAndThenOpensItsDose() {
         var done = false
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale) { done = true }, scale, onboardingDone = false, actions, "1.0-test",
-                    shortcut = LauncherShortcut.FILTER,
-                    onShortcutConsumed = {},
-                )
-            }
-        }
+        showApp(scale, { LauncherShortcut.FILTER }, viewModels = { factory(scale) { done = true } }, onboardingDone = false)
 
         compose.onNodeWithText(text(R.string.welcome_title)).assertExists()
         compose.onNodeWithText(text(R.string.get_started)).performClick()
@@ -600,15 +546,7 @@ abstract class AppScreensTest {
         val idle = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(LauncherShortcut.FRENCH_PRESS)
         var consumed = 0
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(idle), idle, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { consumed++; shortcut.value = null },
-                )
-            }
-        }
+        showApp(idle, { shortcut.value }, onConsumed = { consumed++; shortcut.value = null })
 
         val selectedFrenchPressRecipe = hasText("French press") and isSelectable() and isSelected()
         compose.waitUntilAtLeastOneExists(selectedFrenchPressRecipe, 5_000)
@@ -620,15 +558,7 @@ abstract class AppScreensTest {
     @Test
     fun aBrewsShortcutOpensTheSavedBrewsTab() {
         val shortcut = mutableStateOf<LauncherShortcut?>(LauncherShortcut.BREWS)
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { shortcut.value = null },
-                )
-            }
-        }
+        showApp(scale, { shortcut.value }, onConsumed = { shortcut.value = null })
 
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brews_empty_title)), 5_000)
         compose.onNode(hasText(text(R.string.tab_brews)) and isSelectable()).assertIsSelected()
@@ -638,15 +568,7 @@ abstract class AppScreensTest {
     fun aHomeShortcutOpensTheHomeTabFromAnotherTab() {
         val shortcut = mutableStateOf<LauncherShortcut?>(null)
         var consumed = 0
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { consumed++; shortcut.value = null },
-                )
-            }
-        }
+        showApp(scale, { shortcut.value }, onConsumed = { consumed++; shortcut.value = null })
         compose.onNode(hasText(text(R.string.tab_brews)) and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brews_empty_title)), 5_000)
 
@@ -661,23 +583,8 @@ abstract class AppScreensTest {
     fun aSuggestedModeShortcutDuringARunningBrewKeepsItAndItsReadings() {
         val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(null)
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { shortcut.value = null },
-                )
-            }
-        }
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
-        compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
-        compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
-        walkPreparationToReady()
-        compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
+        showApp(scale, { shortcut.value }, viewModels = { factory(scale, clock = { scale.nowMs }) }, onConsumed = { shortcut.value = null })
+        readyEspresso()
         runEspressoToTheFirstDrops(scale)
 
         shortcut.value = LauncherShortcut.FILTER
@@ -688,7 +595,7 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.stop_brew_title)).assertExists()
         compose.onNodeWithText(text(R.string.keep_brewing)).performClick()
 
-        hold(scale, 36.0, 6.0)
+        scale.play { hold(36.0, 6.0) }
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
@@ -702,17 +609,10 @@ abstract class AppScreensTest {
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         try {
             val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
-            compose.setContent { AppTheme { App(factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test") } }
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
-            compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
-            compose.onNodeWithText(text(R.string.next)).performClick()
-            compose.onNodeWithText(text(R.string.next)).performClick()
-            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
-            walkPreparationToReady()
-        compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
+            compose.setContent { AppTheme { App(factory(scale, clock = { scale.nowMs }), scale, onboardingDone = true, actions, "1.0-test") } }
+            readyEspresso()
             runEspressoToTheFirstDrops(scale)
-            hold(scale, 36.0, 6.0)
+            scale.play { hold(36.0, 6.0) }
             compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
             val yieldText = "${Format.grams(36.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}"
             compose.waitUntilAtLeastOneExists(hasText(yieldText), 5_000)
@@ -728,15 +628,7 @@ abstract class AppScreensTest {
     fun aShortcutForTheOpenModeKeepsTheWeighStepAndTheScaleListener() {
         val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(null)
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { shortcut.value = null },
-                )
-            }
-        }
+        showApp(scale, { shortcut.value }, viewModels = { factory(scale, clock = { scale.nowMs }) }, onConsumed = { shortcut.value = null })
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
@@ -760,15 +652,7 @@ abstract class AppScreensTest {
     fun aShortcutForTheOpenModeOnTheDoseKeepsItListening() {
         val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(null)
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { shortcut.value = null },
-                )
-            }
-        }
+        showApp(scale, { shortcut.value }, viewModels = { factory(scale, clock = { scale.nowMs }) }, onConsumed = { shortcut.value = null })
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
@@ -789,15 +673,7 @@ abstract class AppScreensTest {
     fun aShortcutForAnotherModeEndsTheDoseAndBrewsLeavesOneThatHasNotStarted() {
         val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         val shortcut = mutableStateOf<LauncherShortcut?>(null)
-        compose.setContent {
-            AppTheme {
-                App(
-                    factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test",
-                    shortcut = shortcut.value,
-                    onShortcutConsumed = { shortcut.value = null },
-                )
-            }
-        }
+        showApp(scale, { shortcut.value }, viewModels = { factory(scale, clock = { scale.nowMs }) }, onConsumed = { shortcut.value = null })
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.mode_espresso)), 5_000)
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)

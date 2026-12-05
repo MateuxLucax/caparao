@@ -140,8 +140,7 @@ class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
     fun portafilterPreparationFits() {
         open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
-        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        pickRecipe("Espresso Oster")
         click(R.string.next)
         click(R.string.next)
         waitForPreparation()

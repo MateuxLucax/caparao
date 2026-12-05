@@ -13,7 +13,6 @@ import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.ui.FakeBagRecipeAdjustmentDao
 import dev.mateux.caparao.ui.FakeBrewDao
@@ -39,7 +38,6 @@ class BrewTweakViewModelTest {
     private val bagDao = FakeCoffeeBagDao()
     private val adjustmentDao = FakeBagRecipeAdjustmentDao()
     private val recipes = RecipeRepository(FakeRecipeDao())
-    private var now = 0L
 
     private val espresso = Recipe(
         id = "esp", name = "Espresso", mode = BrewMode.ESPRESSO, method = "Espresso", doseGrams = 18.0, targetRatio = 2.0,
@@ -48,7 +46,7 @@ class BrewTweakViewModelTest {
 
     private fun viewModel(mode: BrewMode = BrewMode.ESPRESSO) = BrewViewModel(
         mode, scale, BrewRepository(dao), BrewPrefs(FakePreferences()), GuidePrefs(FakePreferences()), RatingReminderPrefs(FakePreferences()), recipes, CoffeeBagRepository(bagDao), BagRecipeAdjustmentRepository(adjustmentDao),
-        clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
+        clock = { scale.nowMs }, wallClock = { 1_000_000 + scale.nowMs }, newId = { "brew-1" },
     )
 
     private fun bag(id: String) = CoffeeBagUsage(
@@ -226,27 +224,18 @@ class BrewTweakViewModelTest {
     }
 
     private fun shot(vm: BrewViewModel) {
-        pour(0.0, 320.0, 0.5)
-        hold(320.0, 1.5)
+        scale.pour(0.0, 320.0, 0.5)
+        scale.hold(320.0, 1.5)
         vm.ready()
         assertEquals(BrewStep.LIVE, vm.uiState.value.step)
-        hold(320.0, 1.5)
-        pour(320.0, 350.0, 0.5)
-        hold(350.0, 1.5)
-        hold(0.0, 1.0)
-        hold(0.0, 3.0)
-        pour(0.0, 36.0, 25.0)
-        hold(36.0, 6.0)
+        scale.hold(320.0, 1.5)
+        scale.pour(320.0, 350.0, 0.5)
+        scale.hold(350.0, 1.5)
+        scale.hold(0.0, 1.0)
+        scale.hold(0.0, 3.0)
+        scale.pour(0.0, 36.0, 25.0)
+        scale.hold(36.0, 6.0)
         main.dispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun pour(from: Double, to: Double, seconds: Double) {
-        val steps = (seconds * 10).toInt()
-        repeat(steps) { i ->
-            now += 100
-            scale.send(ScaleReading(Math.round((from + (to - from) * (i + 1) / steps) * 10) / 10.0, 0.0, 0, overload = false))
-        }
-    }
-
-    private fun hold(weight: Double, seconds: Double) = pour(weight, weight, seconds)
 }

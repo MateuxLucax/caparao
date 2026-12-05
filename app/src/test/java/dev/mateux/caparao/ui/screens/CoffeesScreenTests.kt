@@ -123,10 +123,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             "origin-coffee", "Origin coffee", country = "Brazil", region = "Alta Mogiana", farm = "Fazenda X",
             variety = "Topázio", process = "Natural", altitudeMeters = 1100, weightGrams = 250.0, createdAt = now,
         )) }
-        open("press-ramp", 38_300)
-        clickLast(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Origin coffee", substring = true), 5_000)
-        compose.onNodeWithText("Origin coffee", substring = true).performClick()
+        openCoffee("Origin coffee", last = true)
         waitFor(R.string.coffee_open_another_bag)
         compose.onNodeWithText(text(R.string.coffee_country) + ":", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Fazenda X", substring = true).assertIsDisplayed()
@@ -492,10 +489,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         }
         tasted("t1", "Caramel")
         tasted("t2", "Caramel", "Orange")
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        openCoffee("Caparaó natural")
         waitFor(R.string.coffee_summary_rating)
         val notes = { of: Int ->
             context.getString(
@@ -548,10 +542,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
                 )
             }
         }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Estimate coffee", substring = true), 5_000)
-        compose.onNodeWithText("Estimate coffee", substring = true).performClick()
+        openCoffee("Estimate coffee")
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "220", "250")), 5_000)
         val estimateText = context.resources.getQuantityString(R.plurals.coffee_days_left, 1, 1)
         compose.waitUntilAtLeastOneExists(hasText(estimateText.substringBefore("1"), substring = true), 5_000)
@@ -589,10 +580,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) }
         }
         linkBrew("brew-1", "bag-1", 19.0, recipeId = BuiltInRecipes.ESPRESSO_ID)
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        openCoffee("Caparaó natural")
         waitFor(R.string.adjustments_title)
         compose.onNodeWithText(text(R.string.adjustment_none)).assertIsDisplayed()
 
@@ -629,10 +617,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) }
         }
         linkBrew("brew-1", "bag-1", 19.0, recipeId = BuiltInRecipes.ESPRESSO_ID)
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        openCoffee("Caparaó natural")
         waitFor(R.string.adjustments_title)
         compose.onNodeWithText("Espresso Oster").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("adjustment-grind"), 5_000)
@@ -819,10 +804,7 @@ class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
                 )
             }
         }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        openCoffee("Caparaó natural")
         waitFor(R.string.coffee_summary_rating)
         val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
         tendency.assertIsDisplayed()
