@@ -6,23 +6,14 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import dev.mateux.caparao.ui.components.MorphingShape
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,34 +25,21 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Rect
-import dev.mateux.caparao.ui.components.CupArt.drawServer
 import dev.mateux.caparao.ui.components.PressArt
 import dev.mateux.caparao.ui.components.PressOnScale
-import dev.mateux.caparao.ui.components.RingColors
-import dev.mateux.caparao.brew.RatioBand
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.ui.components.readableOn
 import dev.mateux.caparao.ui.components.rememberRingColors
 import dev.mateux.caparao.brew.ratioBand
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -74,7 +52,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.PourRate
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.RecipeStep
@@ -86,6 +63,11 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlin.math.abs
 import kotlin.math.ceil
+import dev.mateux.caparao.ui.components.FlowChart
+import dev.mateux.caparao.ui.components.FlowPoint
+import dev.mateux.caparao.ui.components.CountdownRing
+import dev.mateux.caparao.ui.components.PressOnShape
+import dev.mateux.caparao.ui.components.ServerToTarget
 
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
@@ -250,93 +232,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
     }
 }
 
-/**
- * The live pour rate with its optional ideal band. The band's geometry and every settled point are built once per
- * reading, so each animation frame only draws them and rebuilds the tail to the moving last point; the animated flow is
- * read in the draw phase and never recomposes the chart (#321).
- */
-@Composable
-internal fun FlowChart(liveFlow: Double, animatedFlow: State<Float>, history: List<FlowPoint>, target: Double?, locale: java.util.Locale) {
-    val colors = MaterialTheme.colorScheme
-    val band = target?.let(PourRate::band)
-    val primary = colors.primary
-    val bandColor = colors.tertiaryContainer.copy(alpha = 0.75f)
-    Text(
-        stringResource(R.string.guide_flow, Format.flow(liveFlow, locale)),
-        style = MaterialTheme.typography.labelMedium,
-        color = colors.onSurfaceVariant,
-    )
-    Spacer(
-        Modifier
-            .fillMaxWidth(0.9f)
-            .height(Spacing.extraHuge)
-            .testTag(if (target == null) "flow-chart-no-target" else "flow-chart-target")
-            .drawWithCache {
-                val stroke = Spacing.extraSmall.toPx()
-                val left = 3.dp.toPx()
-                val right = size.width - left
-                val top = stroke
-                val bottom = size.height - top
-                // The last point already holds the flow the animation eases to, so the scale holds still between frames.
-                val maxFlow = maxOf(history.maxOfOrNull { it.flow } ?: 0.0, band?.endInclusive ?: 0.0, 1.0)
-                fun y(value: Double) = bottom - (value / maxFlow).coerceIn(0.0, 1.0).toFloat() * (bottom - top)
-                val points = history.mapIndexed { index, point ->
-                    val x = if (history.size == 1) right else left + (right - left) * index / (history.size - 1)
-                    Offset(x, y(point.flow))
-                }
-                // Midpoint smoothing: each sample is a control point, the curve passes through the midpoints between them.
-                fun mid(a: Offset, b: Offset) = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)
-                val settled = Path()
-                if (points.size > 3) {
-                    settled.moveTo(points.first().x, points.first().y)
-                    for (i in 1 until points.lastIndex - 1) {
-                        val control = points[i]
-                        val middle = mid(control, points[i + 1])
-                        settled.quadraticTo(control.x, control.y, middle.x, middle.y)
-                    }
-                }
-                // Everything before the midpoint into the last point is settled; only this tail follows the animation.
-                val tailStart = when {
-                    points.size > 3 -> mid(points[points.lastIndex - 2], points[points.lastIndex - 1])
-                    points.isNotEmpty() -> points.first()
-                    else -> Offset.Zero
-                }
-                val tailControl = if (points.size > 2) points[points.size - 2] else null
-                val tail = Path()
-                val style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                onDrawBehind {
-                    band?.let { ideal ->
-                        val bandTop = y(ideal.endInclusive)
-                        val bandBottom = y(ideal.start)
-                        drawRoundRect(
-                            bandColor,
-                            topLeft = Offset(left, bandTop),
-                            size = Size(right - left, bandBottom - bandTop),
-                            cornerRadius = CornerRadius(stroke / 2),
-                        )
-                    }
-                    if (points.isEmpty()) return@onDrawBehind
-                    val live = Offset(right, y(animatedFlow.value.toDouble()))
-                    if (points.size == 1) {
-                        drawCircle(primary, radius = stroke / 2, center = live)
-                        return@onDrawBehind
-                    }
-                    if (points.size > 3) drawPath(settled, primary, style = style)
-                    tail.rewind()
-                    tail.moveTo(tailStart.x, tailStart.y)
-                    tailControl?.let { control ->
-                        val middle = mid(control, live)
-                        tail.quadraticTo(control.x, control.y, middle.x, middle.y)
-                    }
-                    tail.lineTo(live.x, live.y)
-                    drawPath(tail, primary, style = style)
-                }
-            },
-    )
-}
-
-internal data class FlowPoint(val elapsedMs: Long, val flow: Double)
-
 @Composable
 private fun Drawdown(state: BrewUiState) {
     val locale = LocalConfiguration.current.locales[0]
@@ -349,74 +244,6 @@ private fun Drawdown(state: BrewUiState) {
             stringResource(R.string.ratio_value, Format.ratio(state.ratio ?: 0.0, locale)),
     )
     Note(stringResource(R.string.guide_drawdown_text))
-}
-
-/** The filter recipe's ideal drain-time range, shown only after the guided pours finish. */
-@Composable
-fun DrainTimeBar(state: BrewUiState, modifier: Modifier = Modifier) {
-    val window = state.drainWindow ?: return
-    val min = state.recipe?.targetMinMs ?: return
-    val max = state.recipe?.targetMaxMs ?: return
-    val domain = max + maxOf(max - min, 15_000L)
-    val progress = (state.elapsedMs.toFloat() / domain).coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        progress,
-        Motion.standardOrSnap(animationsOff(), 120),
-        label = "drainTimeProgress",
-    )
-    val still = animationsOff()
-    val pulse = remember { Animatable(1f) }
-    var previousWindow by remember { mutableStateOf(window) }
-    LaunchedEffect(window, still) {
-        if (!still && previousWindow == BrewUiState.Window.BEFORE && window == BrewUiState.Window.INSIDE) {
-            pulse.snapTo(1f)
-            pulse.animateTo(1.14f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            pulse.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-        }
-        previousWindow = window
-    }
-    val colors = MaterialTheme.colorScheme
-    val ring = drainTimeRingColors(colors, window, isSystemInDarkTheme())
-    val status = when (window) {
-        BrewUiState.Window.BEFORE -> stringResource(R.string.drain_time_ideal_range, Format.timer((min / 1000).toInt()), Format.timer((max / 1000).toInt()))
-        BrewUiState.Window.INSIDE -> stringResource(R.string.drain_time_in_range)
-        BrewUiState.Window.PAST -> stringResource(
-            R.string.drain_time_past_range,
-            ((state.elapsedMs - max) / 1000).toInt(),
-            stringResource(R.string.unit_seconds),
-        )
-    }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
-        Canvas(Modifier.fillMaxWidth().height(14.dp).graphicsLayer { scaleY = pulse.value }.testTag("drain-time-progress")) {
-            val radius = CornerRadius(size.height / 2)
-            drawRoundRect(colors.surfaceContainerHighest, cornerRadius = radius)
-            drawRoundRect(ring.stroke, size = Size(size.width * animatedProgress, size.height), cornerRadius = radius)
-            val minX = size.width * (min.toFloat() / domain).coerceIn(0f, 1f)
-            val maxX = size.width * (max.toFloat() / domain).coerceIn(0f, 1f)
-            drawLine(colors.onSurfaceVariant, Offset(minX, 0f), Offset(minX, size.height), strokeWidth = 2.dp.toPx())
-            drawLine(colors.onSurfaceVariant, Offset(maxX, 0f), Offset(maxX, size.height), strokeWidth = 2.dp.toPx())
-            val dotRadius = 4.dp.toPx()
-            val currentX = (size.width * animatedProgress).coerceIn(dotRadius, (size.width - dotRadius).coerceAtLeast(dotRadius))
-            drawCircle(ring.text, radius = dotRadius, center = Offset(currentX, size.height / 2))
-        }
-        Text(
-            status,
-            Modifier.fillMaxWidth().testTag("drain-time-${window.name.lowercase()}"),
-            style = MaterialTheme.typography.labelLarge,
-            color = ring.text,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-internal fun drainTimeRingColors(colors: ColorScheme, window: BrewUiState.Window, dark: Boolean): RingColors {
-    val band = when (window) {
-        BrewUiState.Window.BEFORE -> RatioBand.BELOW
-        BrewUiState.Window.INSIDE -> RatioBand.AT
-        BrewUiState.Window.PAST -> RatioBand.ABOVE
-    }
-    val stroke = colors.ringStroke(band, dark)
-    return RingColors(stroke, stroke.readableOn(colors.surface))
 }
 
 /** Shows the correct post-timer phase; the plunger lowers only after the press has left the scale (#226). */
@@ -565,77 +392,6 @@ private fun SteepClock(step: RecipeStep, guide: StepState, elapsedMs: Long) {
     }
 }
 
-private const val STEEP_TURN_MS = 24_000
 private const val STEEP_LAST_MS = 5_000L
 private const val STEEP_DEADLINE_SHAPE = 7
 private const val STEEP_SERVE_SHAPE = 0
-
-/**
- * The press on a slowly turning morphing shape, shared by the steep, the deadline and serving (#302). [index] picks the
- * shape, [scale] reads the caller's breath or pulse and [plunger] lowers the mesh; the shape holds still with animations off.
- */
-@Composable
-private fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag: String, modifier: Modifier = Modifier, plunger: Float = 0f) {
-    // The turn and the scale are read in the layer only, so they redraw the shape without recomposing the screen.
-    val turn = if (animationsOff()) null else {
-        val transition = rememberInfiniteTransition(label = "pressShapeTurn")
-        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(STEEP_TURN_MS, easing = LinearEasing)), label = "turn")
-    }
-    Box(Modifier.padding(vertical = Spacing.small).size(136.dp), contentAlignment = Alignment.Center) {
-        MorphingShape(
-            index,
-            Modifier.matchParentSize().graphicsLayer {
-                rotationZ = turn?.value ?: 0f
-                val s = scale()
-                scaleX = s
-                scaleY = s
-            }.testTag(shapeTag),
-            MaterialTheme.colorScheme.primaryContainer,
-        )
-        PressOnScale(1f, coffee, modifier, plunger = plunger, lid = true, size = 80.dp, showScale = false)
-    }
-}
-
-/** Filter pours fill the server with the step's color; the color is the only target cue (#208). */
-@Composable
-private fun ServerToTarget(fill: Float, water: Color) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(160.dp).testTag("guided-cup")) {
-        Canvas(Modifier.fillMaxSize().testTag("guided-server")) {
-            drawServer(
-                Rect(0f, 0f, size.width, size.height),
-                body = colors.surfaceContainerHighest,
-                handle = colors.outlineVariant,
-                water = water,
-                fill = fill,
-            )
-        }
-    }
-}
-
-/** The brew readout's smooth open ring, emptying as the wait runs out. */
-@Composable
-private fun CountdownRing(progress: Float, color: Color, centerContent: @Composable () -> Unit = {}) {
-    val still = animationsOff()
-    val shown by animateFloatAsState(
-        progress,
-        if (still) snap() else tween(200, easing = LinearEasing),
-        label = "ring",
-    )
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    Box(Modifier.size(160.dp).testTag("countdown-ring"), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val strokeWidth = 12.dp.toPx()
-            val inset = strokeWidth / 2
-            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-            val arcTopLeft = Offset(inset, inset)
-            val style = Stroke(strokeWidth, cap = StrokeCap.Round)
-            drawArc(track, 135f, 270f, false, arcTopLeft, arcSize, style = style)
-            val remaining = 1f - shown
-            if (remaining > 0.005f) {
-                drawArc(color, 135f, 270f * remaining, false, arcTopLeft, arcSize, style = style)
-            }
-        }
-        centerContent()
-    }
-}

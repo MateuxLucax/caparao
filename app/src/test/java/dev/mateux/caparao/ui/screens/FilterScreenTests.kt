@@ -36,8 +36,8 @@ import dev.mateux.caparao.brew.Pace
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.FlowChart
-import dev.mateux.caparao.ui.brew.FlowPoint
+import dev.mateux.caparao.ui.components.FlowChart
+import dev.mateux.caparao.ui.components.FlowPoint
 import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brew.DEFAULT_RINSE_GRAMS
 import dev.mateux.caparao.ui.format.Format
