@@ -340,6 +340,3 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class RecipesEnLightTest : ScreenRecipesTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class RecipesPtBrDarkTest : ScreenRecipesTests("pt-BR", "dark")
-

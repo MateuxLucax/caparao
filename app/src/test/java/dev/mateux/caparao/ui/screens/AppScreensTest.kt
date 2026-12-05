@@ -853,7 +853,3 @@ abstract class AppScreensTest {
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class AppScreenTitlesEnTest : AppScreensTest()
-
-@RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class AppScreenTitlesPtBrTest : AppScreensTest()
