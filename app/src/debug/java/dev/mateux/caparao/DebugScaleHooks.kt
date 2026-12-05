@@ -24,16 +24,17 @@ class DebugScaleHooks : DebugHooks {
     override fun createLabelRecognizer(context: Context): LabelRecognizer? =
         DebugLabelRecognizer().takeIf { intent?.getBooleanExtra(EXTRA_SCRIPTED_API, false) == true }
 
-    override fun createScale(context: Context, scope: CoroutineScope): ScaleSource? {
+    override fun createScale(context: Context, scope: CoroutineScope): ScaleSetup? {
         val intent = intent ?: return null
         intent.getStringExtra(EXTRA_REPLAY)?.let { session ->
             val lines = context.assets.open("sessions/$session.jsonl").bufferedReader().use { it.readLines() }
-            return ReplayScaleSource(
+            val replay = ReplayScaleSource(
                 scope, lines, intent.getLongExtra(EXTRA_REPLAY_AT_MS, 0),
                 intent.getBooleanExtra(EXTRA_REPLAY_PAUSED, false),
                 intent.getDoubleExtra(EXTRA_REPLAY_SPEED, 1.0),
                 intent.getBooleanExtra(EXTRA_REPLAY_REPEAT, true),
             )
+            return ScaleSetup(replay) { replay.nowMs }
         }
         val scenario = intent.getStringExtra(EXTRA_SCRIPTED)
         val apiEnabled = intent.getBooleanExtra(EXTRA_SCRIPTED_API, false)
@@ -45,7 +46,7 @@ class DebugScaleHooks : DebugHooks {
             intent.getBooleanExtra("script_paused", apiEnabled),
         )
         if (apiEnabled) ScriptedScaleHttpServer.install(source)
-        return source
+        return ScaleSetup(source) { source.nowMs }
     }
 
     override fun onActivityCreate(container: AppContainer) {

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
@@ -100,28 +99,30 @@ class AppTest {
         override suspend fun clear() {}
     }
 
-    private fun factory(scale: ScaleSource, onboardingDone: () -> Unit = {}) = viewModelFactory {
-        scale.start()
-        initializer { HomeViewModel(scale) }
-        initializer { OnboardingViewModel(scale, onboardingDone) }
-        initializer { ScaleStatusViewModel(scale) }
-        initializer { TargetRatioViewModel(settings) }
-        initializer { CaptureViewModel(capture, settings) }
-        initializer { RecipesViewModel(recipes) }
-        initializer { AnalyticsViewModel(brews, bags.bags, settings) }
-        initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
-        initializer { CoffeeEditorViewModel(SavedStateHandle(), requireNotNull(this[CoffeeEditorViewModel.TARGET])) }
-        initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), bags, brews, recipes, adjustments) }
-        initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), bags, recipes, adjustments) }
-        initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
-        initializer { BrewsViewModel(brews, bags.bags, settings.syncStatus) {} }
-        // No server is reached: Test connection fails, saving enqueues nothing.
-        initializer { ServerViewModel(settings, { _, _ -> error("no server in tests") }, {}, {}) }
-        initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews, coffeeBags = bags) }
-        initializer { BrewRatingViewModel(requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, bags) }
-        initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, bags, BrewSuggestions(recipes, adjustments), adjustments) }
-        initializer { BrewViewModel(requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes, bags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-    }
+    private fun factory(scale: ScaleSource, onboardingDone: () -> Unit = {}) = AppViewModels(
+        factory = viewModelFactory {
+            scale.start()
+            initializer { HomeViewModel(scale) }
+            initializer { OnboardingViewModel(scale, onboardingDone) }
+            initializer { ScaleStatusViewModel(scale) }
+            initializer { TargetRatioViewModel(settings) }
+            initializer { CaptureViewModel(capture, settings) }
+            initializer { RecipesViewModel(recipes) }
+            initializer { AnalyticsViewModel(brews, bags.bags, settings) }
+            initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
+            initializer { BrewsViewModel(brews, bags.bags, settings.syncStatus) {} }
+            // No server is reached: Test connection fails, saving enqueues nothing.
+            initializer { ServerViewModel(settings, { _, _ -> error("no server in tests") }, {}, {}) }
+        },
+        brew = { mode -> BrewViewModel(mode, scale, brews, settings, recipes, bags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+        brewDetail = { id -> BrewDetailViewModel(id, brews, coffeeBags = bags) },
+        brewRating = { id -> BrewRatingViewModel(id, brews, bags) },
+        brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, bags, BrewSuggestions(recipes, adjustments), adjustments) },
+        coffeeBag = { id -> CoffeeBagDetailViewModel(id, bags, brews, recipes, adjustments) },
+        coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
+        coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, bags, recipes, adjustments) },
+        recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+    )
 
     @After
     fun tearDown() {

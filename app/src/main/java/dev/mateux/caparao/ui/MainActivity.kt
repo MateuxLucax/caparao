@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
             val ratingBrewId by requestedRating.collectAsStateWithLifecycle()
             AppTheme {
                 App(
-                    container.viewModelFactory,
+                    container.viewModels,
                     container.scale,
                     container.settings.onboardingDone,
                     actions,
