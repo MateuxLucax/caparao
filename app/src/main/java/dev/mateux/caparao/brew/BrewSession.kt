@@ -1,6 +1,7 @@
 package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 
 /** Pure owner of one detector run. */
@@ -32,21 +33,6 @@ interface BrewSession {
 
     companion object {
         const val FRENCH_PRESS_ALERT_INTERVAL_MS = FrenchPressSession.ALERT_INTERVAL_MS
-
-        operator fun invoke(plan: BrewPlan, filterConfig: FilterConfig = FilterConfig()): BrewSession =
-            plan.createSession(filterConfig)
-
-        operator fun invoke(
-            mode: BrewMode,
-            doseGrams: Double,
-            targetRatio: Double,
-            steps: List<RecipeStep>,
-            targetMinMs: Long?,
-            targetMaxMs: Long?,
-            freeWaterGrams: Double? = null,
-            freeSteepMs: Long? = null,
-            filterConfig: FilterConfig = FilterConfig(),
-        ): BrewSession = createBrewSession(mode, doseGrams, targetRatio, steps, targetMinMs, targetMaxMs, freeWaterGrams, freeSteepMs, filterConfig)
     }
 }
 
@@ -61,11 +47,10 @@ internal class DetectorBrewSession(
     detectorOverride: BrewDetector? = null,
     private val weightOverride: ((BrewPhase) -> Double?)? = null,
     private val stepTargetHoldMs: Long? = null,
-    private val filterConfig: FilterConfig = FilterConfig(),
     private val recordReadings: Boolean = true,
 ) : BrewSession {
     private val detector: BrewDetector = detectorOverride ?:
-        if (mode == BrewMode.ESPRESSO) EspressoDetector() else FilterDetector(filterConfig)
+        if (mode == BrewMode.ESPRESSO) EspressoDetector() else FilterDetector()
     private val smoother = FlowSmoother()
     private val pauseIntervals = mutableListOf<Pair<Long, Long>>()
     private val readings = ArrayList<TimedReading>()
@@ -123,7 +108,7 @@ internal class DetectorBrewSession(
             brewingSinceMs = (detector as? FilterDetector)?.startedAtMs ?: reading.atMs
             smoother.reset()
             val stepsToTrack = guideSteps.takeIf { mode == BrewMode.FILTER }.orEmpty()
-            if (stepsToTrack.isNotEmpty()) guideTracker = StepTracker(stepsToTrack, stepTargetHoldMs ?: filterConfig.stepTargetHoldMs)
+            if (stepsToTrack.isNotEmpty()) guideTracker = StepTracker(stepsToTrack, stepTargetHoldMs ?: FilterDetector.CONFIG.stepTargetHoldMs)
         }
 
         val since = brewingSinceMs
@@ -145,7 +130,7 @@ internal class DetectorBrewSession(
         val result = readingState(
             command, reading, flow, activeAt?.let { it - since!! } ?: 0L,
             if (detector.phase == BrewPhase.PAUSED) {
-                ((pause?.startedAtMs?.let { filterConfig.pauseTimeoutMs - (reading.atMs - it) } ?: 0L).coerceAtLeast(0L))
+                ((pause?.startedAtMs?.let { FilterDetector.CONFIG.pauseTimeoutMs - (reading.atMs - it) } ?: 0L).coerceAtLeast(0L))
             } else null,
             events, returnedToPreparation, filterEnds, displayedWeight, guide,
         )

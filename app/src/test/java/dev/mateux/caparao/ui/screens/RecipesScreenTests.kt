@@ -230,7 +230,7 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
     /** Two open bags: the newest, with plenty left, and an older one with 10 g, under the dose of any mode. */
     @Test
     fun espressoRecipeIsReadOnly() {
-        settings.setLastRecipeId(BrewMode.ESPRESSO, BuiltInRecipes.ESPRESSO_ID)
+        settings.brew.setLastRecipeId(BrewMode.ESPRESSO, BuiltInRecipes.ESPRESSO_ID)
         open("idle-5min", 0)
         click(R.string.mode_espresso)
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster"), 5_000)
@@ -264,7 +264,7 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
             createdAt = 0, updatedAt = 0,
         )
         runBlocking { recipes.save(recipe) }
-        settings.setLastRecipeId(BrewMode.FILTER, recipe.id)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, recipe.id)
         open("idle-5min", 0)
         click(R.string.mode_filter)
         compose.waitUntilAtLeastOneExists(hasText(recipe.name), 5_000)

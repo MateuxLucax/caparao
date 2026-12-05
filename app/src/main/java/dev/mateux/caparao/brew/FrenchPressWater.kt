@@ -26,9 +26,8 @@ object FrenchPressWater {
     internal const val OFF_SCALE_GRAMS = FrenchPressFinishTracker.REMOVAL_THRESHOLD_GRAMS
 
     /** Pour overshoot and scale noise, and how long a level must hold: the filter detector's settled-water rule (#201). */
-    private val settled = FilterConfig()
-    internal val SETTLED_TOLERANCE_GRAMS = settled.settledWeightToleranceGrams
-    internal val SETTLED_WINDOW_MS = settled.settledWeightHoldMs
+    internal val SETTLED_TOLERANCE_GRAMS = FilterDetector.CONFIG.settledWeightToleranceGrams
+    internal val SETTLED_WINDOW_MS = FilterDetector.CONFIG.settledWeightHoldMs
 
     /**
      * The water in [readings] from [startedAtMs] to [endedAtMs], or null when nothing was read on the scale. The brew is

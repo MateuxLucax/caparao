@@ -2,7 +2,8 @@ package dev.mateux.caparao.ui.server
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.ServerConfig
+import dev.mateux.caparao.data.local.SyncStatusStore
 import dev.mateux.caparao.data.local.SyncStatus
 import dev.mateux.caparao.data.network.LocalNetwork
 import dev.mateux.caparao.data.network.ServerUrl
@@ -38,7 +39,8 @@ data class ServerUiState(
  * element state, kept by the screen and passed in; this holds what is saved and the connection test.
  */
 class ServerViewModel(
-    private val settings: SettingsStore,
+    private val server: ServerConfig,
+    private val sync: SyncStatusStore,
     /** ExporterClient.check. */
     check: suspend (url: String, token: String) -> Unit,
     /** Enqueues every unsynced brew (UploadScheduler.resendUnsynced). */
@@ -50,9 +52,9 @@ class ServerViewModel(
     /** LocalNetwork.isLocal: resolves the host, so it runs on IO. */
     private val localNetwork: suspend (String) -> Boolean = { withContext(Dispatchers.IO) { LocalNetwork.isLocal(it) } },
 ) : ViewModel() {
-    val syncStatus: StateFlow<SyncStatus> = settings.syncStatus.stateIn(
+    val syncStatus: StateFlow<SyncStatus> = sync.syncStatus.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000),
-        settings.currentSyncStatus(),
+        sync.currentSyncStatus(),
     )
     private val connectionTest = ConnectionTest(viewModelScope, check)
     private val justSaved = MutableStateFlow(false)
@@ -66,13 +68,13 @@ class ServerViewModel(
     private var approvedUrl: String? = null
 
     val uiState: StateFlow<ServerUiState> =
-        combine(settings.syncStatus, connectionTest.result, justSaved, checking, urlRefused) { sync, test, saved, check, refused ->
+        combine(sync.syncStatus, connectionTest.result, justSaved, checking, urlRefused) { sync, test, saved, check, refused ->
             ServerUiState(sync.serverConfigured, test, saved, check, refused)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServerUiState(settings.serverConfigured))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ServerUiState(server.serverConfigured))
 
     /** Saved values, to fill the form when it opens. The token goes only into the field. */
-    val savedUrl: String get() = settings.serverUrl
-    val savedToken: String get() = settings.token
+    val savedUrl: String get() = server.serverUrl
+    val savedToken: String get() = server.token
 
     /** A valid http(s) URL and a token. */
     fun canSave(url: String, token: String) = ServerUrl.isValid(url) && token.isNotBlank()
@@ -104,7 +106,7 @@ class ServerViewModel(
     fun save(url: String, token: String): Boolean {
         if (!canSave(url, token) || approvedUrl != url.trim()) return false
         approvedUrl = null
-        settings.saveServer(url, token)
+        server.saveServer(url, token)
         justSaved.value = true
         viewModelScope.launch { resendUnsynced() }
         return true
@@ -115,7 +117,7 @@ class ServerViewModel(
         edits++
         approvedUrl = null
         urlRefused.value = false
-        settings.removeServer()
+        server.removeServer()
         serverRemoved()
         connectionTest.clear()
         justSaved.value = false

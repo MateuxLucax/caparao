@@ -11,6 +11,8 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.local.CoffeeBagRepository
@@ -31,6 +33,23 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
+    @Test
+    fun aLongListHidesTheBarAfterScrollingItsHeightAndADownwardDragBringsItBack() {
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now)) }
+        repeat(20) { linkBrew("long-list-$it", "robusta", 18.0) }
+        open("press-ramp", 38_300)
+        val brewsTab = hasText(text(R.string.tab_brews)) and isSelectable()
+        compose.onNode(brewsTab).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Robusta", substring = true), 5_000)
+        compose.onAllNodesWithText("Robusta", substring = true)[2].performTouchInput { swipe(center, center - Offset(0f, 900f)) }
+        compose.waitForIdle()
+        compose.onNode(brewsTab).assertDoesNotExist()
+        compose.onAllNodesWithText("Robusta", substring = true)[0].performTouchInput { swipe(center, center + Offset(0f, 300f)) }
+        compose.waitForIdle()
+        compose.onNode(brewsTab).assertIsDisplayed()
+    }
+
     /** Long presses do not enter a selection mode; tapping a brew still opens its detail. */
     @Test
     fun longPressDoesNotSelectAndTapOpensDetail() {

@@ -1,6 +1,6 @@
 package dev.mateux.caparao.data.scale
 
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.FilterDetector
 import dev.mateux.caparao.brew.TimedReading
 import dev.mateux.caparao.model.ScaleBattery

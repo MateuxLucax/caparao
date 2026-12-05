@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.coffees
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -75,9 +74,5 @@ class CoffeeBagDetailViewModel(
     /** The brews keep their coffee name; the screen closes once this is called. */
     fun delete() {
         viewModelScope.launch { bags.delete(id) }
-    }
-
-    companion object {
-        val BAG_ID = object : CreationExtras.Key<String> {}
     }
 }

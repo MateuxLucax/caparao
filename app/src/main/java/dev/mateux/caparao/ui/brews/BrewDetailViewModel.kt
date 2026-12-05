@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.brews
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.Brew
@@ -85,9 +84,5 @@ class BrewDetailViewModel(
             onBrewDeleted(id)
             onDeleted()
         }
-    }
-
-    companion object {
-        val BREW_ID = object : CreationExtras.Key<String> {}
     }
 }

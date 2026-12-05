@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.R
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.ui.components.label

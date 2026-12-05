@@ -1,6 +1,6 @@
 package dev.mateux.caparao.watch
 
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.ScaleReading
