@@ -53,19 +53,35 @@ data class RecipeForm(
                 }
                 if (steps.isEmpty()) add(Field.STEPS)
                 if (mode == BrewMode.FRENCH_PRESS && steps.lastOrNull()?.kind != StepKind.PRESS) add(Field.STEPS)
-                var lastStart = -1L
-                var lastWeight = 0.0
-                for ((index, step) in steps.withIndex()) {
-                    val start = clock(step.start)
-                    val weight = number(step.weight)
-                    if (start == null || start < lastStart) add(Field.STEPS)
-                    if (step.kind.pours && (weight == null || weight <= lastWeight || weight > BrewLimits.WATER_GRAMS.endInclusive)) add(Field.STEPS)
-                    if (step.kind.pours && step.flowTarget.isNotBlank() && flowRate(step.flowTarget) == null) add(Field.STEPS)
-                    if (step.kind == StepKind.PRESS && (mode != BrewMode.FRENCH_PRESS || index != steps.lastIndex)) add(Field.STEPS)
-                    lastStart = start ?: lastStart
-                    if (step.kind.pours) lastWeight = weight ?: lastWeight
-                }
+                if (stepErrors().any { it.isNotEmpty() }) add(Field.STEPS)
             }
+        }
+    }
+
+    fun stepErrors(): List<List<StepError>> {
+        if (mode == BrewMode.ESPRESSO) return steps.map { emptyList() }
+        var lastStart = -1L
+        var lastWeight = 0.0
+        return steps.mapIndexed { index, step ->
+            val start = clock(step.start)
+            val weight = number(step.weight)
+            val errors = buildList {
+                when {
+                    start == null -> add(StepError.StartFormat)
+                    start < lastStart -> add(StepError.StartsBeforePrevious)
+                }
+                if (step.kind.pours) {
+                    when {
+                        weight == null || weight <= lastWeight -> add(StepError.PourNotAbove(lastWeight))
+                        weight > BrewLimits.WATER_GRAMS.endInclusive -> add(StepError.PourAboveLimit)
+                    }
+                    if (step.flowTarget.isNotBlank() && flowRate(step.flowTarget) == null) add(StepError.FlowNotPositive)
+                }
+                if (step.kind == StepKind.PRESS && (mode != BrewMode.FRENCH_PRESS || index != steps.lastIndex)) add(StepError.SteepNotLast)
+            }
+            lastStart = start ?: lastStart
+            if (step.kind.pours) lastWeight = weight ?: lastWeight
+            errors
         }
     }
 
@@ -110,6 +126,15 @@ data class RecipeForm(
     val targetGrams: Double? get() = number(dose)?.let { d -> number(ratio)?.let { d * it } }
 
     enum class Field { NAME, METHOD, DOSE, RATIO, GRIND, TEMP, WINDOW, STEPS }
+
+    sealed interface StepError {
+        data object StartFormat : StepError
+        data object StartsBeforePrevious : StepError
+        data class PourNotAbove(val previousGrams: Double) : StepError
+        data object PourAboveLimit : StepError
+        data object FlowNotPositive : StepError
+        data object SteepNotLast : StepError
+    }
 
     companion object {
         private fun flowRate(text: String): Double? = number(text)?.takeIf { it.isFinite() }

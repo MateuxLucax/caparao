@@ -176,6 +176,30 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onAllNodesWithText(text(R.string.step_summary_weight, "300"), substring = true).assertCountEquals(0)
     }
 
+    @Test
+    fun aBrokenStepShowsItsErrorOnItsOwnRow() {
+        open("press-ramp", 38_300)
+        click(R.string.tab_recipes)
+        compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
+        compose.onNodeWithText("V60 One and Done").performClick()
+        waitFor(R.string.recipe_name)
+        compose.onNodeWithText(text(R.string.step_summary_weight, "90") + " · 0:30").performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 2)), 5_000)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.step_weight))).performTextReplacement("40")
+        click(R.string.done)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.step_sheet_title, 2)).fetchSemanticsNodes().isEmpty() }
+        click(R.string.save)
+
+        val message = text(R.string.recipe_error_step_pour_above, "45")
+        compose.waitUntilAtLeastOneExists(hasText(message), 5_000)
+        compose.onAllNodesWithText(message, useUnmergedTree = true).assertCountEquals(1)
+        val top = compose.onNodeWithText(message, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        val secondStep = compose.onNodeWithText(text(R.string.step_summary_weight, "40") + " · 0:30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
+        val thirdStep = compose.onNodeWithText(text(R.string.step_summary_weight, "250") + " · 1:00", useUnmergedTree = true).getUnclippedBoundsInRoot().top
+        assertTrue("The error sits on the second step", top >= secondStep && top < thirdStep)
+        compose.onNodeWithText(text(R.string.recipe_name)).assertExists()
+    }
+
     /** Opens the V60 recipe in its editor, as the recipes list leads to it. */
     @Test
     fun untouchedRecipeEditorBackClosesAtOnce() {
