@@ -1,11 +1,15 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
+import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.FakeBagRecipeAdjustmentDao
 import dev.mateux.caparao.ui.FakeBrewDao
+import dev.mateux.caparao.ui.FakeCoffeeBagDao
 import dev.mateux.caparao.ui.FakePreferences
 import dev.mateux.caparao.ui.FakeRecipeDao
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +43,7 @@ class ReplayedEspressoTest {
         val lines = File("src/test/resources/sessions/synthetic-espresso.jsonl").readLines()
         val scale = ReplayScaleSource(backgroundScope, lines)
         val dao = FakeBrewDao()
-        val vm = BrewViewModel(BrewMode.ESPRESSO, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), clock = { currentTime })
+        val vm = BrewViewModel(BrewMode.ESPRESSO, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { currentTime })
         scale.start()
         vm.begin()
         vm.setDose(18.0)

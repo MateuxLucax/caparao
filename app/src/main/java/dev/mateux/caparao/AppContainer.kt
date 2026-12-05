@@ -1,6 +1,5 @@
 package dev.mateux.caparao
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -194,7 +193,7 @@ class AppContainer(context: Context) {
         initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, coffeeBags, brewSuggestions, bagRecipeAdjustments) }
         initializer {
             BrewViewModel(
-                requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes,
+                requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes, coffeeBags, bagRecipeAdjustments,
                 clock = { scaleClock?.nowMs ?: SystemClock.elapsedRealtime() },
                 onSaved = { id ->
                     uploads.brewSaved(id)
@@ -208,9 +207,6 @@ class AppContainer(context: Context) {
                     ratingReminders.cancelForBrew(id)
                 },
                 diagnostics = diagnostics,
-                animations = ValueAnimator::areAnimatorsEnabled,
-                coffeeBags = coffeeBags,
-                adjustments = bagRecipeAdjustments,
             ).also { watch.attach(it.watchBrew, it.watchAlerts) }
         }
     }

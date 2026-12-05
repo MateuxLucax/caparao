@@ -351,8 +351,8 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             initializer {
                 BrewViewModel(
                     requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes,
-                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs }, coffeeBags = CoffeeBagRepository(db.coffeeBags()),
-                    adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
+                    CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
+                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
                 )
             }
             initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews) }
