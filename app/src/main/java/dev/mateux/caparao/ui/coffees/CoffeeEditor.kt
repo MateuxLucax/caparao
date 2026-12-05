@@ -363,9 +363,9 @@ private fun StepButtons(
 
 /** A step's question and the line under it. */
 @Composable
-private fun StepHeading(title: Int, text: Int) {
+private fun StepHeading(title: Int, text: Int? = null) {
     Text(stringResource(title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), modifier = Modifier.semantics { heading() })
-    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    text?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     Spacer(Modifier.height(4.dp))
 }
 
@@ -604,7 +604,7 @@ private fun TastingFields(
 @Composable
 private fun ReviewCards(form: BagForm, onEdit: (CoffeeStep) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    StepHeading(R.string.coffee_step_review_title, R.string.coffee_step_review_text)
+    StepHeading(R.string.coffee_step_review_title)
     val empty = stringResource(R.string.coffee_step_empty)
     val parts = listOf(
         CoffeeStep.COFFEE to listOf(form.name, form.roaster),

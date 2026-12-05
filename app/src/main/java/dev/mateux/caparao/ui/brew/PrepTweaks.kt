@@ -147,7 +147,6 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
                     modifier = Modifier.size(48.dp).testTag("grind-more"),
                 ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name)) }
             }
-            Text(stringResource(R.string.prep_grind_hint), style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
         }
     }
     recipe.waterTempCelsius?.let { temp ->
