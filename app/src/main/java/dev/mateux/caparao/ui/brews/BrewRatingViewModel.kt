@@ -2,6 +2,7 @@ package dev.mateux.caparao.ui.brews
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.mateux.caparao.brew.RatingNext
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.Brew

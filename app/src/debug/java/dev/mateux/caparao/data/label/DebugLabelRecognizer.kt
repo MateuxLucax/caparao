@@ -1,4 +1,4 @@
-package dev.mateux.caparao.ui.coffees
+package dev.mateux.caparao.data.label
 
 import dev.mateux.caparao.model.LabelLine
 import java.io.File

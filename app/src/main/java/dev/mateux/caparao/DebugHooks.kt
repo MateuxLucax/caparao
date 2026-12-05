@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import dev.mateux.caparao.data.scale.ScaleSource
-import dev.mateux.caparao.ui.coffees.LabelRecognizer
+import dev.mateux.caparao.data.label.LabelRecognizer
 import kotlinx.coroutines.CoroutineScope
 
 /** Build-variant seam for launch-time tooling; shipping builds use the no-op implementation. */
