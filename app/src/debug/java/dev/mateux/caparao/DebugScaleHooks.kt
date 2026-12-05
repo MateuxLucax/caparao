@@ -5,8 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.data.scale.ScaleSource
-import dev.mateux.caparao.ui.coffees.DebugLabelRecognizer
-import dev.mateux.caparao.ui.coffees.LabelRecognizer
+import dev.mateux.caparao.data.label.DebugLabelRecognizer
+import dev.mateux.caparao.data.label.LabelRecognizer
 import dev.mateux.caparao.data.scale.ScriptedScaleHttpServer
 import dev.mateux.caparao.data.scale.ScriptedScaleSource
 import kotlinx.coroutines.CoroutineScope

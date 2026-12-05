@@ -3,6 +3,7 @@ package dev.mateux.caparao.ui.brews
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.brew.BrewAdjustmentSuggestion
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository

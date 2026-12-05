@@ -1,21 +1,13 @@
-package dev.mateux.caparao.model
+package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BagLabelReading
+import dev.mateux.caparao.model.LabelLine
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
-
-data class LabelLine(val text: String, val height: Float)
-
-data class BagLabelReading(
-    val weightGrams: Double? = null,
-    val roastedAt: Long? = null,
-    val tastingNotes: List<String> = emptyList(),
-    val roaster: String? = null,
-    val candidates: List<String> = emptyList(),
-)
 
 /**
  * Reads only label details supported by the supplied text and known values. Fixtures from real Brazilian bags live in

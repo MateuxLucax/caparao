@@ -1,5 +1,7 @@
-package dev.mateux.caparao.model
+package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BagLabelReading
+import dev.mateux.caparao.model.LabelLine
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals

@@ -36,7 +36,7 @@ class LayerDependencyTest {
     private val allowedRootByFile = mapOf(
         "sync/UploadWorker.kt" to setOf("CaparaoApplication"),
         "ui/MainActivity.kt" to setOf("CaparaoApplication"),
-        "ui/RatingReminderScheduler.kt" to setOf("CaparaoApplication"),
+        "ui/RatingReminderNotifications.kt" to setOf("CaparaoApplication"),
     )
 
     /** The feature packages inside `ui` (#391). Each may use [uiSharedPackages], [uiServerPackage] and the layers below. */
