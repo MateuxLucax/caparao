@@ -1,7 +1,9 @@
 package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
+import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
@@ -10,7 +12,9 @@ import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
+import dev.mateux.caparao.ui.FakeBagRecipeAdjustmentDao
 import dev.mateux.caparao.ui.FakeBrewDao
+import dev.mateux.caparao.ui.FakeCoffeeBagDao
 import dev.mateux.caparao.ui.FakePreferences
 import dev.mateux.caparao.ui.FakeRecipeDao
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +51,7 @@ class ReplayedFilterTest {
         val lines = File("src/test/resources/sessions/synthetic-filter-lift.jsonl").readLines()
         val scale = ReplayScaleSource(backgroundScope, lines)
         val dao = FakeBrewDao()
-        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), clock = { currentTime })
+        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { currentTime })
         scale.start()
         vm.begin()
         vm.setDose(20.0) // 255 g at 20 g is 1:12.8, below the band, so the lift pauses rather than ends
@@ -69,7 +73,7 @@ class ReplayedFilterTest {
         Dispatchers.setMain(dispatcher)
         val lines = File("src/test/resources/sessions/synthetic-filter-prepare-return.jsonl").readLines()
         val scale = ReplayScaleSource(backgroundScope, lines, startPaused = true, repeat = false)
-        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(FakeBrewDao()), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), clock = { currentTime })
+        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(FakeBrewDao()), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { currentTime })
         scale.start()
         vm.begin()
         runCurrent()
@@ -105,7 +109,7 @@ class ReplayedFilterTest {
         // on the dripper up to ~353 g from ~49.4 s, and the dripper back on 75 g at ~50.3 s.
         val lines = File("src/test/resources/sessions/real-filter-free-lift-hand.jsonl").readLines()
         val scale = ReplayScaleSource(backgroundScope, lines, repeat = false)
-        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(FakeBrewDao()), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), clock = { currentTime })
+        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(FakeBrewDao()), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { currentTime })
         scale.start()
         vm.begin()
         vm.setDose(15.0)
@@ -161,7 +165,7 @@ class ReplayedFilterTest {
         val lines = File("src/test/resources/sessions/real-filter-guided-lift-end.jsonl").readLines()
         val scale = ReplayScaleSource(backgroundScope, lines, repeat = false)
         val dao = FakeBrewDao()
-        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), clock = { currentTime })
+        val vm = BrewViewModel(BrewMode.FILTER, scale, BrewRepository(dao), SettingsStore(FakePreferences()), RecipeRepository(FakeRecipeDao()), CoffeeBagRepository(FakeCoffeeBagDao()), BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { currentTime })
         scale.start()
         vm.begin()
         vm.selectRecipe(guided)

@@ -2,6 +2,7 @@ package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.prepSteps
 import dev.mateux.caparao.brew.PrepStep
+import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.data.diagnostics.DiagnosticEvent
@@ -24,6 +25,7 @@ import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.model.StepKind
+import dev.mateux.caparao.ui.FakeBagRecipeAdjustmentDao
 import dev.mateux.caparao.ui.FakeBrewDao
 import dev.mateux.caparao.ui.FakeCoffeeBagDao
 import dev.mateux.caparao.ui.FakePreferences
@@ -63,12 +65,12 @@ class BrewViewModelTest {
     /** What the watch was asked to vibrate for. */
     private val watchAlerts = mutableListOf<StepEvent>()
 
-    private fun viewModel(mode: BrewMode, diagnostics: Diagnostics = NoDiagnostics, animations: () -> Boolean = { true }): BrewViewModel {
+    private fun viewModel(mode: BrewMode, diagnostics: Diagnostics = NoDiagnostics): BrewViewModel {
         val vm = BrewViewModel(
-            mode, scale, BrewRepository(dao), settings, recipes, clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
+            mode, scale, BrewRepository(dao), settings, recipes, bags, BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
             onSaved = { id -> uploads += "saved $id, stored ${dao.brews.value.any { it.id == id }}" },
             onDiscarded = { id -> uploads += "discarded $id" },
-            diagnostics = diagnostics, animations = animations, coffeeBags = bags,
+            diagnostics = diagnostics,
         )
         CoroutineScope(Dispatchers.Main).launch { vm.watchAlerts.collect { watchAlerts += it } }
         return vm
@@ -100,8 +102,10 @@ class BrewViewModelTest {
         vm.end()
     }
 
-    /** Lets the timer roll back to the saved time, then the summary open (#197). */
-    private fun rolled() = main.dispatcher.scheduler.advanceUntilIdle()
+    private fun BrewViewModel.rolled() {
+        main.dispatcher.scheduler.advanceUntilIdle()
+        rollDone()
+    }
 
     @Test
     fun anEspressoIsDetectedAndSavedWithItsDose() {
@@ -130,7 +134,7 @@ class BrewViewModelTest {
         assertEquals(BrewPhase.BREWING, vm.uiState.value.phase)
         assertEquals(2.0, vm.uiState.value.ratio!!, 0.01)
         hold(36.0, 6.0) // flow stopped
-        rolled()
+        vm.rolled()
 
         val state = vm.uiState.value
         assertEquals(BrewStep.SUMMARY, state.step)
@@ -169,14 +173,12 @@ class BrewViewModelTest {
         val savedMs = live.saved!!.durationMs
         assertTrue("the shown time runs past the saved end", live.elapsedMs / 1000 > savedMs / 1000)
 
-        main.dispatcher.scheduler.advanceTimeBy(300)
-        val midRoll = vm.uiState.value
-        assertEquals(BrewStep.LIVE, midRoll.step)
-        assertTrue("the timer is between the two", midRoll.elapsedMs in savedMs until live.elapsedMs)
+        assertEquals("the screen is asked to roll to the saved time", savedMs, live.rollToMs)
 
-        rolled()
+        vm.rolled()
         val summary = vm.uiState.value
         assertEquals(BrewStep.SUMMARY, summary.step)
+        assertNull(summary.rollToMs)
         assertEquals("the live timer and the summary end on the same number", savedMs / 1000, summary.elapsedMs / 1000)
         assertEquals("the saved brew is unchanged", savedMs, summary.saved!!.durationMs)
     }
@@ -188,18 +190,8 @@ class BrewViewModelTest {
         shotThatEndsOnAFlatWeight(vm)
 
         assertEquals("the shown time is past the window", BrewUiState.Window.PAST, vm.uiState.value.window)
-        rolled()
+        vm.rolled()
         assertEquals("the saved time is inside it", BrewUiState.Window.INSIDE, vm.uiState.value.window)
-    }
-
-    @Test
-    fun withAnimationsOffTheTimerJumpsToTheSavedTime() {
-        val vm = viewModel(BrewMode.ESPRESSO, animations = { false })
-        shotThatEndsOnAFlatWeight(vm)
-
-        val state = vm.uiState.value
-        assertEquals(BrewStep.SUMMARY, state.step)
-        assertEquals(state.saved!!.durationMs, state.elapsedMs)
     }
 
     @Test
@@ -220,6 +212,7 @@ class BrewViewModelTest {
         val state = vm.uiState.value
         assertEquals("the brew is dated back to the drop, not the end of the hold", 120.0, state.saved!!.durationMs / 1000.0, 0.5)
         assertEquals("the summary opens at once, with no roll", BrewStep.SUMMARY, state.step)
+        assertNull(state.rollToMs)
     }
 
     @Test
@@ -314,7 +307,7 @@ class BrewViewModelTest {
         collecting.cancel()
 
         vm.stop()
-        rolled()
+        vm.rolled()
         val brew = vm.uiState.value.saved!!
         assertEquals(BrewMode.FRENCH_PRESS, brew.mode)
         assertEquals(120.0, brew.yieldGrams, 0.5)
@@ -570,7 +563,7 @@ class BrewViewModelTest {
         hold(0.0, 3.0)
         pour(0.0, 36.0, 25.0)
         hold(36.0, 6.0)
-        rolled()
+        vm.rolled()
 
         val brew = vm.uiState.value.saved!!
         assertEquals(36.0, brew.yieldGrams, 0.3)
@@ -1184,7 +1177,7 @@ class BrewViewModelTest {
         assertEquals(1, alerts.count { it.event == StepEvent.Paused })
         assertEquals(1, alerts.count { it.event == StepEvent.Resumed })
         vm.stop()
-        rolled()
+        vm.rolled()
         val brew = vm.uiState.value.saved!!
         assertEquals("pause time is absent from the duration", activeEndTime, brew.durationMs)
         assertEquals("the original water start survives the pause", firstWaterEpochMs, brew.startedAt)
@@ -1263,7 +1256,7 @@ class BrewViewModelTest {
 
         val elapsedAtDone = vm.uiState.value.elapsedMs
         vm.stop()
-        rolled()
+        vm.rolled()
         assertEquals(BrewStep.SUMMARY, vm.uiState.value.step)
         assertEquals(BrewMode.FRENCH_PRESS, vm.uiState.value.saved?.mode)
         assertNull(vm.uiState.value.saved?.timeToFirstDropMs)
@@ -1294,7 +1287,7 @@ class BrewViewModelTest {
 
         val elapsedAtDone = vm.uiState.value.elapsedMs
         vm.stop()
-        rolled()
+        vm.rolled()
 
         assertEquals(elapsedAtDone.toDouble(), vm.uiState.value.saved!!.durationMs.toDouble(), 300.0)
     }
@@ -1337,7 +1330,7 @@ class BrewViewModelTest {
         assertTrue("no watch alert", watchAlerts.none { it == StepEvent.FrenchPressDeadline || it == StepEvent.FrenchPressReminder })
 
         vm.stop()
-        rolled()
+        vm.rolled()
         // The saved time is when the weight first dropped, not when the 5 s hold ran out (#279).
         assertEquals(droppedAtMs.toDouble(), vm.uiState.value.saved!!.durationMs.toDouble(), 500.0)
         assertTrue(vm.uiState.value.saved!!.durationMs < 240_000L)
@@ -1505,7 +1498,7 @@ class BrewViewModelTest {
         assertEquals("it keeps repeating until Done, as removal can't be seen", 1, alerts.count { it.event == StepEvent.FrenchPressReminder })
 
         vm.stop()
-        rolled()
+        vm.rolled()
         val brew = vm.uiState.value.saved!!
         assertEquals(300.0, brew.yieldGrams, 0.5)
         assertFalse(brew.interrupted)
@@ -1604,7 +1597,7 @@ class BrewViewModelTest {
         collecting.cancel()
 
         vm.stop()
-        rolled()
+        vm.rolled()
         assertEquals(150.0, vm.uiState.value.saved!!.yieldGrams, 0.5)
     }
 
@@ -1942,7 +1935,7 @@ class BrewViewModelTest {
         hold(0.0, 3.0)
         pour(0.0, 36.0, 25.0)
         hold(36.0, 6.0)
-        rolled()
+        vm.rolled()
     }
 
     @Test
