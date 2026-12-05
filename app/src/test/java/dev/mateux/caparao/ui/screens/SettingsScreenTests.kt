@@ -70,7 +70,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertExists()
         click(R.string.guide_vibration)
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertDoesNotExist()
-        assertFalse(settings.guideVibration)
+        assertFalse(settings.guide.guideVibration)
     }
 
     @Test
@@ -86,8 +86,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
 
     @Test
     fun serverRowShowsLastUploadError() {
-        settings.saveServer("https://coffee.example.com", "dev-token")
-        settings.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED, null), null)
+        settings.server.saveServer("https://coffee.example.com", "dev-token")
+        settings.sync.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED, null), null)
         open("idle-5min", 0)
         click(R.string.tab_settings)
         compose.onNodeWithText(text(SyncError.Kind.UNAUTHORIZED.message)).assertExists()
@@ -96,8 +96,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     @Test
     fun oldSyncStatusIncludesItsDateWithoutShowingCredentials() {
         val oldSync = 1_700_000_000_000L
-        settings.saveServer("https://coffee.example.com", "dev-token")
-        settings.lastSyncMs = oldSync
+        settings.server.saveServer("https://coffee.example.com", "dev-token")
+        settings.sync.lastSyncMs = oldSync
         open("idle-5min", 0)
         click(R.string.tab_settings)
         compose.onNodeWithText(context.getString(R.string.last_sync, Format.dateTime(oldSync, locale))).assertIsDisplayed()
@@ -155,7 +155,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
 
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
-        compose.waitUntil(5_000) { settings.remoteDiagnostics }
+        compose.waitUntil(5_000) { settings.diagnostics.remoteDiagnostics }
         waitFor(R.string.capture_start)
         compose.onNodeWithTag("diagnostics-opt-in").assert(isOn())
 
@@ -172,12 +172,12 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.capture_start)).assertIsDisplayed()
 
         compose.onNodeWithTag("capture-every-brew").performClick()
-        assertTrue(settings.captureEveryBrew)
-        assertTrue(settings.captureEveryBrewConsentMs > 0L)
+        assertTrue(settings.diagnostics.captureEveryBrew)
+        assertTrue(settings.diagnostics.captureEveryBrewConsentMs > 0L)
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
 
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
-        assertFalse(settings.captureEveryBrew)
+        assertFalse(settings.diagnostics.captureEveryBrew)
         compose.onNodeWithText(text(R.string.capture_every_brew)).assertDoesNotExist()
     }
 
@@ -260,7 +260,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
         waitFor(R.string.url_http_not_local)
         compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
 
         compose.onNodeWithText(text(R.string.test_connection)).performScrollTo().performClick()
         compose.waitForIdle()
@@ -288,7 +288,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.finish)).performClick()
         waitFor(R.string.url_http_not_local)
         compose.onNodeWithText(text(R.string.finish)).assertIsNotEnabled()
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
         assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
     }
 
@@ -307,7 +307,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.server_checking)).assertIsNotEnabled()
 
         localServerGate!!.complete(Unit)
-        compose.waitUntil(5_000) { settings.serverConfigured }
+        compose.waitUntil(5_000) { settings.server.serverConfigured }
     }
 
     /** H3: plain http to a local host saves, with no warning. */
@@ -320,8 +320,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         serverField(R.string.server_url, "http://nas.local:8080")
         serverField(R.string.server_token, "dev-token")
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
-        compose.waitUntil(5_000) { settings.serverConfigured }
-        assertEquals("http://nas.local:8080", settings.serverUrl)
+        compose.waitUntil(5_000) { settings.server.serverConfigured }
+        assertEquals("http://nas.local:8080", settings.server.serverUrl)
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }
 

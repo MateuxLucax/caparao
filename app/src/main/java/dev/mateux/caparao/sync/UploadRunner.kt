@@ -6,7 +6,8 @@ import dev.mateux.caparao.data.diagnostics.Diagnostics
 import dev.mateux.caparao.data.diagnostics.NoDiagnostics
 import dev.mateux.caparao.data.exporter.ExporterClient
 import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.ServerConfig
+import dev.mateux.caparao.data.local.SyncStatusStore
 import dev.mateux.caparao.model.SetupException
 import dev.mateux.caparao.model.SyncError
 import kotlinx.coroutines.CancellationException
@@ -20,7 +21,8 @@ enum class UploadOutcome { SUCCESS, RETRY, FAILURE }
  */
 class UploadRunner(
     private val repository: BrewRepository,
-    private val settings: SettingsStore,
+    private val server: ServerConfig,
+    private val sync: SyncStatusStore,
     private val exporter: ExporterClient,
     /** Whether Android 17 local network protection would block connecting to a URL. */
     private val localNetworkBlocked: suspend (String) -> Boolean = { false },
@@ -30,15 +32,15 @@ class UploadRunner(
 ) {
     suspend fun run(brewId: String): UploadOutcome {
         // Removed meanwhile: nothing to do until a server is saved again (UploadScheduler.resendUnsynced).
-        if (!settings.serverConfigured) return UploadOutcome.FAILURE
+        if (!server.serverConfigured) return UploadOutcome.FAILURE
         // Discarded or deleted after it was enqueued.
         val brew = repository.get(brewId) ?: return UploadOutcome.SUCCESS
         if (brew.syncedAt != null) return UploadOutcome.SUCCESS
-        val url = settings.serverUrl
+        val url = server.serverUrl
         var failure: Exception? = null
         val error = try {
             if (localNetworkBlocked(url)) throw SetupException(SyncError.Kind.LOCAL_NETWORK_PERMISSION)
-            exporter.upload(url, settings.token, brew, repository.samples(brewId))
+            exporter.upload(url, server.token, brew, repository.samples(brewId))
             null
         } catch (e: CancellationException) {
             throw e
@@ -50,12 +52,12 @@ class UploadRunner(
             // Edited while the request was in flight: the server has the old data, so it goes again with the new (#315).
             val at = now()
             if (!repository.markSynced(brewId, at, brew.revision)) return UploadOutcome.RETRY
-            settings.lastSyncMs = at
-            if (clearsLastError(brewId)) settings.setLastSyncError(null, null)
+            sync.lastSyncMs = at
+            if (clearsLastError(brewId)) sync.setLastSyncError(null, null)
             diagnostics.event(DiagnosticEvent.UploadSucceeded)
             return UploadOutcome.SUCCESS
         }
-        settings.setLastSyncError(error, brewId)
+        sync.setLastSyncError(error, brewId)
         diagnostics.event(DiagnosticEvent.UploadFailed(error.kind))
         if (error.kind.retry) {
             diagnostics.event(DiagnosticEvent.UploadRetried)
@@ -74,8 +76,8 @@ class UploadRunner(
      * until that brew goes through or the server is saved again, so the brew is not left unsent without a word.
      */
     private fun clearsLastError(brewId: String): Boolean {
-        val last = settings.lastSyncError ?: return false
-        return last.kind != SyncError.Kind.REJECTED || settings.lastSyncErrorBrewId == brewId
+        val last = sync.lastSyncError ?: return false
+        return last.kind != SyncError.Kind.REJECTED || sync.lastSyncErrorBrewId == brewId
     }
 
     private companion object {

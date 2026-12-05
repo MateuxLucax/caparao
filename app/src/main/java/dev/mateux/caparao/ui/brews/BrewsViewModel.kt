@@ -41,7 +41,6 @@ class BrewsViewModel(
     repository: BrewRepository,
     /** CoffeeBagRepository.bags. */
     bags: Flow<List<CoffeeBag>>,
-    /** SettingsStore.syncStatus. */
     syncStatus: Flow<SyncStatus>,
     /** Enqueues every unsynced brew again (UploadScheduler.resendUnsynced). */
     private val resendUnsynced: suspend () -> Unit,

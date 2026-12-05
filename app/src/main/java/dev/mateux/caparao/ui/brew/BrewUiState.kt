@@ -8,7 +8,7 @@ import dev.mateux.caparao.brew.BrewReadingState
 import dev.mateux.caparao.brew.BrewClockState
 import dev.mateux.caparao.brew.BrewTweak
 import dev.mateux.caparao.brew.DrainWindow
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.model.BagRecipeAdjustment
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
@@ -56,7 +56,7 @@ data class BrewUiState(
     /** The saved brew's curve, drawn on the espresso summary (#198). */
     val curve: List<BrewSample> = emptyList(),
     /** The X of the 1:X to stop at: the recipe's, or the free brew one from Settings. */
-    val targetRatio: Double = SettingsStore.defaultTargetRatio(mode),
+    val targetRatio: Double = BrewPrefs.defaultTargetRatio(mode),
     /** The recipes of [mode], to choose from on the dose step. */
     val recipes: List<Recipe> = emptyList(),
     /** The one being followed; null for a free brew. */
@@ -82,7 +82,7 @@ data class BrewUiState(
     /** A French press removal is being confirmed: the press is likely off the scale (#279). */
     val frenchPressRemovalPending: Boolean = false,
     /** Free French press: how long to steep, from the first water; set on the dose step (#218). */
-    val steepMs: Long = SettingsStore.DEFAULT_STEEP_MS,
+    val steepMs: Long = BrewPrefs.DEFAULT_STEEP_MS,
     /** Free French press: the pour and the steep it follows, set once brewing; a recipe carries its own. */
     val freeSteps: List<RecipeStep> = emptyList(),
     /** The open coffee bags: the coffee step's choices. Empty skips the coffee step (#291). */

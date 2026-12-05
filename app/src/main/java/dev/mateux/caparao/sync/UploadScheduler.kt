@@ -9,7 +9,7 @@ import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.ServerConfig
 import java.util.concurrent.TimeUnit
 
 /** Where upload jobs go: WorkManager in the app ([WorkManagerUploadQueue]), a list in tests. */
@@ -27,21 +27,21 @@ interface UploadQueue {
  * server is saved, and any unsynced one without a job when the app opens. Nothing is enqueued without a server (#87).
  */
 class UploadScheduler(
-    private val settings: SettingsStore,
+    private val server: ServerConfig,
     private val queue: UploadQueue,
     /** Ids of the brews not confirmed by the server (BrewRepository.unsyncedIds). */
     private val unsyncedIds: suspend () -> List<String>,
 ) {
     /** A brew was saved; call it after the insert finished, so the job always finds the brew. */
     fun brewSaved(brewId: String) {
-        if (settings.serverConfigured) queue.enqueue(brewId, replace = false)
+        if (server.serverConfigured) queue.enqueue(brewId, replace = false)
     }
 
     fun brewDeleted(brewId: String) = queue.cancel(brewId)
 
     /** A server was saved or changed, or a problem was fixed: every unsynced brew is sent (again). */
     suspend fun resendUnsynced() {
-        if (!settings.serverConfigured) return
+        if (!server.serverConfigured) return
         unsyncedIds().forEach { queue.enqueue(it, replace = true) }
     }
 
@@ -50,7 +50,7 @@ class UploadScheduler(
      * up brews whose job failed for good (a wrong token since fixed on the server, say) or was lost.
      */
     suspend fun ensurePending() {
-        if (!settings.serverConfigured) return
+        if (!server.serverConfigured) return
         unsyncedIds().forEach { queue.enqueue(it, replace = false) }
     }
 
