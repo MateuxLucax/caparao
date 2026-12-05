@@ -48,7 +48,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
             compose.onNodeWithText(text(R.string.vibrate_on_both)).fetchSemanticsNode().boundsInRoot.top)
         compose.onNodeWithText(text(R.string.server_url)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.settings_only_phone)).assertExists()
+        compose.onNodeWithText(text(R.string.local_only)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_about, BuildConfig.VERSION_NAME)).assertExists()
         compose.onAllNodesWithText(text(R.string.tab_settings)).assertCountEquals(1)
     }
@@ -192,11 +192,9 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         openDiagnosticsCard(optedIn = false)
         compose.onNodeWithText(text(R.string.diagnostics_text)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.diagnostics_off_text)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.diagnostics_on_text)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.section_diagnostics)).assertIsDisplayed()
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
         waitFor(R.string.capture_start)
-        compose.onNodeWithText(text(R.string.diagnostics_on_text)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.diagnostics_off_text)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.capture_start)).performScrollTo().assertIsDisplayed()
     }

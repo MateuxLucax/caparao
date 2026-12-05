@@ -204,7 +204,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         waitFor(R.string.brew_taste)
 
         compose.onNodeWithText(text(R.string.brew_tasting_notes_found)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.brew_tasting_notes_hint)).assertDoesNotExist()
         tapBack()
     }
 

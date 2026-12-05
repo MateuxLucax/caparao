@@ -85,6 +85,22 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.onNode(analyticsTab).assertIsDisplayed()
     }
 
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Test fun navigationBarStaysWhenTheChartLeavesLessThanTheBarToScroll() {
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
+        linkBrew("analytics-brew", "robusta", 18.0)
+        open("press-ramp", 38_300)
+        val analyticsTab = hasText(text(R.string.tab_analytics)) and isSelectable()
+        compose.onNode(analyticsTab).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_about_mg, 360)), 5_000)
+        repeat(3) {
+            compose.onNodeWithText(text(R.string.analytics_this_week)).performTouchInput { swipe(center, center - Offset(0f, 600f)) }
+            compose.waitForIdle()
+        }
+        compose.onNode(analyticsTab).assertIsDisplayed()
+    }
+
     @Test fun bedtimeSettingUsesTimePickerAndPersistsChoice() {
         open("press-ramp", 38_300)
         click(R.string.tab_settings)

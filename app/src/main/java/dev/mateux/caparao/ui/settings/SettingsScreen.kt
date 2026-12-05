@@ -197,7 +197,7 @@ fun SettingsScreen(
         )
         SettingsSection(R.string.settings_your_data)
         SettingsRow(stringResource(R.string.section_server), subtitle = when {
-            !sync.serverConfigured -> stringResource(R.string.settings_only_phone)
+            !sync.serverConfigured -> stringResource(R.string.local_only)
             sync.lastError != null -> stringResource(sync.lastError!!.kind.message)
             sync.lastSyncMs > 0 -> stringResource(R.string.last_sync, Format.dateTime(sync.lastSyncMs, locale))
             else -> stringResource(R.string.nothing_synced_yet)
@@ -475,11 +475,13 @@ private fun DiagnosticsSection(viewModel: CaptureViewModel) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            stringResource(if (state.optedIn) R.string.diagnostics_on_text else R.string.diagnostics_off_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!state.optedIn) {
+            Text(
+                stringResource(R.string.diagnostics_off_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     AnimatedVisibility(
         visible = state.optedIn,
