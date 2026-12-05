@@ -193,6 +193,19 @@ class RatingReminderTest {
         assertTrue(notifications.allNotifications.isEmpty())
     }
 
+    /** Android 12 has no Notifications permission to grant, so the reminder posts without it (`ContextCompat` handles it). */
+    @Test
+    @Config(sdk = [32])
+    fun androidTwelvePostsWithoutTheNotificationsPermission() = runBlocking {
+        brews.save(brew("fresh", 1_000), emptyList())
+        shadowOf(context.applicationContext as android.app.Application)
+            .denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+
+        post("fresh")
+
+        assertEquals(1, notifications.allNotifications.size)
+    }
+
     @Test
     fun missingNotificationsPermissionPostsNothing() = runBlocking {
         brews.save(brew("denied", 1_000), emptyList())

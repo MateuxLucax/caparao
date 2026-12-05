@@ -15,6 +15,15 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BrewWidgetBehaviorTest {
+    /** A brew from yesterday reads "1 day ago", not "1 days ago". */
+    @Test
+    fun daysAgoAgreesWithTheCount() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val day = 86_400_000L
+        assertEquals("1 day ago", timeAgo(context, startedAt = 0, now = day + 60_000))
+        assertEquals("3 days ago", timeAgo(context, startedAt = 0, now = 3 * day))
+    }
+
     @Test
     fun shortcutRepeatsTheLastMethod() {
         assertEquals(LauncherShortcut.ESPRESSO, shortcutForWidget(BrewMode.ESPRESSO))

@@ -242,7 +242,7 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
             next.targetWeightGrams?.let { Note(stringResource(R.string.guide_next_pour, Format.grams(it, locale))) }
         }
     }
-    guide.overshootGrams?.let { Note(stringResource(R.string.guide_over, Format.grams(it, locale)), colors.onSurfaceVariant) }
+    guide.overshootGrams?.let { Note(stringResource(R.string.guide_over, Format.grams(it, locale)), color = colors.onSurfaceVariant) }
     // The French press steep has one clock, its countdown and bar: no total elapsed note on that step (#302).
     if (!steep) {
         Note(Format.timer((state.elapsedMs / 1000).toInt()))
@@ -478,8 +478,8 @@ private fun RemovedPress() {
 @Composable
 private fun Note(
     text: String,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) = Text(text, modifier = modifier, style = MaterialTheme.typography.titleMedium.merge(Tabular), color = color, textAlign = TextAlign.Center)
 
 @Composable
@@ -574,7 +574,7 @@ private const val STEEP_SERVE_SHAPE = 0
  * shape, [scale] reads the caller's breath or pulse and [plunger] lowers the mesh; the shape holds still with animations off.
  */
 @Composable
-private fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag: String, pressModifier: Modifier = Modifier, plunger: Float = 0f) {
+private fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag: String, modifier: Modifier = Modifier, plunger: Float = 0f) {
     // The turn and the scale are read in the layer only, so they redraw the shape without recomposing the screen.
     val turn = if (animationsOff()) null else {
         val transition = rememberInfiniteTransition(label = "pressShapeTurn")
@@ -591,7 +591,7 @@ private fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag
             }.testTag(shapeTag),
             MaterialTheme.colorScheme.primaryContainer,
         )
-        PressOnScale(1f, coffee, pressModifier, plunger = plunger, lid = true, size = 80.dp, showScale = false)
+        PressOnScale(1f, coffee, modifier, plunger = plunger, lid = true, size = 80.dp, showScale = false)
     }
 }
 

@@ -400,7 +400,7 @@ class AnalyticsWidgetLayoutTest {
         val previous = localeManager.applicationLocales
         try {
             localeManager.applicationLocales = LocaleList.forLanguageTags("en-US")
-            val widgetContext = AnalyticsWidgetProvider.localizedContext(context)
+            val widgetContext = widgetContext(context)
             val root = provider.viewsForSize(widgetContext, 1, listOf(brew), state, SizeF(396f, 381f)).apply(widgetContext, null)
             assertEquals("caffeine now", root.findViewById<TextView>(R.id.analytics_widget_caffeine_caption).text)
             assertEquals("This week", root.findViewById<TextView>(R.id.analytics_widget_week_label).text)

@@ -87,7 +87,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("suggestion-to").assertTextEquals("23")
         compose.onNodeWithText(context.getString(R.string.suggestion_time_over, "03:21", 21, "02:30", "03:00")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.suggestion_taste_bitter)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.suggestion_notes, 0, 2)).assertIsDisplayed()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.suggestion_notes, 2, 0, 2)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.suggestion_keeps_grind)).assertIsDisplayed()
         click(R.string.suggestion_save)
         waitForSuggestionClosed()

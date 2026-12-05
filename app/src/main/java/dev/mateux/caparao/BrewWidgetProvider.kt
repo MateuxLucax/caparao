@@ -6,8 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.Bundle
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
@@ -31,7 +29,7 @@ class BrewWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
-        refresh(context, manager, intArrayOf(appWidgetId), newOptions)
+        refresh(context, manager, intArrayOf(appWidgetId))
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -43,12 +41,7 @@ class BrewWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun refresh(
-        context: Context,
-        manager: AppWidgetManager,
-        appWidgetIds: IntArray,
-        options: Bundle? = null,
-    ) {
+    private fun refresh(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         if (appWidgetIds.isEmpty()) return
         val pending = goAsync()
         // Both the normal path and the watchdog below may reach the deadline, so finish the broadcast once.
@@ -59,17 +52,7 @@ class BrewWidgetProvider : AppWidgetProvider() {
                 read = { (context.applicationContext as CaparaoApplication).container.brews.latest() },
                 publish = { latest ->
                     appWidgetIds.forEach { id ->
-                        val sizeViews = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            RemoteViews(mapOf(
-                                SizeF(100f, 119f) to viewsForWidth(context, id, latest, 100f),
-                                SizeF(150f, 119f) to viewsForWidth(context, id, latest, 150f),
-                                SizeF(293f, 119f) to viewsForWidth(context, id, latest, 293f),
-                                SizeF(380f, 119f) to viewsForWidth(context, id, latest, 380f),
-                            ))
-                        } else {
-                            viewsForOptions(context, id, latest, options ?: manager.getAppWidgetOptions(id))
-                        }
-                        manager.updateAppWidget(id, sizeViews)
+                        manager.updateAppWidget(id, RemoteViews(WIDTHS_DP.associate { SizeF(it, 119f) to viewsForWidth(context, id, latest, it) }))
                     }
                 },
                 finish = finish,
@@ -126,17 +109,10 @@ class BrewWidgetProvider : AppWidgetProvider() {
     internal fun viewsForWidth(context: Context, appWidgetId: Int, latest: Brew?, widthDp: Float): RemoteViews =
         views(context, appWidgetId, latest, wide = widthDp >= 380f, small = widthDp < 150f, widthDp = widthDp, fullMeta = widthDp >= 250f)
 
-    internal fun viewsForOptions(context: Context, appWidgetId: Int, latest: Brew?, options: Bundle): RemoteViews {
-        val widthDp = options.getInt(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
-            else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
-            180,
-        ).toFloat()
-        return viewsForWidth(context, appWidgetId, latest, widthDp)
-    }
-
     companion object {
         private const val TAG = "BrewWidget"
+        /** The breakpoints of the widget's layouts: icon only, compact, method and time, and the text action. */
+        private val WIDTHS_DP = listOf(100f, 150f, 293f, 380f)
 
         /** The watchdog fires just after the cooperative timeout, still well inside the ~10 s broadcast window. */
         private const val FINISH_MARGIN_MS = 250L

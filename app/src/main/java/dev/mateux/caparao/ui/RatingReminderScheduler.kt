@@ -137,7 +137,10 @@ internal fun cancelPostedRatingReminder(context: Context, brewId: String) {
 internal fun ratingReminderEligible(brewId: String, unratedBrews: List<Brew>, notificationsAllowed: Boolean): Brew? =
     if (!notificationsAllowed) null else unratedBrews.firstOrNull { it.id == brewId }
 
-/** Whether Android's Notifications permission is granted. */
+/**
+ * Whether Android's Notifications permission is granted. On Android 12, which has no such permission, `ContextCompat`
+ * answers whether notifications are on, so keep it instead of `Context.checkSelfPermission`.
+ */
 internal fun notificationsAllowed(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 

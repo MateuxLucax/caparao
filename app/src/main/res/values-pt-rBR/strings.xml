@@ -3,7 +3,7 @@
 <resources>
     <string name="week_widget_name">Semana</string>
     <string name="week_preview_count_unit">preparos</string>
-    <string name="week_preview_stats" translatable="false">143 g de café · 2,1 L</string>
+    <string name="week_preview_stats">143 g de café · 2,1 L</string>
     <string name="week_preview_day_0">Q</string><string name="week_preview_day_1">Q</string><string name="week_preview_day_2">S</string><string name="week_preview_day_3">S</string><string name="week_preview_day_4">D</string><string name="week_preview_day_5">S</string><string name="week_preview_day_6">T</string>
     <string name="week_brew_label">preparo</string>
     <string name="week_brews_label">preparos</string>
@@ -11,7 +11,7 @@
     <string name="week_empty">Nenhum preparo nesta semana</string>
     <string name="week_stats">%1$s g de café · %2$s L</string>
     <string name="week_description">Preparos por dia: %1$s</string>
-    <plurals name="week_brews"><item quantity="one">%d preparo</item><item quantity="other">%d preparos</item></plurals>
+    <plurals name="week_brews"><item quantity="one">%d preparo</item><item quantity="other">%d preparos</item><item quantity="many">%d preparos</item></plurals>
     <!-- Navegação -->
     <string name="tab_home">Início</string>
     <string name="tab_brews">Preparos</string>
@@ -32,12 +32,6 @@
 
     <!-- Widget da tela inicial -->
     <string name="widget_description">Prepare seu último café de novo</string>
-    <string name="widget_last_brew_title">Último preparo</string>
-    <string name="widget_empty_title">Você ainda não fez café</string>
-    <string name="widget_brew_espresso">Preparar espresso</string>
-    <string name="widget_brew_filter">Preparar filtrado</string>
-    <string name="widget_brew_french_press">Preparar prensa francesa</string>
-    <string name="widget_brew_coffee">Preparar um café</string>
     <string name="last_brew_widget_label">Último preparo</string>
     <string name="widget_empty_title_yet">Nenhum preparo</string>
     <string name="widget_empty_start">Iniciar</string>
@@ -46,7 +40,7 @@
     <string name="widget_just_now">Agora mesmo</string>
     <string name="widget_minutes_ago">há %1$d min</string>
     <string name="widget_hours_ago">há %1$d h</string>
-    <string name="widget_days_ago">há %1$d dias</string>
+    <plurals name="widget_days_ago"><item quantity="one">há %1$d dia</item><item quantity="many">há %1$d dias</item><item quantity="other">há %1$d dias</item></plurals>
     <string name="widget_preview_coffee">Fazenda Ambiental</string>
     <string name="widget_preview_brew_details">15 g → 250 g</string>
     <string name="widget_brew_again">Preparar de novo</string>
@@ -258,7 +252,6 @@
     <string name="error_invalid_url">Use um endereço que comece com http:// ou https://</string>
     <string name="error_local_network">Acesso a rede local bloqueado. Permita para enviar os preparos.</string>
     <string name="error_other">O envio falhou.</string>
-    <string name="permission_granted">Bluetooth permitido</string>
     <string name="reconnect">Reconectar</string>
 
     <!-- Recipes -->
@@ -487,23 +480,18 @@
     <string name="coffee_altitude">Altitude (m)</string>
     <string name="coffee_altitude_hint">Metros inteiros, de 0 a 3.000.</string>
     <string name="coffee_altitude_value">%1$s m</string>
-    <string name="coffee_variety_topazio" translatable="false">Topázio</string>
-    <string name="coffee_variety_catuai" translatable="false">Catuaí Amarelo</string>
-    <string name="coffee_variety_bourbon" translatable="false">Bourbon Amarelo</string>
-    <string name="coffee_variety_geisha" translatable="false">Geisha</string>
-    <string name="coffee_process_natural" translatable="false">Natural</string>
     <string name="coffee_process_pulped">Cereja descascado</string>
     <string name="coffee_process_washed">Lavado</string>
     <string name="coffee_process_fermented">Fermentado</string>
-    <string name="coffee_process_honey" translatable="false">Honey</string>
     <string name="coffee_weight">Peso do pacote (g)</string>
     <string name="coffee_roast_date">Data de torra</string>
     <string name="coffee_roasted_on">Torrado em %1$s</string>
     <string name="coffee_left">Restam %1$s de %2$s g</string>
     <string name="coffee_ends_today">Acaba hoje</string>
     <plurals name="coffee_days_left">
-        <item quantity="one">Dura mais uns %1$d dias</item>
+        <item quantity="one">Dura mais %1$d dia</item>
         <item quantity="other">Dura mais uns %1$d dias</item>
+        <item quantity="many">Dura mais uns %1$d dias</item>
     </plurals>
     <string name="coffee_log_used">Registrar café usado</string>
     <string name="coffee_log_used_hint">Restam até %1$s g neste pacote.</string>
@@ -592,7 +580,7 @@
     <string name="suggestion_taste_sour">Ficou azedo</string>
     <string name="suggestion_taste_balanced">Ficou equilibrado</string>
     <string name="suggestion_taste_bitter">Ficou amargo</string>
-    <string name="suggestion_notes">%1$d de %2$d notas sentidas</string>
+    <plurals name="suggestion_notes"><item quantity="one">%1$d de %2$d nota sentida</item><item quantity="many">%1$d de %2$d notas sentidas</item><item quantity="other">%1$d de %2$d notas sentidas</item></plurals>
     <string name="suggestion_keeps_grind">A temperatura da água e a dose continuam iguais.</string>
     <string name="suggestion_keeps_temp">A moagem e a dose continuam iguais.</string>
     <string name="suggestion_save">Salvar para este café</string>
@@ -611,6 +599,7 @@
     <plurals name="coffee_adjustments_copied">
         <item quantity="one">O ajuste de %1$d receita vem junto</item>
         <item quantity="other">Os ajustes de %1$d receitas vêm junto</item>
+        <item quantity="many">Os ajustes de %1$d receitas vêm junto</item>
     </plurals>
     <string name="prep_rdt_label">RDT</string>
     <string name="prep_grind_label">Moer</string>
