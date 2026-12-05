@@ -1,7 +1,7 @@
 # Caparaó
 
 This file records project rules that should survive code and workflow changes. Use the [README](README.md) for what the app
-does; use scripts, code and KDoc for development, release and implementation details; use GitHub Issues for
+does; use scripts and code for development, release and implementation details; use GitHub Issues for
 decisions and work tracking.
 
 ## Public repository and privacy
@@ -26,6 +26,11 @@ decisions and work tracking.
   familiar coffee terms and Android's permission names. Keep labels short, distinguish sending from syncing, and be
   clear about where data is stored when it matters. Follow the README's app-copy guidance for detailed patterns.
 
+## Code
+
+- Write no comments or KDoc in Kotlin, XML or scripts; say it with names and tests. `scripts/ci/comment-check.py` fails
+  the script tests when one appears.
+
 ## Architecture and data
 
 - Keep dependencies flowing one way: `model ← data ← brew ← sync ← ui`. The phone is the source of truth; the scale
@@ -43,7 +48,7 @@ the final application id and Kotlin package; the freezes bind from the first Pla
 
 - The application id and the Kotlin package chosen in #432.
 - `MainActivity`'s fully qualified name: launcher shortcuts and the widget point at it.
-- The `settings` SharedPreferences file and its keys; `SettingsStore`'s KDoc is the final list.
+- The `settings` SharedPreferences file and its keys; `SettingsKeys` in `SettingsStore.kt` is the final list.
 - WorkManager names: the `upload-<brew id>` unique work names, the `upload` tag, the input key and `UploadWorker`'s
   fully qualified name.
 - The watch wire format: `WatchSnapshot`'s version, size and field layout, and `WatchStepKind`'s ordinals.

@@ -27,22 +27,19 @@ import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animatedFlex
 import dev.mateux.caparao.ui.theme.animationsOff
 
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
-/**
- * Yield, time, ratio, dose and flow of a saved brew, in a card (French press has no average flow). Shared with the brew detail. [countUp] counts the numbers
- * up from zero on the save screen (#198); with animations off they show at once.
- */
 @Composable
 fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
     val g = stringResource(R.string.unit_grams)
     val flowUnit = stringResource(R.string.unit_grams_per_second)
     Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Row(Modifier.fillMaxWidth()) {
                 Metric(
                     stringResource(
@@ -70,7 +67,6 @@ fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = fa
                     Modifier.weight(1f),
                 )
             }
-            // French press steeps with no flow, so its average over the whole time says nothing (#224); the upload keeps the field.
             if (brew.mode != BrewMode.FRENCH_PRESS) {
                 Row(Modifier.fillMaxWidth()) {
                     Metric(
@@ -91,15 +87,10 @@ fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = fa
     }
 }
 
-/**
- * A number that counts up from zero to [target] when [countUp] is set (#198). With animations off, or without the count,
- * it is the final value at once, so the information is on screen either way.
- */
 @Composable
 private fun countedText(target: Double, countUp: Boolean, format: @Composable (Double) -> String): String {
     val still = animationsOff()
     if (!countUp || still) return format(target)
-    // The progress runs 0 to 1 and scales the Double target, so the count never goes through Float: the last text is exact.
     val progress = remember { Animatable(0f) }
     LaunchedEffect(target) {
         progress.snapTo(0f)
@@ -112,15 +103,18 @@ private const val COUNT_UP_MS = 800
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier = Modifier, large: Boolean = false) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (large) {
-            // The result opens light and narrow and springs to heavy and wide in Roboto Flex.
-            var shown by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { shown = true }
-            Text(value, style = MaterialTheme.typography.displaySmall.merge(animatedFlex(if (shown) 760 else 200, if (shown) 115 else 70)), maxLines = 1)
-        } else {
-            Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular))
-        }
+    if (large) {
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        LabeledValue(
+            label,
+            value,
+            modifier,
+            labelStyle = MaterialTheme.typography.labelLarge,
+            valueStyle = MaterialTheme.typography.displaySmall.merge(animatedFlex(if (shown) 760 else 200, if (shown) 115 else 70)),
+            maxLines = 1,
+        )
+    } else {
+        LabeledValue(label, value, modifier, labelStyle = MaterialTheme.typography.labelLarge, valueStyle = MaterialTheme.typography.titleLarge.merge(Tabular))
     }
 }

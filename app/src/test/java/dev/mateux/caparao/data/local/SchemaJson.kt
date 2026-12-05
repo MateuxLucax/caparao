@@ -5,11 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/**
- * Opens the exported schema JSON for [version] and creates its tables, indices and bookkeeping rows
- * in [db], exactly as `app/schemas/dev.mateux.caparao.data.local.BrewDatabase/<version>.json` describes them.
- * Shared by the migration tests so each one does not reimplement the schema-JSON → SQLite setup.
- */
 fun createSchemaFromJson(db: SQLiteDatabase, version: Int) {
     val schema = JSONObject(File("schemas/dev.mateux.caparao.data.local.BrewDatabase/$version.json").readText())
         .getJSONObject("database")

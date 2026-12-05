@@ -20,8 +20,6 @@ touch "$artifact_ready"
 capture_emulator_logs() {
   local status=$?
   trap - EXIT
-  # Raw E2E logs stay in a private directory. The helper publishes a complete sanitized set only after every
-  # source log has been read and sanitized; a helper failure must preserve the E2E result and publish no raw file.
   diagnostic_args=(collect \
     --log-dir "$log_dir" \
     --raw-dir "$raw_log_dir" \

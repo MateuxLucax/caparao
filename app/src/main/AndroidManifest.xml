@@ -2,29 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Android 12+ Bluetooth permissions; the scan never derives location (#93). -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- Optional upload of brews to the user's server. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Guided brew alerts (#103); a normal permission, granted at install. -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Android 13+: asked when a saved brew's rating reminder is first enabled (#465). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Schedules the pending rating reminder again after a reboot, which drops alarms (#553). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Android 17+: needed to reach a server on the local network, asked at runtime (#101). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-feature
         android:name="android.hardware.bluetooth_le"
         android:required="true" />
 
-    <!-- No backups (allowBackup); dataExtractionRules keeps data out of cloud backups and device transfers.
-         Cleartext HTTP is allowed for servers on the local network; Settings warns when it goes to a public host. -->
     <application
         android:name="${applicationClass}"
         android:allowBackup="false"
@@ -41,13 +33,10 @@
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="ocr" />
 
-        <!-- #333: Sentry starts only from AppContainer while the Settings opt-in is on and a DSN exists. -->
         <meta-data
             android:name="io.sentry.auto-init"
             android:value="false" />
 
-        <!-- singleTop: a launcher shortcut tapped with the task alive is delivered to onNewIntent, not as a second
-             MainActivity (#116). -->
         <activity
             android:name=".ui.MainActivity"
             android:launchMode="singleTop"
@@ -57,7 +46,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Static launcher shortcuts (#116); the debug build has its own copy for the .debug package. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
@@ -71,7 +59,6 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/label_photo_paths" />
         </provider>
 
-        <!-- The last-brew home-screen widget is backed by Room and uses the launcher shortcut route for its action. -->
         <receiver
             android:name=".BrewWidgetProvider"
             android:enabled="${widgetProviderEnabled}"
@@ -115,7 +102,6 @@
             android:name=".ui.RatingReminderActionReceiver"
             android:exported="false" />
 
-        <!-- The rating reminder's alarm, and the reboot and app update that drop alarms (#553). -->
         <receiver
             android:name=".ui.RatingReminderReceiver"
             android:exported="false">

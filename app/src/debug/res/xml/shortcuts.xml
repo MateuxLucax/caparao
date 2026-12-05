@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The debug build's copy of src/main/res/xml/shortcuts.xml: same ids, actions and activity, only the package differs
-     (.debug, from applicationIdSuffix in app/build.gradle.kts). LauncherShortcutTest checks both copies. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="espresso"

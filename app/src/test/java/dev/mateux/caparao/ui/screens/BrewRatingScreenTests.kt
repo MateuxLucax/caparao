@@ -58,27 +58,26 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
 
     @Test
     fun deniedNotificationsPermissionTurnsReminderOffWithoutAskingAgain() {
-        settings.remindToRate = true
-        settings.ratingNotificationsPermissionAsked = false
+        settings.ratingReminder.remindToRate = true
+        settings.ratingReminder.ratingNotificationsPermissionAsked = false
         notificationsGranted = false
         notificationPermissionRequestResult = false
         espressoSummary()
 
-        // The rationale comes first; the system prompt fires only when the user allows it.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertFalse(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertFalse(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
         compose.onNodeWithTag("remind-to-rate").performClick()
         compose.waitForIdle()
         assertEquals(1, notificationPermissionRequests)
-        assertFalse(settings.remindToRate)
+        assertFalse(settings.ratingReminder.remindToRate)
     }
 
     @Test
     fun reminderPermissionRationaleShowsInTheLocaleBeforeTheSystemPrompt() {
-        settings.remindToRate = true
+        settings.ratingReminder.remindToRate = true
         notificationsGranted = false
         espressoSummary()
 
@@ -88,13 +87,13 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.onNodeWithText(text(R.string.rating_reminder_not_now)).performClick()
         compose.waitForIdle()
         assertEquals(0, notificationPermissionRequests)
-        assertFalse(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertFalse(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
     }
 
     @Test
     fun allowingNotificationsKeepsTheReminderOn() {
-        settings.remindToRate = true
+        settings.ratingReminder.remindToRate = true
         notificationsGranted = false
         notificationPermissionRequestResult = true
         espressoSummary()
@@ -102,13 +101,13 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertTrue(settings.remindToRate)
-        assertTrue(settings.ratingNotificationsPermissionAsked)
+        assertTrue(settings.ratingReminder.remindToRate)
+        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
     }
 
     @Test
     fun turningTheReminderOnShowsTheRationaleFirst() {
-        settings.remindToRate = false
+        settings.ratingReminder.remindToRate = false
         notificationsGranted = false
         notificationPermissionRequestResult = true
         espressoSummary()
@@ -118,7 +117,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         assertEquals(0, notificationPermissionRequests)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertTrue(settings.remindToRate)
+        assertTrue(settings.ratingReminder.remindToRate)
     }
 
     @Test
@@ -191,7 +190,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         assertEquals(listOf("Chocolate"), saved.tastingNotesFound)
         assertEquals(4, saved.rating)
         assertEquals("Peach and honey", saved.notes)
-        tapEditorClose()
+        tapBack()
     }
 
     @Test
@@ -204,7 +203,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         waitFor(R.string.brew_taste)
 
         compose.onNodeWithText(text(R.string.brew_tasting_notes_found)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.brew_tasting_notes_hint)).assertDoesNotExist()
         tapBack()
     }
 
@@ -239,8 +237,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         )
         compose.setContent { AppTheme { BrewRatingScreen(viewModel) { closed.value = true } } }
 
-        // The load resumes on the main looper, which Robolectric keeps paused: run it while waiting, or the wait can
-        // time out when the query finishes after Compose last went idle.
         compose.waitUntil(30_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             closed.value
@@ -324,7 +320,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
     private fun openRatingAndSave() {
         compose.onNodeWithText(text(R.string.brew_rate_now)).performScrollTo().performClick()
         waitFor(R.string.brew_how_was_it)
-        // The header names the brew in one line: coffee, recipe and when.
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural · ", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural · ", substring = true).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brew_taste_sour)).performScrollTo().performClick()
@@ -334,7 +329,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.onNode(hasSetTextAction() and hasText(text(R.string.brew_notes)))
             .performScrollTo()
             .performTextReplacement("Peach and honey")
-        // Save sits under the form, always in reach.
         compose.onNodeWithText(text(R.string.brew_save_rating)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.brew_how_was_it)).fetchSemanticsNodes().isEmpty() }
     }

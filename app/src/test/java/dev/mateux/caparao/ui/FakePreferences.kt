@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui
 
 import android.content.SharedPreferences
 
-/** In-memory SharedPreferences for JVM tests (android.jar only has stubs); listeners hear every change at once. */
 class FakePreferences : SharedPreferences {
     private val values = HashMap<String, Any?>()
     private val listeners = LinkedHashSet<SharedPreferences.OnSharedPreferenceChangeListener>()

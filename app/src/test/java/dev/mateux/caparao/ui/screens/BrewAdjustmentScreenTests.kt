@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The brew flow uses the picked coffee's adjustment for the chosen recipe (#463). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalTestApi::class)
@@ -32,7 +31,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
 
     private fun weighOf(grams: Double) = context.getString(R.string.weigh_of, Format.grams(grams, locale))
 
-    /** Espresso Oster is 19 g, grind 10 and 92 °C; "Caparaó natural" brews it at 18 g, grind 9 and 91 °C. */
     private fun espressoCoffeeStep(): SessionScale {
         seedCoffeeBags()
         runBlocking {
@@ -41,7 +39,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         }
         val scale = open("synthetic-espresso", 0)
         click(R.string.mode_espresso)
-        // The dose step's preselected recipe; on a 320 dp screen only the current milestone name shows, so wait for this instead.
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
@@ -53,7 +50,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
     }
 
-    /** The adjusted bag says so, shows its values beside the recipe's, and the brew weighs, prepares and saves with them. */
     @Test
     fun anAdjustedBagBrewsWithItsValues() {
         val scale = espressoCoffeeStep()
@@ -78,7 +74,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         assertEquals("bag-1", saved.bagId)
     }
 
-    /** "Use the recipe" leaves the adjustment out of this brew only, and can be taken back. */
     @Test
     fun useTheRecipeBrewsThisOnceAsTheRecipeSays() {
         espressoCoffeeStep()
@@ -91,11 +86,9 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("weigh-step-next").performClick()
         waitFor(R.string.prepare_ready)
         compose.onNodeWithTag("prep-dose").assertTextContains(Format.grams(19.0, locale), substring = true)
-        // The adjustment itself is untouched.
         assertEquals(9, runBlocking { adjustments.get("bag-1", BuiltInRecipes.ESPRESSO_ID) }?.grind)
     }
 
-    /** A bag without an adjustment, and no bag, brew as the recipe says. */
     @Test
     fun aBagWithoutAnAdjustmentAndNoBagFollowTheRecipe() {
         espressoCoffeeStep()
@@ -104,7 +97,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         toBeans()
         compose.onNodeWithText(weighOf(19.0)).assertIsDisplayed()
         compose.onNodeWithTag("weigh-dose-source").assertDoesNotExist()
-        // Back to the coffee: the adjusted bag's card returns with the bag, and No bag drops it again.
         tapBack()
         waitFor(R.string.coffee_step_title)
         compose.onNodeWithText("Caparaó natural").performClick()
@@ -115,7 +107,6 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithText(weighOf(19.0)).assertIsDisplayed()
     }
 
-    /** Filter: the adjusted dose scales the water, and the strip above the checklist names the grind. */
     @Test
     fun filterWeighsTheAdjustedDose() {
         seedCoffeeBags()

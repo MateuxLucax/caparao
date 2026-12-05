@@ -11,11 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 
-/**
- * A recorded session played frame by frame on the test's command instead of in real time: [playUntil] moves [nowMs]
- * to each frame's own time, so a screen reached at a given point of the session always looks the same. Tare is applied
- * here, like [dev.mateux.caparao.data.scale.ReplayScaleSource] does.
- */
 class SessionScale(lines: List<String>) : ScaleSource {
     private val frames: List<Pair<Long, ScaleReading>> = FrameDecoder().let { decoder ->
         lines.drop(1).map(::JSONObject).filter { it.getString("dir") == "rx" }.flatMap { line ->
@@ -29,18 +24,15 @@ class SessionScale(lines: List<String>) : ScaleSource {
     override val readings = MutableSharedFlow<ScaleReading>(extraBufferCapacity = 64)
     override val log = MutableStateFlow(listOf("playing a recorded session"))
 
-    /** The session's clock, for the brew detector. */
     var nowMs = 0L
         private set
     private var next = 0
     private var tareOffset = 0.0
     private var lastRawWeight = 0.0
 
-    /** Off to show a scale that never reads zero after a tare: the brew screen times out. */
     var zeroOnTare = true
     var tareCommands = 0
 
-    /** Delivers every frame up to [atMs], calling [settle] after each so the app takes it in before the next. */
     fun playUntil(atMs: Long, settle: () -> Unit) {
         while (next < frames.size && frames[next].first <= atMs) {
             val (t, frame) = frames[next++]

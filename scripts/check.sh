@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Shared local and CI gate: JVM tests, lint, debug build, instrumented-test compilation and diagnostic script tests.
-# Gitleaks is deliberately local-only; CI does not install it, while local runs use it when available.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 start=$(date +%s)
-# The benchmark modules are deliberately absent: they run on an emulator/device, never in the fast gate (#312).
-# CI runs the suites below as parallel jobs; no argument (the default, and what local runs use) runs all of them.
 suite="${1:-all}"
 run_gradle() { ./gradlew --console=plain "$@"; }
 run_scripts() { python3 -m unittest discover -s scripts/tests -p 'test_*.py'; }

@@ -3,6 +3,7 @@ package dev.mateux.caparao.ui.recipes
 import dev.mateux.caparao.ui.components.StepForm
 
 import dev.mateux.caparao.ui.components.RecipeForm
+import dev.mateux.caparao.ui.components.RecipeForm.StepError
 
 import dev.mateux.caparao.data.local.BuiltInRecipes
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -50,6 +51,57 @@ class RecipeEditorViewModelTest {
         assertEquals("Kalita", saved.name)
         assertEquals(listOf(45.0, 240.0), saved.steps.map { it.targetWeightGrams })
         assertEquals(100L, saved.createdAt)
+    }
+
+    @Test
+    fun aStepStartingBeforeThePreviousOneIsMarkedOnItsStart() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:30"), StepForm(StepKind.POUR, "200", "0:10"))
+        assertEquals(listOf(emptyList(), listOf(StepError.StartsBeforePrevious)), errors)
+    }
+
+    @Test
+    fun aStartThatIsNotATimeIsMarkedOnItsStart() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:75"))
+        assertEquals(listOf(listOf(StepError.StartFormat)), errors)
+    }
+
+    @Test
+    fun aPourNotAboveThePreviousPourNamesThatWeight() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:00"), StepForm(StepKind.POUR, "40", "0:30"))
+        assertEquals(listOf(emptyList(), listOf(StepError.PourNotAbove(45.0))), errors)
+        assertEquals(listOf(listOf(StepError.PourNotAbove(0.0))), brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "", "0:00")))
+    }
+
+    @Test
+    fun aPourPastTheScaleIsMarkedOnItsWeight() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "2500", "0:00"))
+        assertEquals(listOf(listOf(StepError.PourAboveLimit)), errors)
+    }
+
+    @Test
+    fun aFlowThatIsNotPositiveIsMarkedOnItsFlow() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:00", "0"))
+        assertEquals(listOf(listOf(StepError.FlowNotPositive)), errors)
+    }
+
+    @Test
+    fun aSteepBeforeTheLastStepIsMarkedOnThatStep() {
+        val errors = brokenSteps(
+            BrewMode.FRENCH_PRESS,
+            StepForm(StepKind.POUR, "250", "0:00"),
+            StepForm(StepKind.PRESS, start = "4:00"),
+            StepForm(StepKind.WAIT, start = "5:00"),
+        )
+        assertEquals(listOf(emptyList(), listOf(StepError.SteepNotLast), emptyList()), errors)
+    }
+
+    private fun brokenSteps(mode: BrewMode, vararg steps: StepForm): List<List<StepError>> {
+        val vm = editor(Target.New(mode))
+        vm.edit { it.copy(name = "Kalita", dose = "15", ratio = "16", steps = steps.toList()) }
+        vm.save()
+        assertFalse(vm.state.value.closed)
+        assertEquals(setOf(RecipeForm.Field.STEPS), vm.state.value.errors)
+        return vm.state.value.form!!.stepErrors()
     }
 
     @Test
@@ -118,7 +170,6 @@ class RecipeEditorViewModelTest {
         assertFalse(vm.state.value.dirty)
         vm.edit { it.copy(name = "Kalita") }
         assertTrue(vm.state.value.dirty)
-        // Typing the name back out leaves the form as it opened, so nothing is lost by leaving.
         vm.edit { it.copy(name = "") }
         assertFalse(vm.state.value.dirty)
     }
@@ -132,7 +183,6 @@ class RecipeEditorViewModelTest {
         assertTrue(vm.state.value.dirty)
     }
 
-    /** The timeline marks each step's start and ends at the ideal time when that is later (#470). */
     @Test
     fun timelineMarksStepStartsAndTheIdealEnd() {
         val form = RecipeForm.new(BrewMode.FILTER).copy(
@@ -143,7 +193,6 @@ class RecipeEditorViewModelTest {
         assertEquals(listOf(0L, 30_000L), timelineMarks(form.copy(maxTime = "")))
     }
 
-    /** A moved step takes the start of the place it lands on, so the list stays in time order (#471). */
     @Test
     fun movingAStepKeepsTheStartTimesInPlace() {
         val vm = editor(Target.New(BrewMode.FILTER))
@@ -159,7 +208,6 @@ class RecipeEditorViewModelTest {
         assertEquals(StepKind.BLOOM, vm.state.value.form!!.steps.first().kind)
     }
 
-    /** A new step starts 30 s after the last one and pours at the last pour's flow (#471). */
     @Test
     fun aNewStepTakesItsDefaultsFromTheStepsBefore() {
         val vm = editor(Target.New(BrewMode.FILTER))

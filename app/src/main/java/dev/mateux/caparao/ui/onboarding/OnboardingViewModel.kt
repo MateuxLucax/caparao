@@ -16,7 +16,6 @@ data class OnboardingUiState(
     val log: List<String> = emptyList(),
 )
 
-/** First launch: the scale step shows the live connection; finishing marks onboarding done. The step itself is UI state. */
 class OnboardingViewModel(private val scale: ScaleSource, private val markDone: () -> Unit) : ViewModel() {
     val uiState: StateFlow<OnboardingUiState> = combine(scale.state, scale.reading, scale.log, ::OnboardingUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnboardingUiState(scale.state.value, scale.reading.value))

@@ -36,12 +36,12 @@ import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.ui.components.NotesForm
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** Coffee (the open bags to pick), grind and temperature. Ratings are edited after the coffee cools (#464). */
 @Composable
 fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         OutlinedTextField(
             form.coffee, { onChange(form.withCoffee(it.take(80), bags)) }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.brew_coffee)) }, singleLine = true,
@@ -50,7 +50,7 @@ fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm
         )
         val others = bags.filter { it.id != form.bagId }
         if (others.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 others.forEach { bag ->
                     FilledTonalButton(
                         onClick = { onChange(form.withBag(bag)) },
@@ -61,7 +61,7 @@ fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             OutlinedTextField(
                 form.grind, { onChange(form.copy(grind = it.take(40))) }, Modifier.weight(1f),
                 label = { Text(stringResource(R.string.recipe_grind)) }, singleLine = true,
@@ -78,7 +78,6 @@ fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm
     }
 }
 
-/** Five stars; tapping the current rating clears it. */
 @Composable
 fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
     val still = animationsOff()
@@ -87,7 +86,6 @@ fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
         Text(stringResource(R.string.brew_rating), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         (1..5).forEach { star ->
             val filled = rating != null && star <= rating
-            // A star that fills or empties springs from a little smaller back to its resting size; the tap gives a tick.
             val pop = remember { Animatable(1f) }
             val shown = remember { mutableStateOf(filled) }
             LaunchedEffect(filled) {

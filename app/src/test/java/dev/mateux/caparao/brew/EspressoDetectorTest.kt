@@ -1,5 +1,6 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -11,7 +12,6 @@ class EspressoDetectorTest {
     private val detector = EspressoDetector()
     private val session = SyntheticSession()
 
-    /** Empty scale, cup put down, the scale tares (we script the zero), and it settles. Ends READY. */
     private fun placeCupAndTare(noise: Double = 0.0): List<Pair<Long, ScaleCommand>> {
         session.hold(0.0, 2.0, noise).ramp(0.0, 150.0, 0.3, noise).hold(150.0, 1.5, noise).hold(0.0, 2.0, noise)
         return detector.feed(session)
@@ -23,7 +23,7 @@ class EspressoDetectorTest {
         assertEquals(listOf(ScaleCommand.TARE), commands.map { it.second })
         assertEquals(BrewPhase.READY, detector.phase)
 
-        session.hold(0.0, 6.0, 0.1) // pre-infusion
+        session.hold(0.0, 6.0, 0.1)
         val firstDrop = session.nowMs
         session.ramp(0.0, 4.0, 4.0, 0.1).ramp(4.0, 34.0, 15.0, 0.1).ramp(34.0, 36.0, 4.0, 0.1)
         val lastDrip = session.nowMs
@@ -48,7 +48,6 @@ class EspressoDetectorTest {
         val lastRise = session.nowMs - SyntheticSession.STEP_MS
         session.hold(30.0, 5.0)
         detector.feed(session)
-        // The flat window opens at the last reading still at 30 g... the reading where the rise finished.
         assertEquals(lastRise.toDouble(), detector.result!!.endedAtMs.toDouble(), 100.0)
     }
 
@@ -86,7 +85,6 @@ class EspressoDetectorTest {
         assertEquals(0L, detector.result!!.taredAtMs)
     }
 
-    /** The cup lands and the scale never zeroes: the tare starts about 3.3 s in, retried at 6.3 s, timed out at 11.3 s. */
     private fun cupOnAScaleThatStaysAtWeight() {
         session.hold(0.0, 2.0).ramp(0.0, 150.0, 0.3).hold(150.0, 7.0)
         detector.feed(session)
@@ -100,7 +98,6 @@ class EspressoDetectorTest {
     @Test
     fun tareTimesOutAfterTheRetryAndALateZeroStillContinues() {
         cupOnAScaleThatStaysAtWeight()
-        // The late zero arrives with no retry: the shot goes on as if the tare had never timed out.
         session.hold(0.0, 1.0)
         detector.feed(session)
         assertEquals(BrewPhase.READY, detector.phase)
@@ -153,7 +150,6 @@ class EspressoDetectorTest {
         assertEquals(BrewPhase.WAITING_FOR_CUP, detector.phase)
         assertNull(detector.result)
 
-        // Put it back: a new cup relative to the new baseline.
         session.ramp(-150.0, 0.0, 0.3).hold(0.0, 1.2)
         assertEquals(listOf(ScaleCommand.TARE), detector.feed(session).map { it.second })
 

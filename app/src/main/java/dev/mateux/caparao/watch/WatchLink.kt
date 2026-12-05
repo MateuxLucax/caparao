@@ -13,12 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
-/**
- * Mirrors the scale and the open brew to a paired Wear OS watch and takes its tare and timer buttons
- * (#107). Runs while the app is visible, like the scale connection. It follows the reachable watches while
- * started: one that connects after the app opened starts mirroring without leaving the app, and one that
- * goes away stops being sent to (#324).
- */
 class WatchLink(
     private val transport: WatchTransport,
     private val scope: CoroutineScope,
@@ -26,14 +20,11 @@ class WatchLink(
     private val scale: ScaleSource,
     private val now: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
-    /** The open brew's state, null without one (BrewViewModel.watchBrew). */
     val brew = MutableStateFlow<WatchBrewState?>(null)
 
-    /** Reachable watches, updated by the capability listener's collector on another thread. */
     @Volatile
     private var watchNodes: List<String> = emptyList()
 
-    /** The snapshot last computed, sent at once to a watch that becomes reachable. */
     @Volatile
     private var lastSnapshot: WatchSnapshot? = null
 
@@ -43,15 +34,17 @@ class WatchLink(
     private var mirrorJob: Job? = null
     private var alertsJob: Job? = null
 
-    /**
-     * Connects the open brew screen's live state and its guide events (AppContainer). The link keeps watching them
-     * while the app lives, so a screen that closes leaves its last state behind and a new one replaces it.
-     */
-    fun attach(brew: StateFlow<WatchBrewState?>, alerts: SharedFlow<StepEvent>) {
+    fun attach(brew: StateFlow<WatchBrewState?>, alerts: SharedFlow<StepEvent>): AutoCloseable {
         mirrorJob?.cancel()
         alertsJob?.cancel()
-        mirrorJob = scope.launch { brew.collect { this@WatchLink.brew.value = it } }
-        alertsJob = scope.launch { alerts.collect(::alert) }
+        val mirror = scope.launch { brew.collect { this@WatchLink.brew.value = it } }
+        val alerting = scope.launch { alerts.collect(::alert) }
+        mirrorJob = mirror
+        alertsJob = alerting
+        return AutoCloseable {
+            mirror.cancel()
+            alerting.cancel()
+        }
     }
 
     fun start() {
@@ -66,7 +59,6 @@ class WatchLink(
         job = scope.launch {
             val source = scale
             var lastState: WatchState? = null
-            // Readings arrive about 10 times a second even when equal; state and brew changes cover the gaps.
             merge(source.readings, source.state, brew, timer.running).collect {
                 val snapshot = WatchMirror.snapshot(source.state.value, source.reading.value, brew.value, timer.running.value)
                 if (snapshot.state == WatchState.READY && lastState != WatchState.READY) openOnWatch(watchNodes)
@@ -88,10 +80,6 @@ class WatchLink(
         lastSnapshot = null
     }
 
-    /**
-     * Follows the watches: a watch that just became reachable gets the current snapshot at once, and the watch app
-     * opens when the wrist is due to show the brew. A watch that left is dropped, so nothing is sent to it anymore.
-     */
     private fun follow(nodes: List<String>) {
         val added = nodes - watchNodes.toSet()
         watchNodes = nodes
@@ -111,17 +99,14 @@ class WatchLink(
     }
 
     private fun send(payload: ByteArray) {
-        // Fire and forget: a lost frame is replaced by the next one 200 ms later.
         watchNodes.forEach { node -> transport.send(node, WatchPaths.SNAPSHOT, payload) }
     }
 
-    /** Vibrates the watch for a guide moment (#103); nothing without a watch. */
     fun alert(event: StepEvent) {
         val payload = WatchMirror.alert(event).encode()
         watchNodes.forEach { node -> transport.send(node, WatchPaths.ALERT, payload) }
     }
 
-    /** A brew screen is ready: bring the watch app up so the wrist shows it without a tap. */
     private fun openOnWatch(nodes: List<String>) {
         nodes.forEach { node -> transport.open(node) }
     }

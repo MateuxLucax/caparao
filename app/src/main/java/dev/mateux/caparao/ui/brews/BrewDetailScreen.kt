@@ -1,8 +1,8 @@
 package dev.mateux.caparao.ui.brews
 
+import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.BrewChart
 import dev.mateux.caparao.ui.components.BrewNotesFields
-import dev.mateux.caparao.ui.components.NotesForm
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,19 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Card
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,16 +25,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
-/** A saved brew: its numbers, the weight and flow curves, and delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrewDetailScreen(
@@ -53,11 +47,9 @@ fun BrewDetailScreen(
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { state.brew?.let { Text(stringResource(it.mode.label), style = MaterialTheme.typography.titleLargeEmphasized) } },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.close)) }
-                },
+            AppTopBar(
+                title = state.brew?.let { stringResource(it.mode.label) },
+                onBack = onClose,
                 actions = {
                     if (state.brew != null) {
                         TextButton(shapes = ButtonDefaults.shapes(), onClick = { onRate(state.brew!!.id) }) { Text(stringResource(R.string.brew_rate)) }
@@ -69,8 +61,8 @@ fun BrewDetailScreen(
     ) { padding ->
         val brew = state.brew ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.larger),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             Text(
                 Format.dateTime(brew.startedAt, locale) + " · " +
@@ -80,7 +72,7 @@ fun BrewDetailScreen(
             )
             BrewNumbers(brew)
             NotesCard(state, viewModel)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                 BrewChart(
                     state.samples,
                     brew.durationMs,
@@ -88,7 +80,6 @@ fun BrewDetailScreen(
                     "${stringResource(R.string.brew_detail_flow)} (${stringResource(R.string.unit_grams_per_second)})",
                 )
                 if (state.samples.isNotEmpty()) {
-                    // The curve starts at the first drop, not at the tare; the wait is the first-drop metric above.
                     Text(
                         stringResource(R.string.brew_chart_origin),
                         style = MaterialTheme.typography.bodyMedium,
@@ -99,22 +90,21 @@ fun BrewDetailScreen(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.delete_brew_title)) },
-            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.delete(onClose) }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            title = R.string.delete_brew_title,
+            confirmLabel = R.string.delete,
+            onConfirm = { viewModel.delete(onClose) },
+            onDismiss = { confirmDelete = false },
+            destructive = true,
         )
     }
 }
 
-/** The brew's recipe and notes, or the form to edit them. */
 @Composable
 private fun NotesCard(state: BrewDetailUiState, viewModel: BrewDetailViewModel) {
     val brew = state.brew ?: return
     Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.brew_notes), style = MaterialTheme.typography.titleMedium)
             val form = state.notes
             if (form != null) {

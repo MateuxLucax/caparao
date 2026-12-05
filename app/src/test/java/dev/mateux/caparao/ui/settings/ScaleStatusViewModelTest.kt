@@ -17,7 +17,6 @@ class ScaleStatusViewModelTest {
 
     private val scale = FakeScaleSource()
 
-    // Lazy: viewModelScope must be created after the rule sets the main dispatcher.
     private val viewModel by lazy { ScaleStatusViewModel(scale) }
 
     @Test

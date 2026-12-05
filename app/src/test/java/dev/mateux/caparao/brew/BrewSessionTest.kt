@@ -1,6 +1,7 @@
 package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.ScaleReading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +14,7 @@ import dev.mateux.caparao.model.StepKind
 class BrewSessionTest {
     @Test
     fun freeFilterSessionReturnsItsMomentsWithTheReading() {
-        val session = BrewSession(BrewMode.FILTER, 20.0, 2.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 20.0, 2.0)
         val script = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0).ramp(0.0, 40.0, 5.0).hold(40.0, 1.0)
 
         val events = script.readings.map { session.onReading(it).guideEvents }.flatten()
@@ -24,7 +25,7 @@ class BrewSessionTest {
 
     @Test
     fun espressoSessionOwnsItsDetectorAndReportsItsResult() {
-        val session = BrewSession(BrewMode.ESPRESSO, 18.0, 2.0, emptyList(), null, null)
+        val session = testSession(BrewMode.ESPRESSO, 18.0, 2.0)
         assertEquals(ScaleCommand.TARE, session.armNow(0))
         assertEquals(BrewPhase.TARING, session.phase)
         assertNull(session.result)
@@ -37,14 +38,7 @@ class BrewSessionTest {
 
     @Test
     fun filterSessionOwnsPauseClockAndFlowReset() {
-        val session = BrewSession(
-            BrewMode.FILTER,
-            20.0,
-            2.0,
-            listOf(RecipeStep(StepKind.POUR, 50.0, 0L)),
-            null,
-            null,
-        )
+        val session = testSession(BrewMode.FILTER, 20.0, 2.0, listOf(RecipeStep(StepKind.POUR, 50.0, 0L)))
         val tare = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val pour = SyntheticSession(tare.nowMs).ramp(0.0, 250.0, 30.0)
@@ -65,7 +59,7 @@ class BrewSessionTest {
 
     @Test
     fun finishRebasesTheFilterCurveAcrossAPause() {
-        val session = BrewSession(BrewMode.FILTER, 20.0, 2.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 20.0, 2.0)
         val tare = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val pour = SyntheticSession(tare.nowMs).ramp(0.0, 100.0, 12.0)
@@ -86,10 +80,7 @@ class BrewSessionTest {
 
     @Test
     fun finishCutsTheFrenchPressCurveAtRemoval() {
-        val session = BrewSession(
-            BrewMode.FRENCH_PRESS, 20.0, 2.0,
-            listOf(RecipeStep(StepKind.PRESS, null, 1_000L)), null, null,
-        )
+        val session = testSession(BrewMode.FRENCH_PRESS, 20.0, 2.0, listOf(RecipeStep(StepKind.PRESS, null, 1_000L)))
         val tare = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val pour = SyntheticSession(tare.nowMs).ramp(0.0, 60.0, 8.0).hold(60.0, 4.0)
@@ -109,7 +100,7 @@ class BrewSessionTest {
 
     @Test
     fun freeFilterAlertsWhenItsPauseTimesOut() {
-        val session = BrewSession(BrewMode.FILTER, 20.0, 2.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 20.0, 2.0)
         val tare = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val pour = SyntheticSession(tare.nowMs).ramp(0.0, 100.0, 12.0)
@@ -125,7 +116,7 @@ class BrewSessionTest {
 
     @Test
     fun aFreeFilterEmitsWaterBandPauseResumeAndEndEventsOnce() {
-        val session = BrewSession(BrewMode.FILTER, 15.0, 16.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 15.0, 16.0)
         val events = mutableListOf<StepEvent>()
         fun feed(script: SyntheticSession) { events += script.readings.flatMap { session.onReading(it).guideEvents } }
 
@@ -154,12 +145,12 @@ class BrewSessionTest {
 
     @Test
     fun scaleLossLeavesPreBrewSessionsWaiting() {
-        val espresso = BrewSession(BrewMode.ESPRESSO, 18.0, 2.0, emptyList(), null, null)
+        val espresso = testSession(BrewMode.ESPRESSO, 18.0, 2.0)
         espresso.onScaleLost(1_000)
         assertEquals(BrewPhase.WAITING_FOR_CUP, espresso.phase)
         assertNull(espresso.result)
 
-        val filter = BrewSession(BrewMode.FILTER, 20.0, 2.0, emptyList(), null, null)
+        val filter = testSession(BrewMode.FILTER, 20.0, 2.0)
         val tare = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0)
         tare.readings.forEach(filter::onReading)
         assertEquals(BrewPhase.READY, filter.phase)
@@ -170,10 +161,7 @@ class BrewSessionTest {
 
     @Test
     fun scaleLossKeepsFrenchPressSteepingAndInterruptsActiveFilter() {
-        val press = BrewSession(
-            BrewMode.FRENCH_PRESS, 20.0, 2.0,
-            listOf(RecipeStep(StepKind.PRESS, null, 60_000L)), null, null,
-        )
+        val press = testSession(BrewMode.FRENCH_PRESS, 20.0, 2.0, listOf(RecipeStep(StepKind.PRESS, null, 60_000L)))
         val pressReadings = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0).ramp(0.0, 50.0, 2.0)
         pressReadings.readings.forEach(press::onReading)
         assertEquals(BrewPhase.BREWING, press.phase)
@@ -181,7 +169,7 @@ class BrewSessionTest {
         assertEquals(BrewPhase.BREWING, press.phase)
         assertNull(press.result)
 
-        val filter = BrewSession(BrewMode.FILTER, 20.0, 2.0, emptyList(), null, null)
+        val filter = testSession(BrewMode.FILTER, 20.0, 2.0)
         val filterReadings = SyntheticSession().hold(400.0, 0.3).hold(0.0, 1.0).ramp(0.0, 5.0, 1.0)
         filterReadings.readings.forEach(filter::onReading)
         assertEquals(BrewPhase.BREWING, filter.phase)
@@ -192,7 +180,7 @@ class BrewSessionTest {
 
     @Test
     fun scaleLossInterruptsAnActiveEspresso() {
-        val espresso = BrewSession(BrewMode.ESPRESSO, 18.0, 2.0, emptyList(), null, null)
+        val espresso = testSession(BrewMode.ESPRESSO, 18.0, 2.0)
         assertEquals(ScaleCommand.TARE, espresso.armNow(0))
         val tare = SyntheticSession().hold(0.0, 2.0)
         tare.readings.forEach(espresso::onReading)
@@ -208,7 +196,7 @@ class BrewSessionTest {
 
     @Test
     fun aFilterLiftOfAnyLengthAfterWaterPausesAndNeverReturnsToPreparation() {
-        val session = BrewSession(BrewMode.FILTER, 15.0, 16.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 15.0, 16.0)
         val tare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val pour = SyntheticSession(tare.nowMs).ramp(0.0, 50.0, 4.0).hold(50.0, 1.1)
@@ -222,7 +210,7 @@ class BrewSessionTest {
 
     @Test
     fun aFreeFilterLiftEndsTheBrewOnlyOnceTheWaterIsInTheRatioBand() {
-        val session = BrewSession(BrewMode.FILTER, 15.0, 16.0, emptyList(), null, null)
+        val session = testSession(BrewMode.FILTER, 15.0, 16.0)
         val tare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val belowBand = SyntheticSession(tare.nowMs).ramp(0.0, 200.0, 10.0).hold(200.0, 1.1)
@@ -245,7 +233,7 @@ class BrewSessionTest {
         assertEquals(BrewPhase.DONE, session.phase)
         assertEquals(240.0, requireNotNull(session.result).yieldGrams, 0.3)
 
-        val pastBand = BrewSession(BrewMode.FILTER, 15.0, 16.0, emptyList(), null, null)
+        val pastBand = testSession(BrewMode.FILTER, 15.0, 16.0)
         val pastTare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         pastTare.readings.forEach(pastBand::onReading)
         val pastPour = SyntheticSession(pastTare.nowMs).ramp(0.0, 260.0, 10.0).hold(260.0, 1.2)
@@ -261,7 +249,7 @@ class BrewSessionTest {
     @Test
     fun aGuidedFilterLiftEndsTheBrewOnlyAfterTheLastPourTarget() {
         val steps = listOf(RecipeStep(StepKind.BLOOM, 40.0, 0L), RecipeStep(StepKind.POUR, 100.0, 20_000L))
-        val session = BrewSession(BrewMode.FILTER, 15.0, 16.0, steps, null, null)
+        val session = testSession(BrewMode.FILTER, 15.0, 16.0, steps)
         val tare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val firstPour = SyntheticSession(tare.nowMs).ramp(0.0, 40.0, 8.0).hold(40.0, 12.0)
@@ -275,7 +263,7 @@ class BrewSessionTest {
         assertFalse(paused.filterLiftEndsBrew)
         assertEquals(1, requireNotNull(paused.guide).index)
 
-        val sessionAtTarget = BrewSession(BrewMode.FILTER, 15.0, 16.0, steps, null, null)
+        val sessionAtTarget = testSession(BrewMode.FILTER, 15.0, 16.0, steps)
         tare.readings.forEach(sessionAtTarget::onReading)
         firstPour.readings.forEach(sessionAtTarget::onReading)
         val finalPour = SyntheticSession(firstPour.nowMs).ramp(40.0, 100.0, 12.0)
@@ -290,11 +278,7 @@ class BrewSessionTest {
 
     @Test
     fun aFreePressPoursUnguidedThenSteepsOnReachingTheTargetWater() {
-        val session = BrewSession(
-            BrewMode.FRENCH_PRESS, 20.0, 16.0, emptyList(), null, null,
-            freeWaterGrams = 300.0,
-            freeSteepMs = 240_000L,
-        )
+        val session = testSession(BrewMode.FRENCH_PRESS, 18.75, 16.0, freeSteepMs = 240_000L)
         val tare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val partialPour = SyntheticSession(tare.nowMs).ramp(0.0, 200.0, 15.0)
@@ -311,10 +295,7 @@ class BrewSessionTest {
 
     @Test
     fun aFrenchPressStartsOnFirstWaterAndWaitsForDoneAfterTheCarafeIsLifted() {
-        val session = BrewSession(
-            BrewMode.FRENCH_PRESS, 20.0, 16.0,
-            listOf(RecipeStep(StepKind.PRESS, null, 60_000L)), null, null,
-        )
+        val session = testSession(BrewMode.FRENCH_PRESS, 20.0, 16.0, listOf(RecipeStep(StepKind.PRESS, null, 60_000L)))
         val tare = SyntheticSession().hold(320.0, 0.2).hold(0.0, 1.0)
         tare.readings.forEach(session::onReading)
         val water = SyntheticSession(tare.nowMs).ramp(0.0, 300.0, 30.0)

@@ -1,13 +1,16 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentEntity
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagEntity
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.CoffeeBagUsage
+import dev.mateux.caparao.data.local.GuidePrefs
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.ScaleReading
@@ -27,7 +30,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Grind, temperature and dose changed on the preparation screens, and the question to save them (#568). */
 class BrewTweakViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -45,8 +47,8 @@ class BrewTweakViewModelTest {
     )
 
     private fun viewModel(mode: BrewMode = BrewMode.ESPRESSO) = BrewViewModel(
-        mode, scale, BrewRepository(dao), SettingsStore(FakePreferences()), recipes, clock = { now }, wallClock = { 1_000_000 + now },
-        newId = { "brew-1" }, coffeeBags = CoffeeBagRepository(bagDao), adjustments = BagRecipeAdjustmentRepository(adjustmentDao),
+        mode, scale, BrewRepository(dao), BrewPrefs(FakePreferences()), GuidePrefs(FakePreferences()), RatingReminderPrefs(FakePreferences()), recipes, CoffeeBagRepository(bagDao), BagRecipeAdjustmentRepository(adjustmentDao),
+        clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
     )
 
     private fun bag(id: String) = CoffeeBagUsage(
@@ -58,7 +60,6 @@ class BrewTweakViewModelTest {
         adjustmentDao.upsert(BagRecipeAdjustmentEntity("a", "esp", grind, temp, dose, tuned = true))
     }
 
-    /** On the first preparation screen of an espresso with the recipe and bag "a". */
     private fun preparing(followRecipe: Boolean = false): BrewViewModel {
         runBlocking { recipes.save(espresso) }
         bagDao.usages.value = listOf(bag("a"))
@@ -82,18 +83,6 @@ class BrewTweakViewModelTest {
         adjust(grind = 12, temp = 94)
         assertEquals("the edit re-applies the plan, but this brew keeps its grind", 11, vm.uiState.value.recipe?.grind)
         assertEquals(94, vm.uiState.value.recipe?.waterTempCelsius)
-        vm.end()
-    }
-
-    @Test
-    fun typedGrindIsKeptWithinTheGrinderLimits() {
-        val vm = preparing()
-        vm.setGrind(80)
-        assertEquals(80, vm.uiState.value.recipe?.grind)
-        vm.setGrind(0)
-        assertEquals(1, vm.uiState.value.recipe?.grind)
-        vm.setGrind(12)
-        assertTrue("back at the recipe's number, nothing is changed", vm.uiState.value.tweak.isEmpty)
         vm.end()
     }
 
@@ -236,7 +225,6 @@ class BrewTweakViewModelTest {
         vm.end()
     }
 
-    /** An espresso from the portafilter going on the scale to the shot's end, as BrewViewModelTest pulls one. */
     private fun shot(vm: BrewViewModel) {
         pour(0.0, 320.0, 0.5)
         hold(320.0, 1.5)

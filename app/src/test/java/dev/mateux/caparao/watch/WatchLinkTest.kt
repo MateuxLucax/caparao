@@ -1,6 +1,6 @@
 package dev.mateux.caparao.watch
 
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.data.watch.WatchTransport
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.ScaleReading
@@ -20,10 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Following watches that connect after the app opened and dropping the ones that leave (#324). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchLinkTest {
-    /** A capability source and message log the test drives by hand; counts the live listeners. */
     private class FakeWatchTransport : WatchTransport {
         private val nodes = MutableStateFlow<List<String>>(emptyList())
         private val incoming = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -37,12 +35,10 @@ class WatchLinkTest {
         override val watches: Flow<List<String>> = nodes.onStart { watching++ }.onCompletion { watching-- }
         override val commands: Flow<String> = incoming.onStart { commanding++ }.onCompletion { commanding-- }
 
-        /** Makes [ids] the reachable watches, as a capability change does. */
         fun reachable(vararg ids: String) {
             nodes.value = ids.toList()
         }
 
-        /** Sends a path from the watch, as its tare or timer button does. */
         fun press(path: String) {
             check(incoming.tryEmit(path))
         }

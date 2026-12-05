@@ -29,7 +29,7 @@ class UploadRunnerTest {
     private val settings = SettingsStore(FakePreferences())
     private var blocked = false
     private val diagnostics = FakeDiagnostics()
-    private val runner = UploadRunner(repository, settings, ExporterClient(1_000, 1_000), { blocked }, diagnostics, now = { 42_000L })
+    private val runner = UploadRunner(repository, settings.server, settings.sync, ExporterClient(1_000, 1_000), { blocked }, diagnostics, now = { 42_000L })
 
     @After
     fun tearDown() = server.close()
@@ -42,7 +42,7 @@ class UploadRunnerTest {
 
     private fun syncedAt(id: String) = runBlocking { repository.get(id)?.syncedAt }
 
-    private fun configure() = settings.saveServer(server.url, "dev-token")
+    private fun configure() = settings.server.saveServer(server.url, "dev-token")
 
     @Test
     fun successMarksSyncedAndRecordsTheTime() {
@@ -50,7 +50,7 @@ class UploadRunnerTest {
         save("b1")
         assertEquals(UploadOutcome.SUCCESS, run("b1"))
         assertEquals(42_000L, syncedAt("b1"))
-        assertEquals(42_000L, settings.lastSyncMs)
+        assertEquals(42_000L, settings.sync.lastSyncMs)
         assertEquals("/api/v1/brews", server.requests.single().path)
         assertEquals(listOf(DiagnosticEvent.UploadSucceeded), diagnostics.events)
     }
@@ -77,7 +77,7 @@ class UploadRunnerTest {
         server.status(503)
         assertEquals(UploadOutcome.RETRY, run("b1"))
         assertNull(syncedAt("b1"))
-        assertEquals(Kind.SERVER, settings.lastSyncError?.kind)
+        assertEquals(Kind.SERVER, settings.sync.lastSyncError?.kind)
         assertEquals(listOf(DiagnosticEvent.UploadFailed(Kind.SERVER), DiagnosticEvent.UploadRetried), diagnostics.events)
     }
 
@@ -87,7 +87,7 @@ class UploadRunnerTest {
         save("b1")
         server.status(401)
         assertEquals(UploadOutcome.FAILURE, run("b1"))
-        assertEquals(SyncError(Kind.UNAUTHORIZED), settings.lastSyncError)
+        assertEquals(SyncError(Kind.UNAUTHORIZED), settings.sync.lastSyncError)
         assertEquals(listOf(DiagnosticEvent.UploadFailed(Kind.UNAUTHORIZED)), diagnostics.events)
     }
 
@@ -97,7 +97,7 @@ class UploadRunnerTest {
         save("b1")
         blocked = true
         assertEquals(UploadOutcome.FAILURE, run("b1"))
-        assertEquals(Kind.LOCAL_NETWORK_PERMISSION, settings.lastSyncError?.kind)
+        assertEquals(Kind.LOCAL_NETWORK_PERMISSION, settings.sync.lastSyncError?.kind)
         assertEquals(0, server.requests.size)
         assertEquals(listOf(DiagnosticEvent.UploadFailed(Kind.LOCAL_NETWORK_PERMISSION)), diagnostics.events)
     }
@@ -111,7 +111,7 @@ class UploadRunnerTest {
         run("b1")
         server.status(201)
         run("b2")
-        assertNull(settings.lastSyncError)
+        assertNull(settings.sync.lastSyncError)
     }
 
     @Test
@@ -123,9 +123,9 @@ class UploadRunnerTest {
         assertEquals(UploadOutcome.FAILURE, run("b1"))
         server.status(201)
         run("b2")
-        assertEquals("another brew's success keeps it", Kind.REJECTED, settings.lastSyncError?.kind)
+        assertEquals("another brew's success keeps it", Kind.REJECTED, settings.sync.lastSyncError?.kind)
         run("b1")
-        assertNull(settings.lastSyncError)
+        assertNull(settings.sync.lastSyncError)
     }
 
     @Test
@@ -135,7 +135,7 @@ class UploadRunnerTest {
         server.status(401)
         run("b1")
         configure()
-        assertNull(settings.lastSyncError)
+        assertNull(settings.sync.lastSyncError)
     }
 
     @Test
@@ -146,7 +146,6 @@ class UploadRunnerTest {
         val releaseUpload = CompletableDeferred<Unit>()
         val sentNotes = mutableListOf<String?>()
         var attempts = 0
-        // Suspends the first upload so the test can edit the brew while the request is in flight, like the real server.
         val exporter = object : ExporterClient() {
             override suspend fun upload(serverUrl: String, token: String, brew: Brew, samples: List<BrewSample>) {
                 sentNotes += brew.notes
@@ -156,7 +155,7 @@ class UploadRunnerTest {
                 }
             }
         }
-        val runner = UploadRunner(repository, settings, exporter, { blocked }, now = { 42_000L })
+        val runner = UploadRunner(repository, settings.server, settings.sync, exporter, { blocked }, now = { 42_000L })
 
         val firstAttempt = async(Dispatchers.Default) { runner.run("b1") }
         uploadStarted.await()

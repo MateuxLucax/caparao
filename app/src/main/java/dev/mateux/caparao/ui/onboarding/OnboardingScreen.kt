@@ -58,15 +58,13 @@ import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.server.ServerCheck
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** The onboarding steps, in order. */
 enum class OnboardingStep { WELCOME, PERMISSIONS, SCALE, SERVER }
 
-/** First launch: welcome, Bluetooth permission, connecting to the scale and an optional server (Onboarding wireframe). */
 @Composable
 fun OnboardingScreen(viewModel: OnboardingViewModel, server: ServerViewModel, actions: AppActions, onFinished: () -> Unit) {
-    // Outside the Scaffold, so the surface supplies the background and the text colors.
     Surface(Modifier.fillMaxSize()) { Steps(viewModel, server, actions, onFinished) }
 }
 
@@ -82,7 +80,7 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
         viewModel.finish()
         onFinished()
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(24.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(Spacing.extraLarge)) {
         StepIndicator(step)
         val density = LocalDensity.current
         AnimatedContent(
@@ -92,9 +90,9 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
             label = "step",
         ) { shown ->
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.extraLarge),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
             ) {
                 when (shown) {
                     OnboardingStep.WELCOME -> Welcome()
@@ -128,7 +126,6 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
                         Button(
                             shapes = ButtonDefaults.shapes(),
                             onClick = {
-                                // Check the host, then ask for local network access now, while the user is here.
                                 scope.launch {
                                     if (!server.checkHost(url, ServerCheck.Save)) return@launch
                                     localNetworkAccess(url.trim())
@@ -144,10 +141,9 @@ private fun Steps(viewModel: OnboardingViewModel, server: ServerViewModel, actio
     }
 }
 
-/** One segment per step; the done and current ones filled. */
 @Composable
 private fun StepIndicator(step: OnboardingStep) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         OnboardingStep.entries.forEach { entry ->
             val color by animateColorAsState(
                 if (entry <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -159,7 +155,6 @@ private fun StepIndicator(step: OnboardingStep) {
     }
 }
 
-/** The step's icon on its own Material shape, which springs in from a circle. */
 @Composable
 private fun StepPicture(step: OnboardingStep, @DrawableRes icon: Int) {
     MorphingShape(step.ordinal, Modifier.size(120.dp), MaterialTheme.colorScheme.primaryContainer) {
@@ -225,7 +220,6 @@ private fun ServerStep(
 @Composable
 private fun ConnectScale(viewModel: OnboardingViewModel, actions: AppActions) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Coming from the permission step: connect now that Bluetooth may be allowed.
     LaunchedEffect(Unit) { if (state.scale is ScaleState.Failed || state.scale == ScaleState.Idle) viewModel.retry() }
     val scale = state.scale
     SearchingLogo(searching = scale == ScaleState.Searching || scale == ScaleState.Connecting)

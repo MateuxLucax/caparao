@@ -3,6 +3,8 @@ package dev.mateux.caparao.data.diagnostics
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.data.scale.FrameDecoder
 import dev.mateux.caparao.data.scale.recordDecodedNotification
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.ScaleReading
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -52,7 +54,7 @@ class CaptureWriterTest {
         notifyWeight(recorder, thirtyGrams)
         clock += 100_000_000L
         notifyWeight(recorder, thirtyGrams)
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.ESPRESSO, DiagnosticBrewPhase.READY))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.ESPRESSO, BrewPhase.READY))
 
         val result = recorder.stop() as CaptureWriterState.Ready
         assertTrue(result.complete)
@@ -111,9 +113,9 @@ class CaptureWriterTest {
     fun writerOverrunProducesAnExplicitIncompleteFooter() = runTest {
         val directory = tempDir()
         val recorder = recorder(directory, { 1_000_000_000L }, this, limits = limits(queueCapacity = 2))
-        assertTrue(recorder.start()) // session_started uses one queue slot before the writer is scheduled
+        assertTrue(recorder.start())
         notifyWeight(recorder, zeroWeight)
-        notifyWeight(recorder, zeroWeight) // fills the bounded queue and stops capture
+        notifyWeight(recorder, zeroWeight)
 
         val result = recorder.stop() as CaptureWriterState.Ready
         assertFalse(result.complete)
@@ -514,7 +516,7 @@ class CaptureWriterTest {
             captureEveryBrew = { enabled },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         assertTrue(recorder.state.value is CaptureWriterState.Recording)
         recorder.event(DiagnosticEvent.BrewResultReady)
@@ -539,8 +541,8 @@ class CaptureWriterTest {
             captureEveryBrew = { enabled },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
-        runCurrent() // The session is published with the marker already enqueued.
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
+        runCurrent()
         recorder.notification(
             byteArrayOf(1, 2, 3),
             DiagnosticFrameClassification(completedFrames = listOf(DiagnosticFrameType.WEIGHT), hasPartialFrame = false),
@@ -570,11 +572,11 @@ class CaptureWriterTest {
             send = { file, _, _ -> sent += file.readText(); true },
         )
 
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         recorder.event(DiagnosticEvent.BrewInterrupted)
         runCurrent()
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.FILTER, DiagnosticBrewPhase.BREWING))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.FILTER, BrewPhase.BREWING))
         runCurrent()
         recorder.event(DiagnosticEvent.BrewResultReady)
         runCurrent()
@@ -635,7 +637,6 @@ class CaptureWriterTest {
         assertFalse(sentFiles.contains(inProgress))
         assertTrue(inProgress.exists())
         assertTrue(sentFiles.isEmpty())
-        // Disable consent so clearing the live session does not schedule its normal upload.
         enabled = false
         recorder.clear()
         directory.deleteRecursively()
@@ -669,7 +670,7 @@ class CaptureWriterTest {
             send = { file, complete, mode -> sent += Triple(complete, mode, file.length()); true },
         )
         assertTrue(recorder.start())
-        recorder.event(DiagnosticEvent.BrewPhaseChanged(DiagnosticBrewMode.ESPRESSO, DiagnosticBrewPhase.READY))
+        recorder.event(DiagnosticEvent.BrewPhaseChanged(BrewMode.ESPRESSO, BrewPhase.READY))
         val ready = recorder.stop() as CaptureWriterState.Ready
         val bytes = ready.file.length()
         runCurrent()
@@ -788,7 +789,6 @@ class CaptureWriterTest {
         DiagnosticFrameClassification(listOf(DiagnosticFrameType.WEIGHT), false),
     )
 
-    /** All tests pass the active TestScope, whose scheduler is shared with the recorder's writer dispatcher. */
     private fun testSchedulerFor(scope: kotlinx.coroutines.CoroutineScope) =
         (scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor] as? kotlinx.coroutines.test.TestDispatcher)?.scheduler
             ?: error("Test scope must use a TestDispatcher")

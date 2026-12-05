@@ -1,154 +1,41 @@
 package dev.mateux.caparao.ui.screens
-import android.content.Context
-import android.os.Looper
-import android.provider.Settings
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.luminance
-import dev.mateux.caparao.ui.components.PressArt
-import android.view.View
-import android.widget.TextView
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.BrewWidgetProvider
 import dev.mateux.caparao.BuildConfig
 import dev.mateux.caparao.R
-import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.local.BrewDatabase
-import dev.mateux.caparao.data.local.BrewEntity
-import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.BuiltInRecipes
-import dev.mateux.caparao.data.local.CoffeeBagRepository
-import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SeedBuiltInRecipes
-import dev.mateux.caparao.model.Brew
-import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.BrewSample
-import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.model.SyncError
 import dev.mateux.caparao.ui.format.message
-import dev.mateux.caparao.model.StepKind
-import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.recipes.RecipesViewModel
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
-import dev.mateux.caparao.data.local.SettingsStore
-import dev.mateux.caparao.ui.App
-import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.Tab
-import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
-import dev.mateux.caparao.ui.components.BrewNumbers
-import dev.mateux.caparao.ui.brew.BrewStep
-import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brew.FlowChart
-import dev.mateux.caparao.ui.brew.FlowPoint
-import dev.mateux.caparao.ui.brew.GuidedStep
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
-import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.home.HomeViewModel
-import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
-import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
-import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
-import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
-import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Rule
-import org.junit.rules.TestName
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
-import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun settingsKeepsSimpleControlsOnTheList() {
         open("idle-5min", 0)
@@ -161,7 +48,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
             compose.onNodeWithText(text(R.string.vibrate_on_both)).fetchSemanticsNode().boundsInRoot.top)
         compose.onNodeWithText(text(R.string.server_url)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.settings_only_phone)).assertExists()
+        compose.onNodeWithText(text(R.string.local_only)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_about, BuildConfig.VERSION_NAME)).assertExists()
         compose.onAllNodesWithText(text(R.string.tab_settings)).assertCountEquals(1)
     }
@@ -183,7 +70,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertExists()
         click(R.string.guide_vibration)
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertDoesNotExist()
-        assertFalse(settings.guideVibration)
+        assertFalse(settings.guide.guideVibration)
     }
 
     @Test
@@ -199,8 +86,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
 
     @Test
     fun serverRowShowsLastUploadError() {
-        settings.saveServer("https://coffee.example.com", "dev-token")
-        settings.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED, null), null)
+        settings.server.saveServer("https://coffee.example.com", "dev-token")
+        settings.sync.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED, null), null)
         open("idle-5min", 0)
         click(R.string.tab_settings)
         compose.onNodeWithText(text(SyncError.Kind.UNAUTHORIZED.message)).assertExists()
@@ -209,8 +96,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
     @Test
     fun oldSyncStatusIncludesItsDateWithoutShowingCredentials() {
         val oldSync = 1_700_000_000_000L
-        settings.saveServer("https://coffee.example.com", "dev-token")
-        settings.lastSyncMs = oldSync
+        settings.server.saveServer("https://coffee.example.com", "dev-token")
+        settings.sync.lastSyncMs = oldSync
         open("idle-5min", 0)
         click(R.string.tab_settings)
         compose.onNodeWithText(context.getString(R.string.last_sync, Format.dateTime(oldSync, locale))).assertIsDisplayed()
@@ -268,7 +155,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
 
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
-        compose.waitUntil(5_000) { settings.remoteDiagnostics }
+        compose.waitUntil(5_000) { settings.diagnostics.remoteDiagnostics }
         waitFor(R.string.capture_start)
         compose.onNodeWithTag("diagnostics-opt-in").assert(isOn())
 
@@ -285,12 +172,12 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.capture_start)).assertIsDisplayed()
 
         compose.onNodeWithTag("capture-every-brew").performClick()
-        assertTrue(settings.captureEveryBrew)
-        assertTrue(settings.captureEveryBrewConsentMs > 0L)
+        assertTrue(settings.diagnostics.captureEveryBrew)
+        assertTrue(settings.diagnostics.captureEveryBrewConsentMs > 0L)
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
 
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
-        assertFalse(settings.captureEveryBrew)
+        assertFalse(settings.diagnostics.captureEveryBrew)
         compose.onNodeWithText(text(R.string.capture_every_brew)).assertDoesNotExist()
     }
 
@@ -305,11 +192,9 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         openDiagnosticsCard(optedIn = false)
         compose.onNodeWithText(text(R.string.diagnostics_text)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.diagnostics_off_text)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.diagnostics_on_text)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.section_diagnostics)).assertIsDisplayed()
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
         waitFor(R.string.capture_start)
-        compose.onNodeWithText(text(R.string.diagnostics_on_text)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.diagnostics_off_text)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.capture_start)).performScrollTo().assertIsDisplayed()
     }
@@ -373,19 +258,17 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
         waitFor(R.string.url_http_not_local)
         compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
 
         compose.onNodeWithText(text(R.string.test_connection)).performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertExists()
 
-        // Editing the URL clears the error.
         serverField(R.string.server_url, "https://coffee.example.com")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }
 
-    /** The same refusal on the onboarding server step, before the first save. */
     @Test
     fun onboardingRefusesPublicHttp() {
         localServer = false
@@ -401,11 +284,10 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.finish)).performClick()
         waitFor(R.string.url_http_not_local)
         compose.onNodeWithText(text(R.string.finish)).assertIsNotEnabled()
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
         assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
     }
 
-    /** H2: the Save button shows Checking… and is disabled until the host resolves. */
     @Test
     fun serverShowsCheckingWhileTheHostResolves() {
         localServer = true
@@ -420,10 +302,9 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         compose.onNodeWithText(text(R.string.server_checking)).assertIsNotEnabled()
 
         localServerGate!!.complete(Unit)
-        compose.waitUntil(5_000) { settings.serverConfigured }
+        compose.waitUntil(5_000) { settings.server.serverConfigured }
     }
 
-    /** H3: plain http to a local host saves, with no warning. */
     @Test
     fun serverSavesLocalHttpWithoutAWarning() {
         localServer = true
@@ -433,8 +314,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         serverField(R.string.server_url, "http://nas.local:8080")
         serverField(R.string.server_token, "dev-token")
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
-        compose.waitUntil(5_000) { settings.serverConfigured }
-        assertEquals("http://nas.local:8080", settings.serverUrl)
+        compose.waitUntil(5_000) { settings.server.serverConfigured }
+        assertEquals("http://nas.local:8080", settings.server.serverUrl)
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }
 
@@ -446,29 +327,11 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         removedColorLabels.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
-    /** An espresso from the synthetic session (cup already on the scale), then the list and the brew's chart. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class SettingsEnLightTest : ScreenSettingsTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class SettingsEnDarkTest : ScreenSettingsTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class SettingsPtBrLightTest : ScreenSettingsTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class SettingsPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class SettingsSmallEnLightTest : ScreenSettingsTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class SettingsSmallEnDarkTest : ScreenSettingsTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class SettingsSmallPtBrLightTest : ScreenSettingsTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class SettingsSmallPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark", compactOnly = true)

@@ -1,6 +1,7 @@
 package dev.mateux.caparao
 
 import android.content.Context
+import android.os.SystemClock
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.data.scale.TimerAction
 import dev.mateux.caparao.model.ScaleReading
@@ -44,7 +45,7 @@ class MainActivityLifecycleTest {
     class TestApplication : CaparaoApplication() {
         val scale = TestScale()
         override val debugHooks = object : DebugHooks {
-            override fun createScale(context: Context, scope: CoroutineScope): ScaleSource = scale
+            override fun createScale(context: Context, scope: CoroutineScope): ScaleSetup = ScaleSetup(scale, SystemClock::elapsedRealtime)
         }
     }
 

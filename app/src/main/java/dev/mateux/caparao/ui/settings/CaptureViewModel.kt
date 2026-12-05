@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.data.diagnostics.DiagnosticCapture
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
 import dev.mateux.caparao.data.diagnostics.CaptureHistory
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.DiagnosticsPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,14 +24,13 @@ data class CaptureUiState(
     val history: CaptureHistory = CaptureHistory(),
 )
 
-/** Controls opt-in diagnostics and the bounded brew capture that is uploaded to Sentry. */
 class CaptureViewModel(
     private val capture: DiagnosticCapture,
-    private val settings: SettingsStore,
+    private val prefs: DiagnosticsPrefs,
     val available: Boolean = true,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        CaptureUiState(optedIn = settings.remoteDiagnostics, captureEveryBrew = settings.captureEveryBrew),
+        CaptureUiState(optedIn = prefs.remoteDiagnostics, captureEveryBrew = prefs.captureEveryBrew),
     )
     val uiState: StateFlow<CaptureUiState> = _uiState.asStateFlow()
 
@@ -41,8 +40,8 @@ class CaptureViewModel(
             capture.state.collect { state -> _uiState.update { it.copy(capture = state, starting = state is CaptureWriterState.Starting) } }
         }
         viewModelScope.launch {
-            settings.remoteDiagnosticsChanges.collect { enabled ->
-                _uiState.update { it.copy(optedIn = enabled, captureEveryBrew = settings.captureEveryBrew) }
+            prefs.remoteDiagnosticsChanges.collect { enabled ->
+                _uiState.update { it.copy(optedIn = enabled, captureEveryBrew = prefs.captureEveryBrew) }
             }
         }
         viewModelScope.launch {
@@ -51,13 +50,13 @@ class CaptureViewModel(
     }
 
     fun setOptedIn(enabled: Boolean) {
-        settings.remoteDiagnostics = enabled
-        _uiState.update { it.copy(optedIn = enabled, captureEveryBrew = settings.captureEveryBrew) }
+        prefs.remoteDiagnostics = enabled
+        _uiState.update { it.copy(optedIn = enabled, captureEveryBrew = prefs.captureEveryBrew) }
     }
 
     fun setCaptureEveryBrew(enabled: Boolean) {
-        settings.captureEveryBrew = enabled
-        _uiState.update { it.copy(captureEveryBrew = settings.captureEveryBrew) }
+        prefs.captureEveryBrew = enabled
+        _uiState.update { it.copy(captureEveryBrew = prefs.captureEveryBrew) }
     }
 
     fun start() {

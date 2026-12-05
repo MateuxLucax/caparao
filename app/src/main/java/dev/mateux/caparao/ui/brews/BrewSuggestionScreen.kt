@@ -20,13 +20,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,24 +32,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.model.Recipe
+import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.ui.theme.Spacing
 
-/**
- * After "How was it?" (#468): what to change for this coffee next time, why, and what stays. − and + move the proposed
- * value; "Save for this coffee" stores it. Opposite signals show both facts and lead to the adjustment screen instead.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (bagId: String, recipeId: String) -> Unit, onClose: () -> Unit) {
@@ -61,32 +57,18 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
     val recipe = state.recipe
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.suggestion_title), style = MaterialTheme.typography.titleLargeEmphasized)
-                        recipe?.let {
-                            Text(
-                                "${state.bagName} · ${it.name}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back)) }
-                },
+            AppTopBar(
+                title = stringResource(R.string.suggestion_title),
+                onBack = onClose,
+                subtitle = recipe?.let { "${state.bagName} · ${it.name}" },
             )
         },
         bottomBar = {
             if (brew != null && recipe != null) {
                 Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
                 ) {
                     val primary = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
                     if (state.field != null) {
@@ -105,8 +87,8 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
     ) { padding ->
         if (brew == null || recipe == null) return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.larger),
         ) {
             val c = stringResource(R.string.unit_celsius)
             val unit = if (state.field == SuggestedField.TEMPERATURE) " $c" else ""
@@ -115,7 +97,7 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
                 val name = stringResource(if (field == SuggestedField.GRIND) R.string.recipe_grind else R.string.recipe_temp_short)
                 Proposal(name, "${state.from}$unit", "${state.to}$unit", onLess = { viewModel.step(-1) }, onMore = { viewModel.step(1) })
             }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(stringResource(R.string.suggestion_why), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Fact(timeFact(brew, recipe))
                 brew.taste?.let {
@@ -129,7 +111,7 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
                         ),
                     )
                 }
-                if (state.bagNotes > 0) Fact(stringResource(R.string.suggestion_notes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
+                if (state.bagNotes > 0) Fact(pluralStringResource(R.plurals.suggestion_notes, state.bagNotes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
             }
             Text(
                 stringResource(
@@ -160,7 +142,6 @@ private fun headline(state: BrewSuggestionState): Int = when (state.field) {
     null -> R.string.suggestion_opposite
 }
 
-/** "3:21, 21 s over the target (2:30–3:00)". */
 @Composable
 private fun timeFact(brew: Brew, recipe: Recipe): String {
     val time = Format.timer((brew.durationMs / 1000).toInt())
@@ -175,23 +156,22 @@ private fun timeFact(brew: Brew, recipe: Recipe): String {
     }
 }
 
-/** Today's value, an arrow, and the proposed value between − and +. */
 @Composable
 private fun Proposal(name: String, from: String, to: String, onLess: () -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.large).padding(horizontal = 16.dp, vertical = 20.dp),
+        Modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.large).padding(horizontal = Spacing.large, vertical = Spacing.larger),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(from, Modifier.testTag("suggestion-from"), style = MaterialTheme.typography.headlineMedium, color = colors.onSurfaceVariant)
-        Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null, Modifier.padding(horizontal = 12.dp).size(24.dp), tint = colors.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null, Modifier.padding(horizontal = Spacing.medium).size(24.dp), tint = colors.onSurfaceVariant)
         FilledTonalIconButton(onClick = onLess, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
         }
         Text(
             to,
-            Modifier.widthIn(min = 96.dp).padding(horizontal = 4.dp).testTag("suggestion-to").semantics { contentDescription = "$name $to" },
+            Modifier.widthIn(min = 96.dp).padding(horizontal = Spacing.extraSmall).testTag("suggestion-to").semantics { contentDescription = "$name $to" },
             style = MaterialTheme.typography.displaySmall,
             color = colors.primary,
             textAlign = TextAlign.Center,
@@ -207,7 +187,7 @@ private fun Proposal(name: String, from: String, to: String, onLess: () -> Unit,
 private fun Fact(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Spacing.small))
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }

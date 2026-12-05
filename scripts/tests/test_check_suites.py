@@ -1,4 +1,3 @@
-"""Keep the CI matrix and the full local gate in sync."""
 
 import pathlib
 import re

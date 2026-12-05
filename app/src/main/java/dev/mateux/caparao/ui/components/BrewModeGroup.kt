@@ -18,10 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.model.BrewMode
 
-/**
- * The brew type as one fixed, equal-height row of icon-and-label buttons (#109, #125). Only the three real brew modes
- * appear; Manual is the scale screen, not a brew mode. The selected segment is a full capsule, like Home's.
- */
 @Composable
 fun BrewModeGroup(selected: BrewMode, onSelect: (BrewMode) -> Unit, modifier: Modifier = Modifier) {
     val modes = BrewMode.entries

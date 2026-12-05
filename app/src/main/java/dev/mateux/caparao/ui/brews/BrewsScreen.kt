@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
@@ -60,10 +59,10 @@ import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.RowTitle
 import dev.mateux.caparao.ui.theme.SectionHeading
 import dev.mateux.caparao.ui.theme.Figure
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import kotlinx.coroutines.launch
 
-/** Saved brews in one list by date: the ones to rate first, then the rest, under the upload status and a coffee filter (#466). */
 @Composable
 fun BrewsScreen(
     viewModel: BrewsViewModel,
@@ -75,22 +74,22 @@ fun BrewsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (!state.loading && state.empty) {
-        Column(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(modifier.fillMaxSize().padding(horizontal = Spacing.larger, vertical = Spacing.large)) {
             SyncStatusLine(state.sync, actions, viewModel::retry, onOpenSettings)
-            EmptyState(R.drawable.ic_receipt_long, stringResource(R.string.brews_empty_title), Modifier.padding(top = 48.dp))
+            EmptyState(R.drawable.ic_receipt_long, stringResource(R.string.brews_empty_title), Modifier.padding(top = Spacing.section))
         }
         return
     }
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
         item {
-            Column(Modifier.padding(horizontal = 20.dp)) { SyncStatusLine(state.sync, actions, viewModel::retry, onOpenSettings) }
+            Column(Modifier.padding(horizontal = Spacing.larger)) { SyncStatusLine(state.sync, actions, viewModel::retry, onOpenSettings) }
         }
         if (state.coffees.isNotEmpty()) {
             item(key = "filter") { CoffeeFilterRow(state.coffees, state.coffee, viewModel::filter) }
         }
         if (!state.loading && state.toRate.isEmpty() && state.rated.isEmpty()) {
             item(key = "filter-empty") {
-                EmptyState(R.drawable.ic_receipt_long, stringResource(R.string.brews_filter_empty), Modifier.padding(top = 24.dp))
+                EmptyState(R.drawable.ic_receipt_long, stringResource(R.string.brews_filter_empty), Modifier.padding(top = Spacing.extraLarge))
             }
         }
         if (state.toRate.isNotEmpty()) {
@@ -100,7 +99,7 @@ fun BrewsScreen(
             }
             if (state.rated.isNotEmpty()) item(key = "rated") { SectionTitle(R.string.brews_rated) }
         } else if (state.rated.isNotEmpty()) {
-            item(key = "gap") { Spacer(Modifier.height(16.dp)) }
+            item(key = "gap") { Spacer(Modifier.height(Spacing.large)) }
         }
         itemsIndexed(state.rated, key = { _, line -> "brew-${line.brew.id}" }) { index, line ->
             BrewRow(line, segmentedShape(index, state.rated.size), onClick = { onOpen(line.brew) }, onRate = null)
@@ -112,18 +111,17 @@ fun BrewsScreen(
 private fun SectionTitle(@StringRes title: Int) {
     Text(
         stringResource(title),
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+        Modifier.padding(start = Spacing.larger, end = Spacing.larger, top = Spacing.larger, bottom = Spacing.small).semantics { heading() },
         style = MaterialTheme.typography.titleMedium.merge(SectionHeading),
         color = MaterialTheme.colorScheme.primary,
     )
 }
 
-/** "All" and the open bags; it scrolls sideways when the names do not fit. */
 @Composable
 private fun CoffeeFilterRow(coffees: List<CoffeeFilter>, selected: String?, onSelect: (String?) -> Unit) {
     Row(
-        Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.padding(top = Spacing.medium).horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.larger),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.filter_all)) })
         coffees.forEach { coffee ->
@@ -136,10 +134,6 @@ private fun CoffeeFilterRow(coffees: List<CoffeeFilter>, selected: String?, onSe
     }
 }
 
-/**
- * "Last sync HH:MM", or that no server is set; below it the last upload error, with what fixes it: Retry, allowing the
- * local network, or the server settings.
- */
 @Composable
 private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -149,12 +143,12 @@ private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () ->
         sync.lastSyncMs > 0 -> stringResource(R.string.last_sync, Format.time(sync.lastSyncMs, locale))
         else -> stringResource(R.string.nothing_synced_yet)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val error = sync.lastError
         if (sync.serverConfigured && error != null) {
             SyncErrorLine(error)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 when (error.kind) {
                     SyncError.Kind.LOCAL_NETWORK_PERMISSION -> OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
                         scope.launch { if (actions.requestLocalNetwork()) onRetry() }
@@ -173,10 +167,6 @@ private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () ->
     }
 }
 
-/**
- * Mode icon; coffee and recipe; dose → yield, time and grind; date, taste and sync state. A brew to rate ends in
- * "Rate" ([onRate]); a rated one in its stars.
- */
 @Composable
 private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (() -> Unit)?) {
     val brew = line.brew
@@ -200,18 +190,18 @@ private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (
         stringResource(if (brew.syncedAt != null) R.string.synced else R.string.local_only),
     ).joinToString(" · ")
     Card(
-        modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(shape).clickable(onClick = onClick),
+        modifier = Modifier.padding(horizontal = Spacing.larger).fillMaxWidth().clip(shape).clickable(onClick = onClick),
         shape = shape,
     ) {
-        Row(Modifier.padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = if (onRate != null) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.large, end = if (onRate != null) Spacing.medium else Spacing.large), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(brew.mode.icon), contentDescription = stringResource(brew.mode.label), Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(Spacing.large))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(numbers, style = MaterialTheme.typography.bodyMedium.merge(TabularFlex))
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing.medium))
             if (onRate != null) {
                 FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onRate) { Text(stringResource(R.string.brew_rate)) }
             } else {
@@ -219,7 +209,7 @@ private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (
                     val stars = stringResource(R.string.rating_stars, rating)
                     Row(Modifier.clearAndSetSemantics { contentDescription = stars }, verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_star), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(2.dp))
+                        Spacer(Modifier.width(Spacing.tiny))
                         Text(rating.toString(), style = MaterialTheme.typography.titleMedium.merge(Figure))
                     }
                 }

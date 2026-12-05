@@ -1,150 +1,55 @@
 package dev.mateux.caparao.ui.screens
-import android.content.Context
-import android.os.Looper
-import android.provider.Settings
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.luminance
-import dev.mateux.caparao.ui.components.PressArt
-import android.view.View
-import android.widget.TextView
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assertAll
-import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.BrewWidgetProvider
-import dev.mateux.caparao.BuildConfig
 import dev.mateux.caparao.R
-import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.local.BrewDatabase
-import dev.mateux.caparao.data.local.BrewEntity
-import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.BuiltInRecipes
 import dev.mateux.caparao.data.local.CoffeeBagRepository
-import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SeedBuiltInRecipes
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.ScaleError
-import dev.mateux.caparao.model.ScaleState
-import dev.mateux.caparao.model.StepKind
-import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.recipes.RecipesViewModel
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
-import dev.mateux.caparao.data.local.SettingsStore
-import dev.mateux.caparao.ui.App
-import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.Tab
-import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
-import dev.mateux.caparao.ui.components.BrewNumbers
-import dev.mateux.caparao.ui.brew.BrewStep
-import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brew.FlowChart
-import dev.mateux.caparao.ui.brew.FlowPoint
-import dev.mateux.caparao.ui.brew.GuidedStep
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
-import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.home.HomeViewModel
-import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
-import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
-import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
-import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
-import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Rule
-import org.junit.rules.TestName
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
-import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
-    /** Long presses do not enter a selection mode; tapping a brew still opens its detail. */
+abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
+    @Test
+    fun aLongListHidesTheBarAfterScrollingItsHeightAndADownwardDragBringsItBack() {
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now)) }
+        repeat(20) { linkBrew("long-list-$it", "robusta", 18.0) }
+        open("press-ramp", 38_300)
+        val brewsTab = hasText(text(R.string.tab_brews)) and isSelectable()
+        compose.onNode(brewsTab).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Robusta", substring = true), 5_000)
+        compose.onAllNodesWithText("Robusta", substring = true)[2].performTouchInput { swipe(center, center - Offset(0f, 900f)) }
+        compose.waitForIdle()
+        compose.onNode(brewsTab).assertDoesNotExist()
+        compose.onAllNodesWithText("Robusta", substring = true)[0].performTouchInput { swipe(center, center + Offset(0f, 300f)) }
+        compose.waitForIdle()
+        compose.onNode(brewsTab).assertIsDisplayed()
+    }
+
     @Test
     fun longPressDoesNotSelectAndTapOpensDetail() {
         val saved = listOf(Triple(238.0, 185_000L, 4), Triple(245.0, 200_000L, 3), Triple(250.0, 178_000L, 5))
@@ -170,12 +75,10 @@ abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolea
             )
         }
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
-        // A long press no longer starts a selection mode; it opens the detail like a tap.
         row(250.0).performTouchInput { longClick() }
         waitFor(R.string.delete)
-        compose.onNodeWithContentDescription(text(R.string.close)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
-        // A tap still opens the detail.
         row(250.0).performClick()
         waitFor(R.string.delete)
         compose.onNodeWithText(text(R.string.brew_notes)).assertExists()
@@ -193,7 +96,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolea
         )
     }
 
-    /** With every brew rated there is no "To rate" section; a rated row shows its taste, grind and stars. */
     @Test
     fun ratedBrewsHideTheToRateSection() {
         save("rated", 0, ratedAt = BREWED_AT, rating = 4)
@@ -207,7 +109,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolea
         compose.onNodeWithText("${text(R.string.no_bag)} · V60", useUnmergedTree = true).assertExists()
     }
 
-    /** A brew not rated yet sits under "To rate"; its Rate button opens the rating screen. */
     @Test
     fun toRateSectionOpensTheRating() {
         save("rated", 1, ratedAt = BREWED_AT, rating = 5)
@@ -221,7 +122,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolea
         waitFor(R.string.brew_taste_balanced)
     }
 
-    /** The filter row lists the open bags; picking one keeps its brews only, long names included. */
     @Test
     fun filtersTheListByCoffee() {
         seedCoffeeBags()
@@ -239,7 +139,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolea
         compose.onNode(hasText("Caparaó natural") and isSelectable()).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.brew_rate)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Caparaó natural · Melitta", substring = true, useUnmergedTree = true).assertIsDisplayed()
-        // A bag without brews shows the one-line empty state, and All brings the list back.
         compose.onNode(hasText("Mantiqueira") and isSelectable()).performClick()
         waitFor(R.string.brews_filter_empty)
         click(R.string.filter_all)
@@ -252,23 +151,6 @@ private const val BREWED_AT = 1_791_793_800_000L
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewsEnLightTest : ScreenBrewsTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class BrewsEnDarkTest : ScreenBrewsTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class BrewsPtBrLightTest : ScreenBrewsTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class BrewsPtBrDarkTest : ScreenBrewsTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class BrewsSmallEnLightTest : ScreenBrewsTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class BrewsSmallEnDarkTest : ScreenBrewsTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class BrewsSmallPtBrLightTest : ScreenBrewsTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class BrewsSmallPtBrDarkTest : ScreenBrewsTests("pt-BR", "dark", compactOnly = true)

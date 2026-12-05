@@ -4,7 +4,6 @@ import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Closing a screen must not pop the entry underneath it or leave Navigation 3 with an empty stack (#352). */
 class NavigationBackStackTest {
     private fun stack(vararg keys: NavKey) = keys.toMutableList()
 

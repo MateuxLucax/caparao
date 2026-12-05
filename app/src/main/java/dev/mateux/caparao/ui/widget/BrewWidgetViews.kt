@@ -8,11 +8,9 @@ import android.view.View
 import android.widget.RemoteViews
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
-import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
 
-/** Builds icon-only and pill variants; larger widths reveal the method summary and text action. */
 internal fun brewWidgetViews(
     context: Context,
     latest: Brew?,
@@ -94,6 +92,6 @@ internal fun timeAgo(context: Context, startedAt: Long, now: Long = System.curre
         minutes < 1 -> context.getString(R.string.widget_just_now)
         minutes < 60 -> context.getString(R.string.widget_minutes_ago, minutes)
         minutes < 1_440 -> context.getString(R.string.widget_hours_ago, minutes / 60)
-        else -> context.getString(R.string.widget_days_ago, minutes / 1_440)
+        else -> (minutes / 1_440).let { context.resources.getQuantityString(R.plurals.widget_days_ago, it, it) }
     }
 }

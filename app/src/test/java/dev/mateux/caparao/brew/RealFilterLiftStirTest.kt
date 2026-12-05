@@ -2,15 +2,14 @@ package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.data.scale.FrameDecoder
 import dev.mateux.caparao.data.scale.ScaleMessage
+import dev.mateux.caparao.model.BrewPhase
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
 
-/** Replays a real filter brew from the app's arm event through Done. */
 class RealFilterLiftStirTest {
     private data class Capture(val readings: List<TimedReading>, val stoppedAtMs: Long)
 
@@ -85,7 +84,6 @@ class RealFilterLiftStirTest {
         val returned = requireNotNull(returnSample) { "the 109.1 g reading just after the return is in the capture" }
         assertTrue(returned.atMs - startedAtMs in 46_000L..48_500L)
 
-        // Stopping on the return sample must still use the settled water at the lift, not the transient 109.1 g.
         val partial = FilterDetector()
         capture.readings.takeWhile { it.atMs <= returned.atMs }.forEach(partial::onReading)
         partial.stop(returned.atMs)

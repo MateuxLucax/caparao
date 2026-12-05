@@ -2,13 +2,9 @@ package dev.mateux.caparao.ui.server
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,9 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,20 +34,15 @@ import dev.mateux.caparao.model.SyncError
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.components.StatusLine
 import dev.mateux.caparao.ui.components.SyncErrorLine
-import dev.mateux.caparao.ui.format.message
 import dev.mateux.caparao.ui.server.ServerCheck
 import dev.mateux.caparao.ui.server.ServerViewModel
+import dev.mateux.caparao.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** An example only: real addresses never go into the code (the repository is public). */
 private const val URL_PLACEHOLDER = "https://coffee.example.com"
 
-/**
- * The server form shared by the onboarding server step and Settings: URL and token fields, the local network notice,
- * "Test connection" and its result. [url] and [token] are kept by the caller, which adds its own buttons below.
- */
 @Composable
 fun ServerForm(
     viewModel: ServerViewModel,
@@ -66,7 +55,7 @@ fun ServerForm(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val localNetworkAccess = rememberLocalNetworkAccess(viewModel::isLocalNetworkBlocked, actions)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         ServerFields(
             url, { onUrlChange(it); viewModel.edited() },
             token, { onTokenChange(it); viewModel.edited() },
@@ -133,7 +122,7 @@ private fun TestResultLine(result: TestResult?, onOpenSettings: () -> Unit) {
     when {
         result.ok == null -> StatusLine(null, stringResource(R.string.test_running), busy = true)
         result.ok -> StatusLine(true, stringResource(R.string.test_ok))
-        error?.kind == SyncError.Kind.LOCAL_NETWORK_PERMISSION -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        error?.kind == SyncError.Kind.LOCAL_NETWORK_PERMISSION -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             StatusLine(false, stringResource(R.string.local_network_denied))
             OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.open_app_settings)) }
         }
@@ -141,22 +130,12 @@ private fun TestResultLine(result: TestResult?, onOpenSettings: () -> Unit) {
     }
 }
 
-/**
- * For the connection test and saving: true when the server at the URL is reachable, i.e. [isBlocked] says it isn't
- * blocked (not local, or access granted), or the user grants local network access now. Runs in the caller's
- * composition scope, the only place that may hold [actions] (bound to the activity).
- */
 @Composable
 fun rememberLocalNetworkAccess(isBlocked: suspend (String) -> Boolean, actions: AppActions): suspend (String) -> Boolean =
     remember<suspend (String) -> Boolean>(isBlocked, actions) {
         { url -> !isBlocked(url) || actions.requestLocalNetwork() }
     }
 
-/**
- * Starts "Test connection" with [url] and [token]. The host is checked first, so plain http to a non-local server is
- * refused before the token is sent. Local network access is settled here next, asking for the permission if needed,
- * and the ViewModel gets only the answer, so no ViewModel coroutine holds the activity.
- */
 private fun CoroutineScope.launchConnectionTest(
     viewModel: ServerViewModel,
     url: String,
@@ -171,17 +150,14 @@ private fun CoroutineScope.launchConnectionTest(
             val allowed = localNetworkAccess(url.trim())
             started = viewModel.testConnection(url, token, allowed)
         } finally {
-            // The screen went away (e.g. rotated) during the prompt: don't leave "running" behind.
             if (!started) viewModel.clearTest()
         }
     }
 }
 
-/** On Android 17+, explains that the local server at [url] needs the local network permission, until granted. */
 @Composable
 private fun LocalNetworkNotice(url: String, isBlocked: suspend (String) -> Boolean, actions: AppActions) {
     val scope = rememberCoroutineScope()
-    // Bumped when the app resumes, e.g. after the permission dialog or the app's settings: check again.
     var checks by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         checks++
@@ -192,11 +168,11 @@ private fun LocalNetworkNotice(url: String, isBlocked: suspend (String) -> Boole
             value = false
             return@produceState
         }
-        delay(500) // a pause in typing
+        delay(500)
         value = isBlocked(url)
     }
     if (!blocked) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         StatusLine(null, stringResource(R.string.local_network_needed))
         OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { actions.requestLocalNetwork(); checks++ } }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.local_network_allow))

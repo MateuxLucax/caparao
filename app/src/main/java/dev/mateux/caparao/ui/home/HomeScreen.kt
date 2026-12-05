@@ -35,19 +35,18 @@ import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.ScaleReadout
+import dev.mateux.caparao.ui.theme.Spacing
 
-/** The brew modes on top, then the live scale readout and its controls (Home wireframe); a mode opens once the scale is connected. */
 @Composable
 fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode) -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val connected = state.scale is ScaleState.Connected
     Column(
-        modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier.fillMaxSize().padding(horizontal = Spacing.larger, vertical = Spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         HomeModeSelector(connected, onBrew)
-        // Say why the modes are off; a failure already explains itself in the card below.
         if (!connected && state.scale !is ScaleState.Failed) {
             Text(stringResource(R.string.scale_needed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -56,7 +55,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode)
             Readout(state, connected, Modifier.widthIn(max = 400.dp).fillMaxWidth().alpha(if (connected) 1f else 0.45f))
         }
         Controls(state, connected, viewModel)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Spacing.extraSmall))
     }
 }
 
@@ -74,7 +73,6 @@ private fun Readout(state: HomeUiState, connected: Boolean, modifier: Modifier) 
     )
 }
 
-/** Tare, start or pause, reset: round buttons with their names under them, the timer one bigger. */
 @Composable
 private fun Controls(state: HomeUiState, connected: Boolean, viewModel: HomeViewModel) {
     Row(
@@ -104,8 +102,7 @@ private fun RoundAction(@DrawableRes icon: Int, label: String, size: Dp, enabled
         } else {
             FilledTonalIconButton(onClick, modifier = Modifier.size(size), enabled = enabled, shapes = IconButtonDefaults.shapes(), content = content)
         }
-        Spacer(Modifier.height(6.dp))
-        // The button already carries the label for screen readers.
+        Spacer(Modifier.height(Spacing.small))
         Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.data.local.BuiltInRecipes
 import dev.mateux.caparao.model.BrewMode
@@ -17,10 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The French press guide names the stage the user is in: steep with the timer until 4:00, then removal, and only after
- * the press is off the scale the press-and-serve instruction (#126). Never "press the plunger at 4:00" while steeping.
- */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class FrenchPressGuideTest(
@@ -62,7 +58,6 @@ abstract class FrenchPressGuideTest(
     @Test
     fun steepingShowsTheCurrentWaitAndNoPressInstruction() {
         show(state(recipe.steps.lastIndex))
-        // "Let it steep" names the step: no separate stage label (#302).
         compose.onAllNodesWithText(steepLabel).assertCountEquals(0)
         compose.onNodeWithText(steepText).assertIsDisplayed()
         compose.onNodeWithText("02:42").assertIsDisplayed()

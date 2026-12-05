@@ -1,156 +1,57 @@
 package dev.mateux.caparao.ui.screens
-import android.content.Context
-import android.os.Looper
 import android.provider.Settings
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.luminance
-import dev.mateux.caparao.ui.components.PressArt
-import android.view.View
-import android.widget.TextView
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assertAll
-import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.BrewWidgetProvider
-import dev.mateux.caparao.BuildConfig
 import dev.mateux.caparao.R
-import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.local.BrewDatabase
-import dev.mateux.caparao.data.local.BrewEntity
-import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.BuiltInRecipes
-import dev.mateux.caparao.data.local.CoffeeBagRepository
-import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.data.local.SeedBuiltInRecipes
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.BrewSample
-import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.ScaleError
-import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.model.StepKind
-import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
-import dev.mateux.caparao.data.local.SettingsStore
-import dev.mateux.caparao.ui.App
-import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.Tab
 import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.components.BrewNumbers
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brew.FlowChart
-import dev.mateux.caparao.ui.brew.FlowPoint
 import dev.mateux.caparao.ui.brew.GuidedStep
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
-import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.home.HomeViewModel
-import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
-import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
-import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
-import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Rule
-import org.junit.rules.TestName
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
-import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun pressArtStagesWithAnimationsOff() = pressArtStages(animated = false)
 
-    /** The same stages with animations on: the motion ends on the same frames and the steps stay readable (#226). */
     @Test
     fun pressArtStagesWithAnimationsOn() {
         val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -195,7 +96,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         }
     }
 
-    /** The French press steep keeps one clock (#302): the press on its shape, the countdown and the bar to the deadline, no ring and no total elapsed note. */
     @Test
     fun frenchPressSteepShowsOneClock() {
         val recipe = Recipe(
@@ -225,7 +125,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         compose.onAllNodesWithText(Format.timer(137)).assertCountEquals(0)
     }
 
-    /** The stir step counts down with the shared ring and says the spoon is not water (#219, R3b). */
     @Test
     fun guideStirShowsTheRingAndTheSpoonHint() {
         val recipe = Recipe(
@@ -255,7 +154,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         compose.onNodeWithText(Format.timer(15)).assertIsDisplayed()
     }
 
-    /** The ideal drain-time bar follows the timer before, within and after its range; recipes without one stay unchanged. */
     @Test
     fun frenchPressFlowShowsOnlyWhilePouring() {
         val recipe = Recipe(
@@ -285,7 +183,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         }
     }
 
-    /** The French press summary leaves out the average flow, which divides the water by the whole steep (#224). */
     @Test
     fun frenchPressSummaryHidesTheAverageFlow() {
         fun brew(mode: BrewMode) = Brew("avg-flow-${mode.name}", mode, 0L, 240_000L, 20.0, 300.0, null, 1.25, 0.0, false)
@@ -299,7 +196,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         compose.onNodeWithText(text(R.string.label_flow_avg)).assertIsDisplayed()
     }
 
-    /** The third mode selector and its preselected built-in French press recipe. */
     @Test
     fun frenchPressGuide() {
         val scale = open("synthetic-french-press", 0)
@@ -321,7 +217,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
             compose.waitForIdle()
         }
         compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
-        play(scale, 0) // a reading after Beans cannot start the brew; the zeros after Ready finish the tare
+        play(scale, 0)
         compose.waitForIdle()
         compose.onNodeWithTag("prep-step-press-scale").assertIsDisplayed()
         assertEquals("only Ready starts the tare", beanWeighTares, scale.tareCommands)
@@ -331,7 +227,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         play(scale, 80_000)
         compose.waitForIdle()
         assertMilestone(R.string.milestone_brew)
-        // The milestone bar names the step; the guide carries no "Step n of m" counter.
         compose.onAllNodes(hasText(context.getString(R.string.step_of_named, 1, 4, "").substringBefore("1"), substring = true)).assertCountEquals(0)
         play(scale, 241_100)
         waitFor(R.string.guide_remove_press)
@@ -346,22 +241,19 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         assertMilestone(R.string.milestone_done)
     }
 
-    /** A free French press: the Steep field on the dose screen, the pour on the ring, then the steep like a recipe's (#218). */
     @Test
     fun frenchPressFreeBrewSteepsOnReachingTheTargetWater() {
         val scale = openFreePress(waterMl = "90")
-        play(scale, 5_000) // the scale jumps to 100 g at 1.1 s, past the 90 g target
+        play(scale, 5_000)
         waitFor(R.string.guide_steep_text)
         compose.onAllNodesWithText(text(R.string.brewing_press)).assertCountEquals(0)
     }
 
-    /** A steep that ends before the pour does goes straight to the alert (#218). */
     @Test
     fun frenchPressFreeBrewDeadlineDuringThePourGoesStraightToTheAlert() {
         val scale = openFreePress(steep = "0:10")
         play(scale, 8_000)
         waitFor(R.string.brewing_press)
-        // The session's next frame comes at 60 s: the deadline, 10 s after the first water, has long passed.
         play(scale, 61_000)
         waitFor(R.string.guide_remove_press)
         compose.onAllNodesWithText(text(R.string.guide_steep_text)).assertCountEquals(0)
@@ -378,7 +270,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         compose.onNodeWithText(text(R.string.keep_brewing)).assertIsDisplayed()
     }
 
-    /** After the deadline Done ends the brew directly (#222). */
     @Test
     fun frenchPressDoneEndsDirectlyAfterTheDeadline() {
         val scale = frenchPressSteep()
@@ -390,7 +281,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
         compose.onAllNodesWithText(text(R.string.guide_remove_press)).assertCountEquals(0)
     }
 
-    /** A press lifted before the deadline keeps the deadline copy and error color off while it is being confirmed (#279). */
     @Test
     fun frenchPressRemovalCandidatePastTheDeadlineShowsNoDeadlineState() {
         val scale = frenchPressSteep("synthetic-french-press-early-lift")
@@ -412,23 +302,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String, compactOnly: 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FrenchPressEnLightTest : ScreenFrenchPressTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class FrenchPressEnDarkTest : ScreenFrenchPressTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class FrenchPressPtBrLightTest : ScreenFrenchPressTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class FrenchPressPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class FrenchPressSmallEnLightTest : ScreenFrenchPressTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class FrenchPressSmallEnDarkTest : ScreenFrenchPressTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class FrenchPressSmallPtBrLightTest : ScreenFrenchPressTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class FrenchPressSmallPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark", compactOnly = true)

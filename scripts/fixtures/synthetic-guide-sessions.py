@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Writes two made-up sessions for the brew guide tests (ScreenTests), in the probe's format.
-
-Not recordings, never used to tune the detectors:
-- synthetic-espresso-guide.jsonl: empty scale for 8 s (time to set the dose and see the cup step), cup (150 g) placed
-  at 8 s, first drop at 18 s, a 25 s shot to 36 g, the cup left on the scale.
-- synthetic-filter-lift.jsonl: dripper and server (400 g) on the scale, pours from 20 s (bloom to 50 g, then 100,
-  150 and 255 g), everything lifted off the scale at 90 s.
-Weights are raw (the replay applies the app's tare).
-"""
 import json, random, pathlib
 
 sessions = pathlib.Path(__file__).resolve().parent.parent.parent / "app/src/test/resources/sessions"

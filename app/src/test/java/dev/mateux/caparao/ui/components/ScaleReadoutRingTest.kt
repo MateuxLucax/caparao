@@ -27,10 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
-/**
- * The espresso ring is closed while the shot waits for its first drop and opens once brewing (#194). The ring is drawn
- * on a Canvas with no semantics, so this samples its track at the top of the ring, with animations on.
- */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScaleReadoutRingTest {
@@ -49,7 +45,6 @@ class ScaleReadoutRingTest {
             compose.setContent {
                 AppTheme {
                     track = MaterialTheme.colorScheme.surfaceContainerHighest
-                    // 200 dp square: the ring's 20 dp stroke centres 10 dp in from the top.
                     Box(Modifier.width(200.dp).testTag("readout")) {
                         ScaleReadout(
                             weightGrams = 0.0,
@@ -72,7 +67,6 @@ class ScaleReadoutRingTest {
         }
     }
 
-    /** Whether the ring's track colour shows at the top of the ring, where a closed ring draws nothing. */
     private fun trackDrawn(track: Color): Boolean {
         val bitmap = compose.onNodeWithTag("readout").captureFreshImage().asAndroidBitmap()
         val argb = bitmap.getPixel(bitmap.width / 2, bitmap.width / 20)

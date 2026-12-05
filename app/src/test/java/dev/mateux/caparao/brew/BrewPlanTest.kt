@@ -39,11 +39,9 @@ class BrewPlanTest {
         assertEquals(23, plan.brewRecipe!!.grind)
         assertEquals(93, plan.brewRecipe!!.waterTempCelsius)
         assertEquals(listOf(42.0, 315.0), plan.brewRecipe!!.steps.map { it.targetWeightGrams })
-        // The selected recipe stays as saved, so the adjustment can be dropped again.
         assertEquals(saved, plan.recipe)
     }
 
-    /** In-brew changes (#568) sit on top of the plan and keep the saved recipe as it was. */
     @Test
     fun aTweakChangesThisBrewOnlyAndAppliesOnce() {
         val saved = filter.copy(
@@ -85,13 +83,11 @@ class BrewPlanTest {
         )
         val plan = BrewPlan.create(BrewMode.FILTER, saved, 15.0, 16.0, BrewLimits.DEFAULT_STEEP_MS)
 
-        // 67 g × 30 is 2010 g of water, beyond the scale: the brew keeps the recipe's dose and targets, consistently.
         val kept = plan.withAdjustment(BagRecipeAdjustment("bag", saved.id, grind = 23, doseGrams = 67.0))
         assertEquals(20.0, kept.doseGrams, 0.0)
         assertEquals(23, kept.brewRecipe!!.grind)
         assertEquals(listOf(40.0, 600.0), kept.brewRecipe!!.steps.map { it.targetWeightGrams })
 
-        // 66 g × 30 is 1980 g of water: within the scale, so the dose scales the water as usual.
         val applied = plan.withAdjustment(BagRecipeAdjustment("bag", saved.id, doseGrams = 66.0))
         assertEquals(66.0, applied.doseGrams, 0.0)
         assertEquals(listOf(132.0, 1980.0), applied.brewRecipe!!.steps.map { it.targetWeightGrams })
@@ -147,7 +143,7 @@ class BrewPlanTest {
     @Test
     fun sessionUsesThePlanForFreeFrenchPressWaterAndSteep() {
         val plan = BrewPlan.create(BrewMode.FRENCH_PRESS, null, 20.0, 15.0, 60_000L)
-        val session = BrewSession(plan)
+        val session = plan.createSession()
 
         assertTrue(session is FrenchPressSession)
         assertEquals(listOf(300.0, 60_000.0), session.guideSteps.map { it.targetWeightGrams ?: it.targetAtMs.toDouble() })

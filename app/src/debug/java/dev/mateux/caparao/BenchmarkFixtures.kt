@@ -7,13 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.util.UUID
 
-/**
- * Debug and benchmark variants only: fills an empty Brews tab with reproducible brews, so the
- * list and detail journeys have something to scroll and open (#312).
- *
- * The Benchmark Profile generator and the macrobenchmarks launch the app with
- * [DebugScaleHooks.EXTRA_BENCHMARK_SEED_BREWS]; the debug hook seeds the fixture before the first frame.
- */
 object BenchmarkFixtures {
     private const val BREWS_PER_DAY = 2
     private const val DAYS = 14
@@ -24,7 +17,6 @@ object BenchmarkFixtures {
 
     @JvmStatic
     fun seed(container: AppContainer) = runBlocking(Dispatchers.IO) {
-        // A repeated benchmark launch (WARM/HOT startup) must not duplicate the list.
         if (container.brews.latest() != null) return@runBlocking
         val now = System.currentTimeMillis()
         repeat(BREWS_PER_DAY * DAYS) { index ->

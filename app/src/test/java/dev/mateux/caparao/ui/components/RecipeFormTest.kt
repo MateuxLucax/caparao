@@ -84,7 +84,6 @@ class RecipeFormTest {
         assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "100", "0:00"), StepForm(StepKind.POUR, "90", "0:30")))
         assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "", "0:00")))
         assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "100", "0:75")))
-        // A wait needs no weight; plain seconds work too.
         assertEquals(emptySet<Field>(), with(StepForm(StepKind.POUR, "100", "0"), StepForm(StepKind.SWIRL, "", "45"), StepForm(StepKind.POUR, "200", "1:00")))
     }
 

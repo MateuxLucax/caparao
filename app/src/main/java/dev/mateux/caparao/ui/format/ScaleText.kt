@@ -5,7 +5,6 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleState
 
-/** One line describing the connection, for the status row. */
 @get:StringRes
 val ScaleState.label: Int
     get() = when (this) {
@@ -26,7 +25,6 @@ val ScaleError.title: Int
         ScaleError.CONNECTION_LOST -> R.string.error_connection_lost
     }
 
-/** What to do about it. */
 @get:StringRes
 val ScaleError.hint: Int
     get() = when (this) {

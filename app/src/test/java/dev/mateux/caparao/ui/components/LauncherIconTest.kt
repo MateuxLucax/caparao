@@ -7,10 +7,6 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/**
- * The launcher icon's two drawables: the full-color foreground and the monochrome one (themed icons and the in-app
- * [Logo], which follow Material You) must draw the same shape, or the icon changes when the user turns on themed icons.
- */
 class LauncherIconTest {
     private val android = "http://schemas.android.com/apk/res/android"
 
@@ -39,7 +35,6 @@ class LauncherIconTest {
         assertTrue(File("src/main/res/values/colors.xml").readText().contains("ic_launcher_background"))
     }
 
-    /** Every group transform and path geometry, in document order, without colors. */
     private fun shape(file: String): List<String> {
         val geometry = listOf("scaleX", "scaleY", "translateX", "translateY", "pivotX", "pivotY", "pathData", "fillType")
         return (elements(file, "group") + elements(file, "path")).map { e ->
@@ -48,7 +43,6 @@ class LauncherIconTest {
     }
 
     private fun elements(file: String, tag: String): List<Element> {
-        // Unit tests run in the module directory.
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val nodes = factory.newDocumentBuilder().parse(File("src/main/res/$file")).getElementsByTagName(tag)
         return (0 until nodes.length).map { nodes.item(it) as Element }

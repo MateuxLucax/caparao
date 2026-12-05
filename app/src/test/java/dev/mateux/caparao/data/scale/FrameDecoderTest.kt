@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FrameDecoderTest {
-    /** Observed on a real Dot: 47.4 g, no flow, timer 0. The scale sends CRC 00 00. */
     private val observed = "a5 5a 01 01 00 09 00 00 01 da 00 00 00 00 00 00 00"
 
     private fun weight(g: Double, flow: Double = 0.0, timer: Int = 0, overload: Boolean = false) =
@@ -19,7 +18,6 @@ class FrameDecoderTest {
 
     @Test
     fun decodesFlowTimerAndOverload() {
-        // 12.3 g, -1.5 g/s, 75 s, overload set
         val frame = "a5 5a 01 01 00 09 00 00 00 7b ff f1 00 4b 01 00 00"
         assertEquals(listOf(weight(12.3, -1.5, 75, true)), FrameDecoder().feed(bytes(frame)))
     }
@@ -32,7 +30,6 @@ class FrameDecoderTest {
 
     @Test
     fun decodesNegativeWeight() {
-        // -0.3 g
         val frame = "a5 5a 01 01 00 09 ff ff ff fd 00 00 00 00 00 00 00"
         assertEquals(listOf(weight(-0.3)), FrameDecoder().feed(bytes(frame)))
     }
@@ -74,7 +71,6 @@ class FrameDecoderTest {
 
     @Test
     fun resyncsAfterAnOversizeLength() {
-        // A fake header declaring 0x0101 bytes, followed by a real frame.
         val chunk = bytes("a5 5a 01 01 01 01") + bytes(observed)
         assertEquals(listOf(weight(47.4)), FrameDecoder().feed(chunk))
     }
@@ -99,7 +95,6 @@ class FrameDecoderTest {
 
     @Test
     fun decodesTheBatteryReplyAndTheUnsolicitedBatteryPush() {
-        // Both recorded from a real Dot (spike, 2026-10-25): the reply to `02 05`, and the `01 05` it pushes every ~30 s.
         val expected = ScaleMessage.Battery(ScaleBattery(percent = 100, bars = 3))
         assertEquals(listOf(expected), FrameDecoder().feed(bytes("a5 5a 02 05 00 02 03 64 00 00")))
         assertEquals(listOf(expected), FrameDecoder().feed(bytes("a5 5a 01 05 00 02 03 64 00 00")))

@@ -1,6 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.BrewMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,9 +22,9 @@ class BrewUiStateTest {
 
     @Test
     fun onTargetWhenTheShownRatioReachesIt() {
-        assertFalse(espresso(34.0).onTarget) // 1:1.9
-        assertTrue(espresso(35.2).onTarget) // 1:1.96 reads 1:2.0
-        assertTrue(espresso(45.0).onTarget) // past it
+        assertFalse(espresso(34.0).onTarget)
+        assertTrue(espresso(35.2).onTarget)
+        assertTrue(espresso(45.0).onTarget)
         assertFalse(espresso(40.0, dose = null).onTarget)
     }
 

@@ -1,6 +1,5 @@
 package dev.mateux.caparao.sync
 
-/** Records what would go to WorkManager. */
 class FakeUploadQueue : UploadQueue {
     val calls = mutableListOf<String>()
 

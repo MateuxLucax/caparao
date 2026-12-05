@@ -3,7 +3,6 @@ package dev.mateux.caparao.data.diagnostics
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Events may leave the phone (#333), so a payload can only be a fixed enum or a number, never free text. */
 class DiagnosticEventTest {
     @Test
     fun eventPayloadsCarryOnlyEnumsAndNumbers() {

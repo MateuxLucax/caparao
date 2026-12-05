@@ -3,7 +3,6 @@ package dev.mateux.caparao.ui.brew
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The weigh step takes a reading only when it is a dose (#195). */
 class WeighedDoseTest {
     @Test
     fun aReadingOutsideTheDoseLimitsKeepsThePlannedDose() {

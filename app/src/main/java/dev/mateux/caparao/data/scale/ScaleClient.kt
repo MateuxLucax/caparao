@@ -26,14 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Keeps a Timemore Dot connected while started: scan, open (3 attempts), the handshake (grams, standard mode), readings
- * and battery, and reconnecting with backoff (1 s doubling up to 10 s) when anything fails.
- *
- * It scans every time instead of remembering an address: the Dot answers a scan in under 100 ms (recorded), and a
- * replaced or reset scale then needs no extra step. The Bluetooth work itself is behind [BleTransport], so this
- * logic is tested on the JVM with virtual time.
- */
 class ScaleClient(
     private val transport: BleTransport,
     private val scope: CoroutineScope,
@@ -46,7 +38,6 @@ class ScaleClient(
     private val _reading = MutableStateFlow<ScaleReading?>(null)
     override val reading: StateFlow<ScaleReading?> = _reading.asStateFlow()
 
-    // Readings come at 10 Hz and collectors are quick; the buffer covers a slow frame without blocking the decoder.
     private val _readings = MutableSharedFlow<ScaleReading>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val readings: SharedFlow<ScaleReading> = _readings.asSharedFlow()
 
@@ -85,7 +76,6 @@ class ScaleClient(
         TimerAction.RESET -> send(DotProtocol.timerReset(), "timer reset")
     }
 
-    /** Commands go out only while connected; a failed write surfaces as a lost link, so it is not reported here. */
     private fun send(frame: ByteArray, what: String) {
         if (_state.value !is ScaleState.Connected) return
         scope.launch {
@@ -103,7 +93,6 @@ class ScaleClient(
                 BleReadiness.PERMISSION_MISSING -> ScaleError.PERMISSION_MISSING
             }
             if (blocked != null) {
-                // Needs the user; the screen calls start() again once it is fixed.
                 diagnostics.event(DiagnosticEvent.ScaleConnectionFailed)
                 fail(blocked, retrying = false)
                 return
@@ -115,7 +104,6 @@ class ScaleClient(
         }
     }
 
-    /** One attempt and, when it connects, the whole connected period. Returns whether it got connected. */
     private suspend fun session(): Boolean {
         _state.value = ScaleState.Searching
         note("searching")
@@ -172,10 +160,8 @@ class ScaleClient(
         }
     }
 
-    /** Handshake, then readings and battery until the link drops. */
     private suspend fun connected() = coroutineScope {
         val linkLost = CompletableDeferred<Unit>()
-        // Subscribed before the first write, so no answer is missed.
         launch(start = CoroutineStart.UNDISPATCHED) {
             transport.events.collect { event ->
                 when (event) {
@@ -184,7 +170,6 @@ class ScaleClient(
                         val messages = recordDecodedNotification(decoder, diagnostics, original)
                         messages.forEach(::handle)
                     }
-                    // The event and recorder share a fixed monotonic clock; no address or exception text is included.
                     BleEvent.LinkLost -> {
                         diagnostics.event(DiagnosticEvent.ScaleLinkLost)
                         linkLost.complete(Unit)
@@ -199,7 +184,6 @@ class ScaleClient(
         write(DotProtocol.readBattery())
         _state.value = ScaleState.Connected(battery = null)
         note("connected")
-        // The Dot's own battery push is not reliable, so ask for it.
         launch {
             while (true) {
                 delay(BATTERY_POLL_MS)
@@ -224,7 +208,6 @@ class ScaleClient(
         note("failed: $error")
     }
 
-    /** Snapshot before handing the bytes to BLE; record them only after the platform write succeeds. */
     private suspend fun write(frame: ByteArray) {
         val snapshot = frame.copyOf()
         transport.write(snapshot.copyOf())
@@ -270,8 +253,6 @@ internal fun recordDecodedNotification(
         return messages
     }
 
-    // A frame that began before this chunk owns the bytes buffered from earlier chunks. Drop them only when that frame
-    // is unsupported, so a supported frame split at the header keeps its first byte.
     val leadingUnsupported = frames.firstOrNull()?.let { frame ->
         frame.startOffset < 0 && !frame.message.diagnosticFrameType().isSupported()
     } == true

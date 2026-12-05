@@ -17,25 +17,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/**
- * Plays a session recorded from a real Dot (the probe's JSONL, src/test/resources/sessions) as if the scale were
- * connected: the notifications go through the same [FrameDecoder] at their recorded pace, looping. Used on the
- * emulator, which has no Bluetooth, for end-to-end tests (#94).
- *
- * Tare and the timer are applied here, since there is no scale to obey them.
- */
 class ReplayScaleSource(
     private val scope: CoroutineScope,
     lines: List<String>,
-    /** Where to start in the recording, e.g. to land on a moment with weight on the scale. */
     private val startAtMs: Long = 0,
-    /** Hold playback until [resume] so an end-to-end test can finish UI navigation first. */
     startPaused: Boolean = false,
-    /** Play the recorded timeline faster while keeping its captured timestamps for the brew detector. */
     private val playbackSpeed: Double = 1.0,
-    /** Keep the last reading instead of looping to the beginning of the session. */
     private val repeat: Boolean = true,
-) : ScaleSource, ScaleClock {
+) : ScaleSource {
     init {
         require(playbackSpeed.isFinite() && playbackSpeed > 0.0)
     }
@@ -50,7 +39,6 @@ class ReplayScaleSource(
     private val _reading = MutableStateFlow<ScaleReading?>(null)
     override val reading: StateFlow<ScaleReading?> = _reading.asStateFlow()
 
-    // Readings come at 10 Hz and collectors are quick; the buffer covers a slow frame without blocking the decoder.
     private val _readings = MutableSharedFlow<ScaleReading>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val readings: SharedFlow<ScaleReading> = _readings.asSharedFlow()
 
@@ -63,8 +51,7 @@ class ReplayScaleSource(
     override val log: StateFlow<List<String>> = _log.asStateFlow()
 
     private var job: Job? = null
-    /** Monotonic session time, exposed to the debug replay's detector clock. */
-    override var nowMs: Long = startAtMs
+    var nowMs: Long = startAtMs
         private set
     private var tareOffset = 0.0
     private var lastRawWeight = 0.0
@@ -74,7 +61,6 @@ class ReplayScaleSource(
         if (!startPaused) complete(Unit)
     }
 
-    /** Begin a replay configured with [startPaused]. Safe to call before or after [start]. */
     fun resume() {
         playbackGate.complete(Unit)
     }

@@ -5,14 +5,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
-/** Coffee bags on the phone; like recipes, they never leave it. A brew links to its bag locally (#288). */
 class CoffeeBagRepository(private val dao: CoffeeBagDao) {
-    /** Open bags first, newest first, each with what its brews used. */
     val bags: Flow<List<CoffeeBag>> = dao.observeAll().map { rows -> rows.map { it.toModel() } }
 
     suspend fun get(id: String): CoffeeBag? = dao.get(id)?.toModel()
 
-    /** The bag with [id] as it is now; null once it is deleted. */
     fun observe(id: String): Flow<CoffeeBag?> = bags.map { all -> all.firstOrNull { it.id == id } }
 
     suspend fun save(bag: CoffeeBag) = dao.upsert(bag.toEntity())
@@ -30,7 +27,6 @@ class CoffeeBagRepository(private val dao: CoffeeBagDao) {
     suspend fun openAnotherBag(bag: CoffeeBag, sourceBagId: String, finishSource: Boolean, changedAt: Long) =
         dao.openAnotherBag(bag.toEntity(), sourceBagId, finishSource, changedAt)
 
-    /** Brews keep their coffee name but lose their bag. */
     suspend fun delete(id: String) = dao.delete(id)
 }
 

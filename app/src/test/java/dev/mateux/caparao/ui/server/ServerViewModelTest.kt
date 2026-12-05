@@ -33,16 +33,15 @@ class ServerViewModelTest {
     private var resent = 0
     private var removed = 0
 
-    /** Gates the fake resolver, to inspect the checking state while it runs. */
     private var hostGate: CompletableDeferred<Unit>? = null
     private var addresses = listOf("192.168.0.10")
     private var unresolvable = false
     private val resolved = mutableListOf<String>()
 
-    // Lazy: viewModelScope must be created after the rule sets the main dispatcher.
     private val viewModel by lazy {
         ServerViewModel(
-            settings,
+            settings.server,
+            settings.sync,
             check = { url, token ->
                 checked += url to token
                 answer?.await()
@@ -73,13 +72,12 @@ class ServerViewModelTest {
     @Test
     fun invalidFieldsAreNotSaved() {
         assertFalse(viewModel.save("not a url", "dev-token"))
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
         assertEquals(0, resent)
     }
 
     @Test
     fun everyScenarioRowIsSavedOrRefused() = runTest {
-        // The issue's table: from the URL to the saved state, through the same resolver the app uses.
         data class Row(
             val url: String,
             val addresses: List<String>,
@@ -95,7 +93,7 @@ class ServerViewModelTest {
             Row("http://coffee.example.com", listOf("8.8.8.8"), false, saved = false, resolved = true),
             Row("https://coffee.example.com", emptyList(), true, saved = true, resolved = false),
         ).forEach { row ->
-            settings.removeServer()
+            settings.server.removeServer()
             addresses = row.addresses
             unresolvable = row.unresolvable
             resolved.clear()
@@ -105,7 +103,7 @@ class ServerViewModelTest {
 
             assertEquals(row.url, row.saved, checkedOk)
             assertEquals(row.url, row.saved, saved)
-            assertEquals(row.url, row.saved, settings.serverConfigured)
+            assertEquals(row.url, row.saved, settings.server.serverConfigured)
             assertEquals(row.url, row.resolved, resolved.isNotEmpty())
         }
     }
@@ -115,8 +113,8 @@ class ServerViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         assertTrue(viewModel.checkHost(" https://coffee.example.com/ ", ServerCheck.Save))
         assertTrue(viewModel.save(" https://coffee.example.com/ ", " dev-token "))
-        assertEquals("https://coffee.example.com/", settings.serverUrl)
-        assertEquals("dev-token", settings.token)
+        assertEquals("https://coffee.example.com/", settings.server.serverUrl)
+        assertEquals("dev-token", settings.server.token)
         assertEquals(1, resent)
         assertTrue(viewModel.uiState.value.configured)
         assertTrue(viewModel.uiState.value.justSaved)
@@ -131,7 +129,7 @@ class ServerViewModelTest {
         assertFalse(viewModel.save("http://coffee.example.com", "dev-token"))
         assertTrue(viewModel.checkHost("https://coffee.example.com", ServerCheck.Save))
         assertFalse("a check for another URL never approves this one", viewModel.save("http://coffee.example.com", "dev-token"))
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
         assertEquals(0, resent)
     }
 
@@ -141,7 +139,7 @@ class ServerViewModelTest {
         viewModel.checkHost("https://coffee.example.com", ServerCheck.Save)
         viewModel.save("https://coffee.example.com", "dev-token")
         viewModel.remove()
-        assertFalse(settings.serverConfigured)
+        assertFalse(settings.server.serverConfigured)
         assertEquals(1, removed)
         assertFalse(viewModel.uiState.value.configured)
     }
@@ -185,7 +183,7 @@ class ServerViewModelTest {
         answer!!.complete(Unit)
         assertEquals(TestResult(true), viewModel.uiState.value.testResult)
         assertEquals(listOf("https://coffee.example.com" to "dev-token"), checked)
-        assertFalse("testing never saves", settings.serverConfigured)
+        assertFalse("testing never saves", settings.server.serverConfigured)
     }
 
     @Test

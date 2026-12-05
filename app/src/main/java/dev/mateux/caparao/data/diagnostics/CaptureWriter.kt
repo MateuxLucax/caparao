@@ -1,6 +1,6 @@
 package dev.mateux.caparao.data.diagnostics
 
-import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +52,6 @@ sealed interface CaptureWriterState {
     data class Failed(val reason: CaptureWriterError) : CaptureWriterState
 }
 
-/** Limits apply per installation. Starting a session reserves room for its full size cap. */
 data class CaptureWriterLimits(
     val maxSessionBytes: Long = MAX_SESSION_BYTES,
     val queueCapacity: Int = WRITER_QUEUE_CAPACITY,
@@ -76,18 +75,6 @@ data class CaptureWriterLimits(
     }
 }
 
-/**
- * Stores opt-in raw BLE sessions as bounded JSONL. Calls made from BLE and brew handling only copy small values and
- * use [Channel.trySend]; file I/O runs on [ioDispatcher] and cannot hold up the detector or GATT event collector.
- *
- * The writer owns the whole capture lifecycle, so [start] keeps one responsibility instead of splitting the
- * upload/retry loop out: a session goes start (file, header and SessionStarted; automatic captures also enqueue the
- * brewing marker, all before any frame) → frames through [notification] and [command] → stop/finish → Ready on disk.
- * [upload] sends a Ready file once; a failed send leaves it pending and [ensureRetryLoop] re-uploads pending files
- * with exponential backoff until one succeeds or consent is withdrawn ([clear] deletes them). Starting a new session
- * never blocks on a pending upload: uploads run in their own coroutines, and the retry loop re-reads the pending
- * files on each pass.
- */
 class CaptureWriter(
     private val directory: File,
     private val scope: CoroutineScope,
@@ -120,13 +107,8 @@ class CaptureWriter(
     private var active: Session? = null
     private var finishing: Session? = null
 
-    /** Start one new recording. Returns false when already recording or when storage cannot create a file. */
     override suspend fun start(): Boolean = startInternal(null)
 
-    /**
-     * [start], with one difference: for a non-null [brewingMode] the synthetic `brew_<mode>_brewing` marker is
-     * enqueued under the same lock that publishes the session, so it always precedes any frame.
-     */
     private suspend fun startInternal(brewingMode: String?): Boolean = lifecycleLock.withLock {
         if (!optedIn()) return@withLock false
         synchronized(lock) {
@@ -176,7 +158,6 @@ class CaptureWriter(
         true
     }
 
-    /** Close the active file and wait for its bounded queue to drain; safe when called concurrently. */
     override suspend fun stop(): CaptureWriterState {
         val session = synchronized(lock) {
             val current = active
@@ -194,7 +175,6 @@ class CaptureWriter(
         return state.value
     }
 
-    /** Store one original GATT notification chunk, before the scale decoder can consume or transform it. */
     override fun notification(bytes: ByteArray, classification: DiagnosticFrameClassification) {
         synchronized(lock) {
             val session = active ?: return
@@ -239,7 +219,6 @@ class CaptureWriter(
         }
     }
 
-    /** Store a successful outgoing write. The caller passes a snapshot captured before handing bytes to Android BLE. */
     override fun command(bytes: ByteArray) {
         synchronized(lock) {
             val session = active ?: return
@@ -263,7 +242,7 @@ class CaptureWriter(
                     finishLocked(session, null)
                 }
             }
-            if (event is DiagnosticEvent.BrewPhaseChanged && event.phase == DiagnosticBrewPhase.BREWING && !autoCaptureRequested) {
+            if (event is DiagnosticEvent.BrewPhaseChanged && event.phase.note == BrewPhase.BREWING.note && !autoCaptureRequested) {
                 autoCaptureRequested = true
                 autoCaptureEnded = false
                 startAutomatic = captureEveryBrew() && active == null
@@ -281,7 +260,6 @@ class CaptureWriter(
         }
     }
 
-    /** Logs the link drop and closes the session as incomplete. A deliberate app stop does not call this. */
     fun recordDisconnect() {
         event(DiagnosticEvent.ScaleLinkLost)
         disconnect()
@@ -294,10 +272,8 @@ class CaptureWriter(
         }
     }
 
-    /** The local JSONL has no exception entry; the Sentry implementation reports handled errors instead (#333). */
     override fun error(throwable: Throwable, context: DiagnosticErrorContext) = Unit
 
-    /** Re-read the retained session list when Settings opens, including recovery after process death. */
     override suspend fun refresh() {
         if (!optedIn()) {
             val deleted = lifecycleLock.withLock {
@@ -317,7 +293,6 @@ class CaptureWriter(
         val recovered = latest?.takeIf { it in validFiles }?.let { withContext(ioDispatcher) { readSessionStatus(it) } }
         updateHistory()
         synchronized(lock) {
-            // A settings screen can request refresh just as recording starts. Do not overwrite the newer state.
             val current = _state.value
             val settled = current == CaptureWriterState.Idle || current is CaptureWriterState.Ready || current is CaptureWriterState.Failed
             if (active == null && finishing == null && settled) {
@@ -331,7 +306,6 @@ class CaptureWriter(
         ensureRetryLoop()
     }
 
-    /** Remove unsent files immediately when consent is withdrawn. */
     override suspend fun clear() = withContext(ioDispatcher) {
         synchronized(lock) { active?.let { markIncompleteLocked(it, CaptureIncompleteReason.PROCESS_INTERRUPTED) } }
         finishingSession()?.finished?.await()
@@ -379,7 +353,6 @@ class CaptureWriter(
         return true
     }
 
-    /** Caller holds [lock]. */
     private fun markIncompleteLocked(session: Session, reason: CaptureIncompleteReason) {
         if (session.incompleteReason == null) session.incompleteReason = reason
         finishLocked(session, session.incompleteReason)
@@ -703,14 +676,4 @@ class CaptureWriter(
         private const val NANOS_PER_MILLISECOND = 1_000_000L
         private val FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS'Z'").withZone(ZoneOffset.UTC)
     }
-}
-
-/** Map every allowed app mode to a fixed token; user-entered recipe text never enters this event. */
-fun Diagnostics.recordBrewPhase(mode: BrewMode, phase: DiagnosticBrewPhase) {
-    val diagnosticMode = when (mode) {
-        BrewMode.ESPRESSO -> DiagnosticBrewMode.ESPRESSO
-        BrewMode.FILTER -> DiagnosticBrewMode.FILTER
-        BrewMode.FRENCH_PRESS -> DiagnosticBrewMode.FRENCH_PRESS
-    }
-    event(DiagnosticEvent.BrewPhaseChanged(diagnosticMode, phase))
 }

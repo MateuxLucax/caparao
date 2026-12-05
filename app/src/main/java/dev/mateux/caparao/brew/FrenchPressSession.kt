@@ -1,11 +1,10 @@
 package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.StepKind
 
-/** French press run state: the steep continues without the scale and finishes when the user taps Done. */
 class FrenchPressSession(
     override val doseGrams: Double,
     override val targetRatio: Double,
@@ -14,7 +13,6 @@ class FrenchPressSession(
     override val targetMaxMs: Long?,
     private val freeWaterGrams: Double? = null,
     private val freeSteepMs: Long? = null,
-    private val filterConfig: FilterConfig = FilterConfig(),
 ) : BrewSession {
     override val guideSteps: List<RecipeStep> = steps.ifEmpty {
         listOf(
@@ -40,10 +38,9 @@ class FrenchPressSession(
         steps = guideSteps,
         targetMinMs = targetMinMs,
         targetMaxMs = targetMaxMs,
-        detectorOverride = FilterDetector(filterConfig, detectLifts = false),
+        detectorOverride = FilterDetector(detectLifts = false),
         weightOverride = ::weightForPhase,
         stepTargetHoldMs = 0L,
-        filterConfig = filterConfig,
         recordReadings = false,
     )
 
@@ -84,7 +81,6 @@ class FrenchPressSession(
 
     private fun weightForPhase(phase: BrewPhase): Double? {
         if (phase != BrewPhase.BREWING) return null
-        // French press yield is settled water rather than a running maximum (#214).
         var tracker = waterTracker
         if (tracker == null) {
             tracker = FrenchPressWaterTracker(startedAtMs ?: currentReading?.atMs ?: 0L)
@@ -170,7 +166,6 @@ class FrenchPressSession(
         val bounded = detected.copy(endedAtMs = end)
         val result = FrenchPressWater.of(readings, bounded.startedAtMs, bounded.endedAtMs)
             ?.let { bounded.copy(yieldGrams = it) } ?: bounded
-        // The saved press curve ends when the carafe first leaves the scale for good (#223).
         val summaryReadings = readings.asSequence()
             .filter { it.atMs in result.startedAtMs..result.endedAtMs && (removalAt == null || it.atMs < removalAt) }
             .mapNotNull { reading -> settled[reading.atMs]?.let { reading.copy(reading = reading.reading.copy(weightGrams = it)) } }

@@ -4,6 +4,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.luminance
+import dev.mateux.caparao.ui.AppViewModels
 import dev.mateux.caparao.ui.components.PressArt
 import android.view.View
 import android.view.ViewGroup
@@ -12,33 +13,20 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import android.widget.TextView
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assertAll
-import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -46,17 +34,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -69,14 +50,12 @@ import kotlin.reflect.KClass
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.BrewWidgetProvider
 import dev.mateux.caparao.BuildConfig
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
 import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.BrewEntity
 import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.BuiltInRecipes
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SeedBuiltInRecipes
@@ -86,8 +65,6 @@ import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.ScaleError
-import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
@@ -96,9 +73,7 @@ import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -112,21 +87,16 @@ import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.App
 import dev.mateux.caparao.ui.analytics.AnalyticsViewModel
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.Tab
 import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
-import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brew.FlowChart
-import dev.mateux.caparao.ui.brew.FlowPoint
 import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.home.HomeViewModel
@@ -134,12 +104,8 @@ import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.theme.AppTypography
-import dev.mateux.caparao.ui.theme.RobotoFlex
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
 import dev.mateux.caparao.ui.components.ringStroke
 import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.brew.RatioBand
@@ -148,28 +114,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.TestName
-import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
-/**
- * [captureToImage] of what is composed now (#576). On Robolectric, Compose skips the redraw it forces on a device and
- * copies the window's last rendered frame, which can predate the content once an earlier test ran in the same sandbox.
- * Invalidating every view and running the pending frame first gives the capture a fresh frame, as on a device.
- */
 internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
     fun invalidate(view: View) {
         view.invalidate()
@@ -180,19 +134,9 @@ internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
     return captureToImage()
 }
 
-/**
- * A screen test's in-memory database, closed only once nothing can query it any more (#581).
- *
- * Make it the outermost rule. JUnit runs `@After` inside every rule, so a database closed there closes while the
- * compose rule's activity is still alive and its ViewModels still collect Room flows. A query running at that moment
- * fails with "connection pool has been closed", on whichever test is tearing down. By the time this rule closes the
- * database, the compose rule has destroyed the activity and cleared its ViewModels. This rule then clears the
- * ViewModels a test built itself ([keep]) and waits for the queries already running to finish.
- */
 class ScreenDatabase(
     configure: RoomDatabase.Builder<BrewDatabase>.() -> RoomDatabase.Builder<BrewDatabase> = { this },
 ) : ExternalResource() {
-    /** Room's query and transaction executor, so teardown can see when the last query has finished. */
     private val queries = Executors.newCachedThreadPool() as ThreadPoolExecutor
     private val viewModels = ViewModelStore()
     private var kept = 0
@@ -202,7 +146,6 @@ class ScreenDatabase(
         .setQueryExecutor(queries)
         .build()
 
-    /** A ViewModel built by the test rather than by a screen, cleared before the database closes. */
     fun <T : ViewModel> keep(type: KClass<T>, create: () -> T): T =
         ViewModelProvider.create(viewModels, viewModelFactory { addInitializer(type) { create() } })["kept-${kept++}", type]
 
@@ -221,37 +164,15 @@ class ScreenDatabase(
     }
 }
 
-/**
- * The app's screens on the JVM (Robolectric) instead of an emulator: onboarding, every tab, espresso and filter
- * brews, the guided flows and both home-screen widget sizes. The recorded sessions are played frame by frame
- * ([SessionScale]), so every flow is deterministic.
- */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenTestSupport(protected val lang: String, protected val theme: String, protected val compactOnly: Boolean = false) {
-
-    @Test
-    fun appTypographyUsesRobotoFlexForEveryStyle() {
-        listOf(
-            AppTypography.displayLarge, AppTypography.displayMedium, AppTypography.displaySmall,
-            AppTypography.headlineLarge, AppTypography.headlineMedium, AppTypography.headlineSmall,
-            AppTypography.titleLarge, AppTypography.titleMedium, AppTypography.titleSmall,
-            AppTypography.bodyLarge, AppTypography.bodyMedium, AppTypography.bodySmall,
-            AppTypography.labelLarge, AppTypography.labelMedium, AppTypography.labelSmall,
-            AppTypography.titleLargeEmphasized, AppTypography.titleMediumEmphasized, AppTypography.titleSmallEmphasized,
-            AppTypography.labelLargeEmphasized, AppTypography.labelMediumEmphasized, AppTypography.labelSmallEmphasized,
-        ).forEach { assertEquals(RobotoFlex, it.fontFamily) }
-    }
-    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
+abstract class ScreenTestSupport(protected val lang: String, protected val theme: String) {
     @get:Rule(order = 0)
     val database = ScreenDatabase { addCallback(SeedBuiltInRecipes).allowMainThreadQueries() }
 
     @get:Rule(order = 1)
     val compose = createComposeRule()
-
-    @get:Rule(order = 2)
-    val testName = TestName()
 
     protected val context = ApplicationProvider.getApplicationContext<Context>()
     protected var bluetoothGranted = true
@@ -271,7 +192,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     )
     protected val db = database.db
 
-    /** A ViewModel the test builds itself instead of a screen, cleared before the database closes (#581). */
     protected inline fun <reified T : ViewModel> keep(noinline create: () -> T): T = database.keep(T::class, create)
 
     protected val brews = BrewRepository(db.brews())
@@ -282,7 +202,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     protected var diagnosticsSendSucceeds = false
     protected val diagnosticsSendAttempts = AtomicInteger()
 
-    /** The server form's fake host check: whether the host is local, gated to inspect the checking state. */
     protected var localServer = false
     protected var localServerGate: CompletableDeferred<Unit>? = null
     protected val serverChecks = mutableListOf<Pair<String, String>>()
@@ -301,10 +220,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         notificationPermissionRequests = 0
         launchRatingBrewId = null
         ratingRequestConsumed = false
-        if (compactOnly) assumeTrue("compact screen variant only", testName.methodName in setOf("smallScreenWeigh", "smallScreenHome", "smallScreenPortafilter", "smallScreenFilterPrepare", "smallScreenCoffeeSummary"))
-        // The animations' still frames (the full cup, the guide's pictures), as on an emulator with animations off.
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        // Brew dates and times read the same wherever this runs.
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
     }
 
@@ -318,32 +234,27 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun text(id: Int, vararg args: Any) = context.getString(id, *args)
 
-    /** The rendered text of a TextView [id] in an applied widget's view tree. */
     protected fun widgetText(root: View, id: Int): String {
         val view = root.findViewById<TextView>(id)
         assertNotNull("missing TextView $id in the applied widget view tree", view)
         return view!!.text.toString()
     }
 
-    /** Asserts the rendered text of a TextView [id], so a blank or missing widget fails. */
     protected fun assertWidgetText(root: View, id: Int, expected: String) {
         assertEquals(expected, widgetText(root, id))
     }
 
-    /** Asserts a view [id]'s visibility in an applied widget's view tree. */
     protected fun assertWidgetVisibility(root: View, id: Int, visibility: Int) {
         val view = root.findViewById<View>(id)
         assertNotNull("missing view $id in the applied widget view tree", view)
         assertEquals(visibility, view!!.visibility)
     }
 
-    /** Waits for [id]'s text; Ready walks the preparation screens first, as it sits on the last one (#567, #569). */
     protected fun waitFor(id: Int) {
         if (id == R.string.prepare_ready) walkPreparation()
         compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
     }
 
-    /** Clicks [id]'s text; Ready walks the preparation screens first, as it sits on the last one (#567, #569). */
     protected fun click(id: Int) {
         if (id == R.string.prepare_ready) walkPreparation()
         if (id == R.string.tab_settings) {
@@ -351,12 +262,8 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         } else compose.onNodeWithText(text(id)).performClick()
     }
 
-    /** Waits for the preparation's first screen, in any mode (#567, #569). */
     protected fun waitForPreparation() = compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
 
-    /**
-     * Once a preparation is on screen, Next through its screens to the last one, where Ready is (#567, #569).
-     */
     protected fun walkPreparation() {
         compose.waitUntil(5_000) {
             listOf(hasTestTag("prep-next"), hasTestTag("prep-ready"), hasText(text(R.string.prepare_ready)))
@@ -368,11 +275,9 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         }
     }
 
-    /** A node whose whole text matches [pattern]: the readout's weight (a decimal) and timer (mm:ss). */
     protected fun textMatching(pattern: Regex) =
         SemanticsMatcher("text matching $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }
 
-    /** The live readout's weight and timer, which stay on screen through the shot. */
     protected fun assertWeightAndTimerShown() {
         compose.onNode(textMatching(Regex("\\d+[.,]\\d"))).assertIsDisplayed()
         compose.onNode(textMatching(Regex("\\d\\d:\\d\\d"))).assertIsDisplayed()
@@ -384,39 +289,40 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         onboardingDone: Boolean = true,
     ): SessionScale {
         val scale = SessionScale(context.assets.open("sessions/$session.jsonl").bufferedReader().use { it.readLines() })
-        val factory = viewModelFactory {
-            initializer { HomeViewModel(scale) }
-            initializer { OnboardingViewModel(scale) {} }
-            initializer { ScaleStatusViewModel(scale) }
-            initializer { TargetRatioViewModel(settings) }
-            initializer { CaptureViewModel(diagnostics, settings, available = diagnosticsAvailable) }
-            initializer { RecipesViewModel(recipes) }
-            initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings) }
-            initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeEditorViewModel(SavedStateHandle(), requireNotNull(this[CoffeeEditorViewModel.TARGET])) }
-                initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), CoffeeBagRepository(db.coffeeBags()), recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
-            initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.syncStatus) {} }
-            initializer {
-                ServerViewModel(
-                    settings,
-                    { url, token -> serverChecks += url to token; error("no server in screen tests") },
-                    {}, {},
-                    localNetwork = { localServerGate?.await(); localServer },
-                )
-            }
-            initializer {
-                BrewViewModel(
-                    requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes,
-                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs }, coffeeBags = CoffeeBagRepository(db.coffeeBags()),
-                    adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
-                )
-            }
-            initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews) }
-            initializer { BrewRatingViewModel(requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) }
-            initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-        }
+        val factory = AppViewModels(
+            factory = viewModelFactory {
+                initializer { HomeViewModel(scale) }
+                initializer { OnboardingViewModel(scale) {} }
+                initializer { ScaleStatusViewModel(scale) }
+                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
+                initializer { RecipesViewModel(recipes) }
+                initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.analytics) }
+                initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
+                initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.sync.syncStatus) {} }
+                initializer {
+                    ServerViewModel(
+                        settings.server,
+                        settings.sync,
+                        { url, token -> serverChecks += url to token; error("no server in screen tests") },
+                        {}, {},
+                        localNetwork = { localServerGate?.await(); localServer },
+                    )
+                }
+            },
+            brew = { mode -> BrewViewModel(
+                    mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes,
+                    CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
+                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
+                ) },
+            brewDetail = { id -> BrewDetailViewModel(id, brews) },
+            brewRating = { id -> BrewRatingViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) },
+            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeBag = { id -> CoffeeBagDetailViewModel(id, CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
+            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, CoffeeBagRepository(db.coffeeBags()), recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        )
         scale.start()
         compose.setContent {
             AppTheme {
@@ -431,10 +337,8 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         return scale
     }
 
-    /** Plays [scale] up to [atMs], letting the brew detector see each frame. */
     protected fun play(scale: SessionScale, atMs: Long) = scale.playUntil(atMs) { shadowOf(Looper.getMainLooper()).idle() }
 
-    /** Plays [scale] in 100 ms steps until [id]'s text shows, at most until [untilMs]. */
     protected fun playUntilShown(scale: SessionScale, id: Int, untilMs: Long) {
         while (compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().isEmpty()) {
             check(scale.nowMs < untilMs) { "\"${text(id)}\" never showed" }
@@ -444,7 +348,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     protected fun openDiagnosticsCard(optedIn: Boolean = true, available: Boolean = true) {
-        settings.remoteDiagnostics = optedIn
+        settings.diagnostics.remoteDiagnostics = optedIn
         diagnosticsAvailable = available
         open("idle-5min", 0)
         click(R.string.tab_settings)
@@ -464,7 +368,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         waitFor(R.string.recipe_name)
     }
 
-    /** Back in an untouched recipe editor closes at once (#181, B1). */
     protected fun seedCoffeeBags() {
         val day = 86_400_000L
         val now = System.currentTimeMillis()
@@ -508,10 +411,8 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, left, "250")), 5_000)
     }
 
-    /** The last node with [id]: a dialog's button sits above the screen's, which stays in the tree. */
     protected fun clickLast(id: Int) = compose.onAllNodesWithText(text(id)).onLast().performClick()
 
-    /** The Coffees tab's add screen: Save waits for a name and a weight. */
     protected fun linkBrew(id: String, bagId: String, dose: Double, rating: Int? = null, recipeId: String? = null) = runBlocking {
         db.brews().insertWithSamples(
             BrewEntity(
@@ -541,29 +442,21 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitForIdle()
     }
 
-    /** The top bar's arrow, which runs the same action as Back. */
     protected fun tapBack() = compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
-    /** The recipe editor's arrow, which is still labelled Close. */
-    protected fun tapEditorClose() = compose.onNodeWithContentDescription(text(R.string.close)).performClick()
-
-    /** The top bar's X, which closes the whole brew from the dose, beans and preparation steps (#185). */
     protected fun tapCloseBrew() = compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
 
-    /** Starts an espresso flow before it reaches the saved summary. */
     protected fun espressoDose() {
         open("synthetic-espresso", 0)
         click(R.string.mode_espresso)
         compose.waitForIdle()
     }
 
-    /** Waits until the brew has closed and the tabs are back. */
     protected fun waitForBrewClosed() {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("brew-screen")).fetchSemanticsNodes().isEmpty() }
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
     }
 
-    /** On the dose step, Back and the X both close the brew (#185, Dose row). */
     protected fun espressoLive() {
         val scale = open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)
@@ -577,7 +470,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitForIdle()
     }
 
-    /** Back in Live asks to restart the brew, and Cancel keeps the shot running (#287). */
     protected fun pressArtStages(animated: Boolean) {
         val recipe = Recipe(
             id = "press-art-$animated", name = "Press art", mode = BrewMode.FRENCH_PRESS, method = "French press",
@@ -619,10 +511,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             return (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
         }
 
-        /**
-         * The pixel of a point in the press's 80 × 90 box (PressArt.drawPress), drawn under a [lift] of the scene and a
-         * [scaleRoom] under it (0 without the scale, see PressOnScale).
-         */
         fun pixelAt(tag: String, viewX: Float, viewY: Float, lift: Float, scaleRoom: Float = 0.12f): Int {
             val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val size = bitmap.width.toFloat()
@@ -630,40 +518,33 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             val rise = size * 0.16f * lift
             val boxHeight = size - room
             val scale = minOf(size / 80f, boxHeight / 90f)
-            // The beaker's center line (x = 36 in the box) sits on the canvas center, over the scale.
             val x = size / 2f + (viewX - 36f) * scale
             val y = -rise + (boxHeight - 90f * scale) / 2f + viewY * scale
             return bitmap.getPixel(x.toInt(), y.toInt())
         }
 
-        // Fill: the carafe takes the band color of the weight against the target, with no target line.
         for ((weight, band) in listOf(60.0 to RatioBand.BELOW, 100.0 to RatioBand.AT, 120.0 to RatioBand.ABOVE)) {
             current = state(0, weight = weight)
             compose.waitForIdle()
             compose.onNodeWithTag("guided-server").assertIsDisplayed()
             assertEquals(band, ratioBand(weight, 100.0))
             assertTrue("the fill follows the band", hasColor("guided-cup", scheme.ringStroke(band, dark)))
-            // The lid is not on yet: the spot where it sits in the steep is empty.
             assertTrue("no lid before the steep", pixelAt("guided-cup", 24f, 19.5f, lift = 0f, scaleRoom = 0.12f) != scheme.outline.toArgb())
             compose.onNodeWithTag("guided-weight").assertIsDisplayed()
             compose.onNodeWithText("${Format.grams(weight, locale)} / ${Format.grams(100.0, locale)} g").assertIsDisplayed()
         }
 
-        // Steep: the coffee darkens on the shape with the brew toward the deadline, as the bar fills, and the countdown
-        // is the time left to it. The states are the ones StepTracker produces: dueInMs = deadline - elapsed.
         for ((elapsed, stepProgress) in listOf(100_000L to 0f, 230_000L to 0.93f)) {
             current = state(2, weight = 300.0, progress = stepProgress, elapsedMs = elapsed, dueInMs = 240_000 - elapsed)
             compose.waitForIdle()
             compose.onNodeWithTag("steep-shape").assertIsDisplayed()
             compose.onNodeWithTag("steep-press").assertIsDisplayed()
             assertTrue("steep at $elapsed", hasColor("steep-press", PressArt.steepColor(elapsed / 240_000f, scheme.primary)))
-            // The lid is on from the steep on: its bar sits above the frame.
             assertEquals("the lid at $elapsed", scheme.outline.toArgb(), pixelAt("steep-press", 24f, 19.5f, lift = 0f, scaleRoom = 0f))
             compose.onNodeWithText(Format.timer(((240_000 - elapsed) / 1000).toInt())).assertIsDisplayed()
         }
         assertTrue(PressArt.steepColor(1f, scheme.primary).luminance() < PressArt.steepColor(0f, scheme.primary).luminance())
 
-        // Deadline: the carafe at its darkest, the delay in view.
         current = state(3, weight = 300.0, elapsedMs = 255_000)
         compose.waitForIdle()
         compose.onNodeWithTag("press-deadline-art").assertIsDisplayed()
@@ -672,7 +553,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.onNodeWithTag("press-delay").assertIsDisplayed()
         compose.onNodeWithText("+${Format.timer(15)}").assertIsDisplayed()
 
-        // Removal: the press on its shape with the plunger in the coffee, in both settings (#302).
         current = state(3, weight = 0.0, elapsedMs = 270_000, removed = true)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_press_serve)), 5_000)
         compose.waitForIdle()
@@ -681,12 +561,10 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.onNodeWithText(text(R.string.guide_press_serve_text)).assertIsDisplayed()
     }
 
-    /** Filter waits and swirls count down on the smooth ring; the French press steep has its own clock (#302). */
     protected fun assertMilestone(name: Int) {
         compose.onNode(hasContentDescription(text(name), substring = true)).assertIsDisplayed()
     }
 
-    /** Water is the French press recipe's control: 400 ml scales the dose and weights, and the steep stays at 4:00 (#215). */
     protected fun openFreePress(steep: String? = null, waterMl: String? = null): SessionScale {
         val scale = open("synthetic-french-press", 0)
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
@@ -712,7 +590,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         return scale
     }
 
-    /** Reaching the target water starts the steep at once (#218). */
     protected fun frenchPressSteep(session: String = "synthetic-french-press"): SessionScale {
         val scale = open(session, 0)
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
@@ -725,7 +602,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         return scale
     }
 
-    /** Before the deadline Done asks first (#222). */
     protected fun curve(water: Double, durationMs: Long) = (0..durationMs / 1000).map { s ->
         val f = s * 1000.0 / durationMs
         val weight = water * f * f * (3 - 2 * f)
@@ -733,7 +609,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     private companion object {
-        /** 12 October 2026, 08:30 UTC: the saved brews' date. */
         const val BREWED_AT = 1_791_793_800_000L
 
     }

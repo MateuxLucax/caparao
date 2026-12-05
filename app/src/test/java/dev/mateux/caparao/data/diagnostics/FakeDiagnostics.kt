@@ -3,7 +3,6 @@ package dev.mateux.caparao.data.diagnostics
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Records every call for assertions; byte arrays are copied so a later mutation cannot change what was reported. */
 class FakeDiagnostics : Diagnostics {
     val events = CopyOnWriteArrayList<DiagnosticEvent>()
     val notifications = CopyOnWriteArrayList<ByteArray>()

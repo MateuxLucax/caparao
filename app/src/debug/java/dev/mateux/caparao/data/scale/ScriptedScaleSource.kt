@@ -1,7 +1,6 @@
 package dev.mateux.caparao.data.scale
 
 import android.os.SystemClock
-import dev.mateux.caparao.model.ScaleBattery
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.ScaleState
@@ -20,7 +19,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
-/** Plays scenario events as valid Dot frames. JVM tests can advance its clock without sleeping. */
 class ScriptedScaleSource(
     private val scope: CoroutineScope,
     json: String,
@@ -28,7 +26,7 @@ class ScriptedScaleSource(
     startPaused: Boolean = false,
     private val autoRun: Boolean = true,
     private val monotonicMs: () -> Long = SystemClock::elapsedRealtime,
-) : ScaleSource, ScaleClock {
+) : ScaleSource {
     init {
         require(speed.isFinite() && speed > 0.0)
     }
@@ -58,8 +56,7 @@ class ScriptedScaleSource(
     private var timerElapsedMs = 0L
     private var timerStartedAtMs = 0L
 
-    /** Scenario time for the detector; follows the virtual clock in tests and device time during playback. */
-    override val nowMs: Long
+    val nowMs: Long
         get() = if (autoRun && started && !paused) clockMs + ((monotonicMs() - startedAtMs) * playbackSpeed).toLong() else clockMs
 
     val position: JSONObject
@@ -105,7 +102,6 @@ class ScriptedScaleSource(
         }
     }
 
-    /** Apply all scheduled events through [targetMs], without waiting for wall time. */
     @Synchronized
     fun advanceTo(targetMs: Long) {
         require(targetMs >= clockMs) { "Scenario time cannot move backwards" }
@@ -118,7 +114,6 @@ class ScriptedScaleSource(
         startedAtMs = monotonicMs()
     }
 
-    /** Advance virtual time by [deltaMs]. */
     @Synchronized
     fun advance(deltaMs: Long) {
         advanceTo(nowMs + deltaMs)
@@ -173,7 +168,6 @@ class ScriptedScaleSource(
         weight(weightGrams, timerSeconds(), overload = false)
     }
 
-    /** Injects a named exceptional event, such as `drop`, `overload`, or `connection_failed`. */
     @Synchronized
     fun inject(type: String, data: JSONObject = JSONObject()) {
         if (type == "tare") tare() else apply(ScenarioEvent(clockMs, type, data))
@@ -191,8 +185,6 @@ class ScriptedScaleSource(
                     if (remaining <= 0) break
                     delay((remaining / playbackSpeed).toLong().coerceIn(1L, 25L))
                 }
-                // Never hold the lock across delay. An API call may have applied this event while we waited,
-                // and loadScenario may have replaced the scenario, so check both under the lock.
                 synchronized(this@ScriptedScaleSource) {
                     if (isActive && events.getOrNull(nextEvent) === event) {
                         clockMs = event.atMs

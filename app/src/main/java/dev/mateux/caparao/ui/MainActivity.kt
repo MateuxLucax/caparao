@@ -32,17 +32,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * The app's launcher activity, moved into the UI layer by the compatibility reset (#396). Its name is public (launcher
- * shortcuts and the widget); from the first Play upload on, do not move or rename it.
- */
 class MainActivity : ComponentActivity() {
     internal val navEntryStoreProvider by lazy { ViewModelStoreProvider(this, "navigation-entries") }
     private val container get() = (application as CaparaoApplication).container
     internal var configurationChange: () -> Boolean = { isChangingConfigurations }
     private val debugHooks get() = (application as CaparaoApplication).debugHooks
 
-    /** Waiting for the answer to the Bluetooth permission request. */
     private var permissionResult: CompletableDeferred<Boolean>? = null
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -50,10 +45,8 @@ class MainActivity : ComponentActivity() {
         permissionResult = null
     }
 
-    /** Waiting for the answer to the local network permission request. */
     private var localNetworkResult: CompletableDeferred<Boolean>? = null
 
-    /** Denied with "don't ask again": the system no longer shows the prompt, only the app's settings can grant it. */
     private var localNetworkDeniedForGood = false
 
     private val localNetworkRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -62,9 +55,7 @@ class MainActivity : ComponentActivity() {
         localNetworkResult = null
     }
 
-    /** A launcher shortcut (#116) asked for a destination that [App] has not applied yet; null once it has. */
     private val requestedShortcut = MutableStateFlow<LauncherShortcut?>(null)
-    /** A reminder notification asked MainActivity to show this brew's rating screen. */
     private val requestedRating = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,9 +85,9 @@ class MainActivity : ComponentActivity() {
             val ratingBrewId by requestedRating.collectAsStateWithLifecycle()
             AppTheme {
                 App(
-                    container.viewModelFactory,
+                    container.viewModels,
                     container.scale,
-                    container.settings.onboardingDone,
+                    container.settings.onboarding.onboardingDone,
                     actions,
                     BuildConfig.VERSION_NAME,
                     shortcut = shortcut,
@@ -109,7 +100,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A shortcut tapped while the task is alive: MainActivity is singleTop, so the system delivers it here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -119,14 +109,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        // A consumed shortcut is saved as absent, so a rotation or a restored process does not apply it again.
         outState.putString(STATE_SHORTCUT, requestedShortcut.value?.id)
         outState.putString(STATE_RATING, requestedRating.value)
     }
 
     private fun shortcutConsumed() {
         requestedShortcut.value = null
-        // The launch intent outlives the activity that consumed it: drop the action so a later re-creation cannot read it.
         intent?.action = null
     }
 
@@ -136,10 +124,6 @@ class MainActivity : ComponentActivity() {
         intent?.removeExtra(EXTRA_RATING_BREW_ID)
     }
 
-    /**
-     * Keeps the screen on while the scale is connected: hands are busy with the coffee, and a sleeping phone drops the
-     * connection, which lets the scale go to sleep too.
-     */
     private fun keepScreenOnWhileConnected() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -154,7 +138,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // The watch mirrors the phone only while the app is visible, like the scale connection (#92).
     override fun onStart() {
         super.onStart()
         container.diagnostics.event(DiagnosticEvent.AppForeground)
@@ -178,7 +161,6 @@ class MainActivity : ComponentActivity() {
         if (!changingConfigurations) container.scale.stop()
     }
 
-    /** The system's "turn on Bluetooth?" dialog. It needs BLUETOOTH_CONNECT; without it, the settings are the way. */
     private fun enableBluetooth() {
         if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
             startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
@@ -198,7 +180,6 @@ class MainActivity : ComponentActivity() {
         return result.await()
     }
 
-    /** Android 17+ local network access for a server on the LAN (#101). */
     private suspend fun requestLocalNetwork(): Boolean {
         if (LocalNetwork.isGranted(this)) return true
         if (localNetworkDeniedForGood) {
@@ -226,7 +207,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         val BLUETOOTH_PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
-        /** The shortcut still pending in the saved instance state (#116). */
         private const val STATE_SHORTCUT = "shortcut"
         private const val STATE_RATING = "rating_brew_id"
         const val ACTION_RATE_BREW = "dev.mateux.caparao.action.RATE_BREW"
@@ -236,7 +216,6 @@ class MainActivity : ComponentActivity() {
             takeIf { action == ACTION_RATE_BREW }?.getStringExtra(EXTRA_RATING_BREW_ID)?.takeIf(String::isNotBlank)
     }
 
-    /** Waiting for the answer to the first Notifications permission request. */
     private var notificationsPermissionResult: CompletableDeferred<Boolean>? = null
 
     private val notificationsPermissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

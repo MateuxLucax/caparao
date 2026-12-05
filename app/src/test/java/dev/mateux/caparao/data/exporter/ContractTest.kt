@@ -11,10 +11,6 @@ import org.junit.Test
 import java.io.File
 import kotlin.math.roundToLong
 
-/**
- * The body [ExporterClient] builds must continue to match the client fixtures copied from the canonical exporter
- * contract: a brew equal to each valid example serializes to that example, and the keys match the schema.
- */
 class ContractTest {
     private fun read(path: String) = JSONObject(
         requireNotNull(javaClass.getResourceAsStream("/contract/$path")) { "missing contract fixture: $path" }
@@ -28,12 +24,10 @@ class ContractTest {
             .sorted()
     }
 
-    // Compiled against android.jar's org.json, which has keys() but not keySet().
     private fun JSONObject.keyNames(): Set<String> = keys().asSequence().toSet()
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }.toSet()
 
-    /** The brew and curve a contract example describes, as the app stores them. */
     private fun brewOf(json: JSONObject): Pair<Brew, List<BrewSample>> {
         val started = json.getLong("started_at_ms")
         val brew = Brew(
@@ -61,7 +55,6 @@ class ContractTest {
         return brew to samples
     }
 
-    /** Structural equality; numbers by value, so `0`, `0.0` and a BigDecimal `0.0` are equal. */
     private fun assertJsonEquals(path: String, expected: Any?, actual: Any?) {
         when (expected) {
             is JSONObject -> {
@@ -91,7 +84,6 @@ class ContractTest {
         files.forEach { name ->
             val expected = read("valid/$name")
             val (brew, samples) = brewOf(expected)
-            // Through a string, as on the wire.
             val actual = JSONObject(ExporterClient.body(brew, samples).toString())
             assertJsonEquals(name, expected, actual)
         }
@@ -103,7 +95,6 @@ class ContractTest {
         val brew = Brew("a3c1d7e4-8f20-4b6a-b5d9-1e7c3a9f0b24", BrewMode.FILTER, 1_792_935_000_000, 195_000, 15.0, 250.0, null, 1.3, 4.8, false)
         val body = JSONObject(ExporterClient.body(brew, listOf(BrewSample(0, 0.0, 0.0))).toString())
 
-        // Without notes, exactly the required keys: servers that predate the notes still accept it.
         assertEquals(schema.getJSONArray("required").strings(), body.keyNames())
 
         val noted = brew.copy(recipeName = "V60", coffee = "Caparaó", grind = "22", waterTempCelsius = 94, rating = 4, notes = "Sweet")

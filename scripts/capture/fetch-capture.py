@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Download a Sentry capture and validate it for ReplayScaleSource."""
 import argparse
 import gzip
 import io
@@ -51,7 +50,6 @@ def api_get(url, token):
 
 
 def convert_capture(data):
-    """Validate the versioned diagnostic stream, retaining the original notification chunks."""
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as compressed:
         raw = compressed.read(MAX_CAPTURE_BYTES + 1)
     if len(raw) > MAX_CAPTURE_BYTES:

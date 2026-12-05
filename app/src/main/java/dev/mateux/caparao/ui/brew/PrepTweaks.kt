@@ -65,12 +65,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
+import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.GrindInputDialog
+import dev.mateux.caparao.ui.components.Stepper
+import dev.mateux.caparao.ui.components.StepperDefaults
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
@@ -79,7 +83,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** What the preparation screens change for this brew (#568). */
 class PrepTweakActions(
     val setGrind: (Int) -> Unit = {},
     val stepGrind: (Int) -> Unit = {},
@@ -88,14 +91,9 @@ class PrepTweakActions(
     val confirmDose: (Double) -> Unit = {},
     val tare: () -> Unit = {},
     val stepRinseTarget: (Int) -> Unit = {},
-    /** Settings allows the phone to buzz, as on the beans step. */
     val vibrate: Boolean = false,
 )
 
-/**
- * The grind for this brew, large, with − and + and the number to tap and type; the water temperature under it when the
- * recipe has one. A changed number rolls up or down to its new value.
- */
 @Composable
 internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     val recipe = state.recipe ?: return
@@ -105,16 +103,19 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     var typing by rememberSaveable { mutableStateOf(false) }
     val name = stringResource(R.string.recipe_grind)
     val typeLabel = stringResource(R.string.prep_grind_type)
-    Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = 8.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = Spacing.small)) {
+        Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(name, style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalIconButton(
-                    onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(-1) },
-                    shapes = IconButtonDefaults.shapes(),
-                    enabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
-                    modifier = Modifier.size(48.dp).testTag("grind-less"),
-                ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
+            Stepper(
+                name,
+                onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(-1) },
+                onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(1) },
+                lessEnabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
+                moreEnabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
+                lessModifier = Modifier.testTag("grind-less"),
+                moreModifier = Modifier.testTag("grind-more"),
+                colors = StepperDefaults.onPrimaryContainerColors(),
+            ) {
                 val value = recipe.grind?.toString() ?: "–"
                 AnimatedContent(
                     recipe.grind ?: 0,
@@ -136,47 +137,41 @@ internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
                     Text(
                         if (shown == 0) "–" else shown.toString(),
                         style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(700, 85)),
-                        color = colors.onPrimaryContainer,
+                        color = if (shown == 0) colors.onPrimaryContainer.copy(alpha = 0.6f) else colors.onPrimaryContainer,
                         textAlign = TextAlign.Center,
                     )
                 }
-                FilledTonalIconButton(
-                    onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(1) },
-                    shapes = IconButtonDefaults.shapes(),
-                    enabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
-                    modifier = Modifier.size(48.dp).testTag("grind-more"),
-                ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name)) }
             }
-            Text(stringResource(R.string.prep_grind_hint), style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
         }
     }
     recipe.waterTempCelsius?.let { temp ->
         val tempName = stringResource(R.string.recipe_temp_short)
         val text = "$temp ${stringResource(R.string.unit_celsius)}"
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(-1) },
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp).testTag("temp-less"),
-            ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, tempName)) }
-            Text(
-                text,
-                Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
-                style = MaterialTheme.typography.titleMedium.merge(TabularFlex),
-                color = colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            FilledTonalIconButton(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(1) },
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp).testTag("temp-more"),
-            ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, tempName)) }
+        Surface(color = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large, modifier = Modifier.padding(top = Spacing.small)) {
+            Column(Modifier.padding(Spacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tempName, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                Stepper(
+                    tempName,
+                    onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(-1) },
+                    onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(1) },
+                    buttonSize = 40.dp,
+                    lessModifier = Modifier.testTag("temp-less"),
+                    moreModifier = Modifier.testTag("temp-more"),
+                ) {
+                    Text(
+                        text,
+                        Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
+                        style = MaterialTheme.typography.titleLarge.merge(TabularFlex),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
     if (typing) GrindInputDialog(recipe.grind, onDone = { actions.setGrind(it); typing = false }, onDismiss = { typing = false })
 }
 
-/** The dose for this brew, half a gram at a time, with what it yields at the brew's ratio. Use goes on to the beans. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: () -> Unit) {
@@ -192,16 +187,21 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("dose-sheet"),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge).padding(bottom = Spacing.large).navigationBarsPadding().testTag("dose-sheet"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             Text(stringResource(R.string.prep_dose_title), style = MaterialTheme.typography.titleLarge)
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.extraLarge) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = { step(-0.5) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp).testTag("dose-less")) {
-                        Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
-                    }
+                Stepper(
+                    name,
+                    onLess = { step(-0.5) },
+                    onMore = { step(0.5) },
+                    modifier = Modifier.padding(Spacing.medium),
+                    lessModifier = Modifier.testTag("dose-less"),
+                    moreModifier = Modifier.testTag("dose-more"),
+                    colors = StepperDefaults.onPrimaryContainerColors(),
+                ) {
                     Text(
                         "${Format.grams(dose, locale)} $g",
                         Modifier.widthIn(min = 140.dp).testTag("dose-value"),
@@ -209,9 +209,6 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         textAlign = TextAlign.Center,
                     )
-                    FilledTonalIconButton(onClick = { step(0.5) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp).testTag("dose-more")) {
-                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name))
-                    }
                 }
             }
             val total = Format.grams(dose * state.targetRatio, locale)
@@ -220,7 +217,7 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 OutlinedButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp)) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -232,11 +229,6 @@ internal fun DoseSheet(state: BrewUiState, onUse: (Double) -> Unit, onDismiss: (
     }
 }
 
-/**
- * Bringing the beans to a new dose (#568): how much to remove or add, the live weight against the new dose on a ring,
- * Tare for the container, and Done with what the scale reads. The first reach of the dose springs the ring and Done and
- * buzzes if Settings allows, as the beans step does (#198); a scale jittering around it stays quiet after that.
- */
 @Composable
 internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, onDone: (Double) -> Unit, vibrate: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
@@ -244,7 +236,6 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     val weighed = state.dose ?: target
     val difference = Format.grams(abs(weighed - target), locale)
     val progress by animateFloatAsState((state.weightGrams / target).coerceIn(0.0, 1.0).toFloat(), Motion.standard(), label = "trim")
-    // Within a tenth of a gram, as the scale reads it.
     val reached = state.connected && abs(state.weightGrams - target) < 0.05
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
@@ -265,9 +256,9 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
         doneScale.snapTo(1.06f)
         doneScale.animateTo(1f, bounce)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp).testTag("trim-dose")) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.extraLarge).testTag("trim-dose")) {
         val ringSize = minOf(240.dp, maxHeight * 0.4f)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(
                 stringResource(if (target < weighed) R.string.prep_trim_remove else R.string.prep_trim_add, difference),
                 Modifier.testTag("trim-title"),
@@ -300,8 +291,8 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
                     Text(stringResource(R.string.weigh_of, Format.grams(target, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = 8.dp).height(56.dp).testTag("trim-tare"), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = 8.dp))
+            FilledTonalButton(onClick = onTare, Modifier.padding(top = Spacing.small).height(56.dp).testTag("trim-tare"), enabled = state.connected) {
+                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
                 Text(stringResource(R.string.tare))
             }
             Spacer(Modifier.weight(1f))
@@ -317,11 +308,6 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     }
 }
 
-/**
- * The filter rinse (#569): the water poured on the paper since the screen opened, on a ring against the target, with
- * − and + for this brew only. Nothing tares here (#202). The first reach springs the ring and buzzes if Settings
- * allows; Next never waits for it.
- */
 @Composable
 internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
@@ -344,10 +330,9 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
         pulse.animateTo(1.08f, bounce)
         pulse.animateTo(1f, bounce)
     }
-    // One TalkBack node for the ring: what was poured of the target, not two separate numbers.
     val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
     Box(
-        Modifier.padding(top = 4.dp).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
+        Modifier.padding(top = Spacing.extraSmall).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
             .testTag("rinse-ring").clearAndSetSemantics { contentDescription = ringDescription },
         contentAlignment = Alignment.Center,
     ) {
@@ -380,7 +365,7 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
         ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
         Text(
             "$name $text",
-            Modifier.widthIn(min = 120.dp).padding(horizontal = 4.dp).testTag("rinse-target"),
+            Modifier.widthIn(min = 120.dp).padding(horizontal = Spacing.extraSmall).testTag("rinse-target"),
             style = MaterialTheme.typography.titleSmall.merge(TabularFlex),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -394,7 +379,6 @@ internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: 
     }
 }
 
-/** "Save to the coffee's adjustment?" with what would change; dismissing it stays on the screen (#568). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SaveAdjustmentSheet(state: BrewUiState, prompt: SavePrompt, onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
@@ -409,13 +393,13 @@ internal fun SaveAdjustmentSheet(state: BrewUiState, prompt: SavePrompt, onAnswe
     val bag = state.bags.firstOrNull { it.id == state.bagId }?.name.orEmpty()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding().testTag("save-adjustment-sheet"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge).padding(bottom = Spacing.large).navigationBarsPadding().testTag("save-adjustment-sheet"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(stringResource(R.string.prep_save_title), style = MaterialTheme.typography.titleLarge)
             Text(changes, Modifier.testTag("save-adjustment-changes"), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.prep_save_text, bag), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.small), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 OutlinedButton(onClick = { onAnswer(false) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp).testTag("save-adjustment-once")) {
                     Text(stringResource(R.string.prep_save_once))
                 }

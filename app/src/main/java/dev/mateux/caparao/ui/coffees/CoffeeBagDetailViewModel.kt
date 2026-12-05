@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.coffees
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -19,13 +18,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
-/** A recipe the bag was brewed with and what this coffee changes in it; null when it follows the recipe. */
 data class RecipeAdjustment(val recipe: Recipe, val adjustment: BagRecipeAdjustment?)
 
-/** Whether the adjustment changes anything; one put back to the recipe keeps its row, with nothing in it. */
 val BagRecipeAdjustment.overrides: Boolean get() = grind != null || waterTempCelsius != null || doseGrams != null || tuned
 
-/** One coffee bag: what is left, the brews that used it, and finishing or deleting it (#290, C4 and C5). */
 class CoffeeBagDetailViewModel(
     private val id: String,
     private val bags: CoffeeBagRepository,
@@ -33,7 +29,6 @@ class CoffeeBagDetailViewModel(
     recipes: RecipeRepository,
     private val adjustments: BagRecipeAdjustmentRepository,
 ) : ViewModel() {
-    /** Null while loading, and once the bag is deleted. */
     val bag: StateFlow<CoffeeBag?> = bags.observe(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val brews: StateFlow<List<Brew>> = brews.forBag(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -53,7 +48,6 @@ class CoffeeBagDetailViewModel(
         viewModelScope.launch { bags.restoreUseEntry(id, entry) }
     }
 
-    /** The recipes this bag has been brewed with, newest brew first, each with its adjustment if it has one (#462). */
     val recipeAdjustments: StateFlow<List<RecipeAdjustment>> =
         combine(brews.forBag(id), recipes.recipes, adjustments.forBag(id)) { brewed, all, adjusted ->
             (brewed.mapNotNull { it.recipeId } + adjusted.map { it.recipeId }).distinct().mapNotNull { recipeId ->
@@ -72,12 +66,7 @@ class CoffeeBagDetailViewModel(
         it.grind != null || it.waterTempCelsius != null || it.doseGrams != null
     }
 
-    /** The brews keep their coffee name; the screen closes once this is called. */
     fun delete() {
         viewModelScope.launch { bags.delete(id) }
-    }
-
-    companion object {
-        val BAG_ID = object : CreationExtras.Key<String> {}
     }
 }

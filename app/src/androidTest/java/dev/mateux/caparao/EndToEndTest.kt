@@ -8,23 +8,22 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.ui.Destination
 import dev.mateux.caparao.ui.MainActivity
@@ -49,11 +48,6 @@ import kotlinx.coroutines.Dispatchers
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 
-/**
- * Scale to server on the emulator: the synthetic espresso is replayed as the scale, recorded by the brew screen,
- * saved, and uploaded by WorkManager to the server given in the `server_url` and `token` arguments. Run by
- * scripts/e2e.sh, which starts the pinned exporter and then checks what it received; skipped otherwise.
- */
 @OptIn(ExperimentalTestApi::class)
 class EndToEndTest {
     @get:Rule
@@ -64,12 +58,11 @@ class EndToEndTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    /** Read the active brew ViewModel through its Navigation 3 entry owner. */
     private fun MainActivity.brewViewModel(mode: BrewMode): BrewViewModel? {
         val key = Destination.Brew(mode)
         val owner = navEntryStoreProvider.getOrCreateOwner("$key:${key::class}")
-        val extras = MutableCreationExtras(defaultViewModelCreationExtras).apply { set(BrewViewModel.MODE, mode) }
-        return ViewModelProvider.create(owner, (application as CaparaoApplication).container.viewModelFactory, extras)
+        val viewModels = (application as CaparaoApplication).container.viewModels
+        return ViewModelProvider.create(owner, viewModelFactory { initializer { viewModels.brew(mode) } })
             .get("brew-${mode.name}", BrewViewModel::class.java)
     }
 
@@ -98,7 +91,6 @@ class EndToEndTest {
             compose.onNodeWithText(text(R.string.free_brew)).performClick()
             compose.onNodeWithText(text(R.string.next)).performClick()
             compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 10_000)
-            // The replay has not started, so Next keeps the planned 18 g dose.
             val beforeNext = brewState()
             val weighNext = compose.onNodeWithTag("weigh-step-next").assertIsEnabled()
             val weighNextBounds = weighNext.fetchSemanticsNode().boundsInRoot
@@ -114,7 +106,6 @@ class EndToEndTest {
                 throw AssertionError("Weigh Next did not enter portafilter preparation: before=$beforeNext, afterClick=$afterNext, afterIdle=$afterIdle")
             }
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
-            // One screen per preparation step (#567): Next through them to Ready on the last one.
             while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
                 compose.onNodeWithTag("prep-next").performClick()
                 compose.waitForIdle()
@@ -123,7 +114,6 @@ class EndToEndTest {
             readyButton.performClick()
             compose.waitUntil(10_000) { brewState()?.step == BrewStep.LIVE }
             val dao = (context.applicationContext as CaparaoApplication).container.database.brews()
-            // Don't start the 52 s fixture until the live screen and detector are mounted.
             val liveStepError = runCatching {
                 compose.waitUntilAtLeastOneExists(hasText(text(R.string.espresso_place_cup)), 10_000)
             }.exceptionOrNull()
@@ -161,7 +151,6 @@ class EndToEndTest {
 
             compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performScrollTo().performClick()
             compose.onNodeWithText(text(R.string.tab_brews)).performClick()
-            // "Synced 16:52": the server confirmed it.
             val synced = text(R.string.synced_at).substringBefore("%1\$s").trim()
             compose.waitUntilAtLeastOneExists(hasText(synced, substring = true), 60_000)
         }
@@ -187,7 +176,6 @@ class EndToEndTest {
         val alertScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
         val viewModel = AtomicReference<BrewViewModel?>()
         try {
-            // The shortcut opens the built-in French press recipe, whose water is the control (no ratio caption).
             compose.waitUntilAtLeastOneExists(hasText("French press") and isSelectable(), 10_000)
             val brewViewModel = activity.brewViewModel(BrewMode.FRENCH_PRESS)
             viewModel.set(brewViewModel)
@@ -196,10 +184,8 @@ class EndToEndTest {
             compose.onNodeWithText(text(R.string.next)).performClick()
             compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 10_000)
             compose.onNodeWithTag("weigh-step-next").assertIsEnabled().performClick()
-            // Prepare waits for Ready; only then does the tare go out and the live step start.
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
             assertEquals(BrewStep.PREPARE_PORTAFILTER, viewModel.get()?.uiState?.value?.step)
-            // One screen per preparation step (#569): Next through them to Ready on the last one.
             while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
                 compose.onNodeWithTag("prep-next").performClick()
                 compose.waitForIdle()
@@ -224,7 +210,6 @@ class EndToEndTest {
             assertEquals(null, viewModel.get()?.uiState?.value?.saved)
             compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_press_serve)), 60_000)
             compose.waitUntil(10_000) { viewModel.get()?.uiState?.value?.frenchPressRemoved == true }
-            // The synthetic lift is still present ten seconds after removal; neither timer nor lift finishes it.
             compose.waitUntil(10_000) { replay.nowMs >= 251_200L }
             assertEquals(BrewStep.LIVE, viewModel.get()?.uiState?.value?.step)
             assertEquals(BrewPhase.BREWING, viewModel.get()?.uiState?.value?.phase)
@@ -235,7 +220,6 @@ class EndToEndTest {
             assertFalse(finishAlerts.single().sound)
             assertEquals(null, viewModel.get()?.uiState?.value?.saved)
 
-            // The progress bar also reads "Done", so target the button.
             compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performClick()
             compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 10_000)
             val dao = container.database.brews()
@@ -253,7 +237,6 @@ class EndToEndTest {
 
             compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performScrollTo().performClick()
             compose.onNodeWithText(text(R.string.tab_brews)).performClick()
-            // Both mode uploads must reach the server in the script's assertion below.
             val synced = text(R.string.synced_at).substringBefore("%1\$s").trim()
             compose.waitUntilAtLeastOneExists(hasText(synced, substring = true), 60_000)
         } finally {
@@ -263,13 +246,12 @@ class EndToEndTest {
         }
     }
 
-    /** Reset the persistent Room rows and server settings before each replay journey. */
     private fun prepareServer(serverUrl: String, token: String) {
         val preferences = SettingsStore.open(context)
         preferences.edit().clear().commit()
         val settings = SettingsStore(preferences)
-        settings.onboardingDone = true
-        settings.saveServer(serverUrl, token)
+        settings.onboarding.onboardingDone = true
+        settings.server.saveServer(serverUrl, token)
         val database = BrewDatabase.open(context)
         runBlocking(Dispatchers.IO) {
             database.brews().all().forEach { database.brews().delete(it.id) }

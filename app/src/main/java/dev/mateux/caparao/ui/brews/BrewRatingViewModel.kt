@@ -2,7 +2,7 @@ package dev.mateux.caparao.ui.brews
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
+import dev.mateux.caparao.brew.RatingNext
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.Brew
@@ -24,14 +24,11 @@ data class BrewRatingUiState(
     val saving: Boolean = false,
 )
 
-/** Loads and saves the delayed rating for one saved brew (#464). */
 class BrewRatingViewModel(
     private val id: String,
     private val repository: BrewRepository,
     private val coffeeBags: CoffeeBagRepository,
-    /** Called after the changed rating has been persisted, so it can be uploaded again and its reminder canceled. */
     private val onSaved: suspend (String) -> Unit = {},
-    /** What the saved rating leads to: a suggestion, a tuned confirmation, or nothing (#468). */
     private val next: suspend (Brew) -> RatingNext = { RatingNext.CLOSE },
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BrewRatingUiState())
@@ -68,10 +65,6 @@ class BrewRatingViewModel(
 
     fun setNotes(notes: String) = _uiState.update { it.copy(notes = notes.take(1000)) }
 
-    /**
-     * Saves the chosen taste and notes and schedules the updated brew for upload. [onDone] gets what comes next; only
-     * a new or changed taste can lead to a suggestion, so editing the notes later does not suggest again.
-     */
     fun save(onDone: (RatingNext) -> Unit) {
         val state = _uiState.value
         val brew = state.brew ?: return
@@ -95,9 +88,5 @@ class BrewRatingViewModel(
             onSaved(id)
             onDone(if (updated.taste != brew.taste) next(updated) else RatingNext.CLOSE)
         }
-    }
-
-    companion object {
-        val BREW_ID = object : CreationExtras.Key<String> {}
     }
 }

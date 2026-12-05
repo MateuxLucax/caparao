@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Fail when a pull request body does not follow .github/pull_request_template.md.
-
-Reads the body from the PR_BODY environment variable (or a file given as the only argument) and prints one line per
-problem. Exit 0 when the body follows the template, 1 otherwise.
-"""
 
 from __future__ import annotations
 
@@ -26,7 +21,6 @@ def strip_comments(text: str) -> str:
 
 
 def sections(body: str) -> dict[str, str]:
-    """The `## ` sections of [body], ignoring heading-like lines inside fenced code blocks."""
     found: dict[str, str] = {}
     current = None
     lines: list[str] = []
@@ -51,7 +45,6 @@ def sections(body: str) -> dict[str, str]:
 
 
 def template_sections(path: Path = TEMPLATE) -> list[str]:
-    """The section names the template asks for, in order: the single source of truth for the check."""
     return list(sections(strip_comments(path.read_text(encoding="utf-8"))))
 
 
@@ -65,12 +58,11 @@ def table_rows(text: str) -> list[list[str]]:
         if all(re.fullmatch(r":?-+:?", cell) for cell in cells if cell):
             continue
         rows.append(cells)
-    return rows[1:]  # drop the header row
+    return rows[1:]
 
 
 def check(body: str, required: list[str] | None = None) -> list[str]:
     required = template_sections() if required is None else required
-    # The template's own placeholder is not content: an untouched template stays empty and unlinked.
     body = re.sub(r"(?m)^\s*Closes #<n>\s*$", "", strip_comments(body.replace("\r\n", "\n")))
     found = sections(body)
     problems = [f"Missing section: ## {name}" for name in required if name not in found]

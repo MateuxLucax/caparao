@@ -8,7 +8,6 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The shortcut-to-destination mapping and the two XML copies that declare it (#116). */
 class LauncherShortcutTest {
     private val android = "http://schemas.android.com/apk/res/android"
     private val appId = "dev.mateux.caparao"
@@ -56,7 +55,6 @@ class LauncherShortcutTest {
 
     @Test
     fun aConsumedShortcutIsNotAppliedAgainAfterARecreation() {
-        // Consumed: the saved state has no id, and the original launch intent must not be read a second time.
         assertNull(LauncherShortcut.pendingOnCreate(savedId = null, launchAction = LauncherShortcut.ESPRESSO.action, recreated = true))
     }
 
@@ -81,7 +79,6 @@ class LauncherShortcutTest {
 
     private data class Declared(val action: String, val targetPackage: String, val targetClass: String)
 
-    /** Shortcut id to its single intent, from a shortcuts XML (unit tests run in the module directory). */
     private fun declared(file: String): Map<String, Declared> {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val root = factory.newDocumentBuilder().parse(File(file)).documentElement
