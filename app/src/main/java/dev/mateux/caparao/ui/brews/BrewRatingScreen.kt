@@ -141,7 +141,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                     }
                 }
                 if (state.bagTastingNotes.isNotEmpty()) {
-                    Section(R.string.brew_tasting_notes_found, R.string.brew_tasting_notes_hint) {
+                    Section(R.string.brew_tasting_notes_found) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             state.bagTastingNotes.forEach { note ->
                                 FilterChip(
@@ -172,12 +172,9 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
 
 // A titled group of the form, with an optional line saying what to do.
 @Composable
-private fun Section(title: Int, hint: Int? = null, content: @Composable () -> Unit) {
+private fun Section(title: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         content()
     }
 }
