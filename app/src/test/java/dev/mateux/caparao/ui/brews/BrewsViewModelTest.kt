@@ -25,16 +25,16 @@ class BrewsViewModelTest {
 
     private val settings = SettingsStore(FakePreferences())
     private var resent = 0
-    private val viewModel by lazy { BrewsViewModel(BrewRepository(FakeBrewDao()), flowOf(emptyList()), settings.syncStatus) { resent++ } }
+    private val viewModel by lazy { BrewsViewModel(BrewRepository(FakeBrewDao()), flowOf(emptyList()), settings.sync.syncStatus) { resent++ } }
 
     @Test
     fun showsTheServerTheLastSyncAndTheLastError() = runTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         assertFalse(viewModel.uiState.value.sync.serverConfigured)
 
-        settings.saveServer("https://coffee.example.com", "dev-token")
-        settings.lastSyncMs = 1_000
-        settings.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED), "b1")
+        settings.server.saveServer("https://coffee.example.com", "dev-token")
+        settings.sync.lastSyncMs = 1_000
+        settings.sync.setLastSyncError(SyncError(SyncError.Kind.UNAUTHORIZED), "b1")
         val sync = viewModel.uiState.value.sync
         assertTrue(sync.serverConfigured)
         assertEquals(1_000L, sync.lastSyncMs)

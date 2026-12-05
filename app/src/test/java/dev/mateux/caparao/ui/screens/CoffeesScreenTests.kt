@@ -259,7 +259,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             CoffeeEditorViewModel(
                 androidx.lifecycle.SavedStateHandle(),
                 dev.mateux.caparao.ui.coffees.BagForm(name = "Typed name", weight = "340"),
-                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+                dev.mateux.caparao.data.label.LabelRecognizer { lines },
             )
         }
         runBlocking { editor.readLabel(java.io.File("fake.jpg"), listOf("Torra Alta"), listOf("Chocolate"), today) }
@@ -283,7 +283,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             CoffeeEditorViewModel(
                 androidx.lifecycle.SavedStateHandle(),
                 dev.mateux.caparao.ui.coffees.BagForm(),
-                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+                dev.mateux.caparao.data.label.LabelRecognizer { lines },
             )
         }
         val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
@@ -303,7 +303,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             CoffeeEditorViewModel(
                 androidx.lifecycle.SavedStateHandle(),
                 dev.mateux.caparao.ui.coffees.BagForm(),
-                dev.mateux.caparao.ui.coffees.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
+                dev.mateux.caparao.data.label.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
             )
         }
         val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
@@ -331,7 +331,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             CoffeeEditorViewModel(
                 androidx.lifecycle.SavedStateHandle(),
                 dev.mateux.caparao.ui.coffees.BagForm(id = "typed", name = "Typed coffee", roaster = "Torra Alta", weight = "340"),
-                dev.mateux.caparao.ui.coffees.LabelRecognizer { lines },
+                dev.mateux.caparao.data.label.LabelRecognizer { lines },
             )
         }
         val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
@@ -373,9 +373,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             CoffeeEditorViewModel(
                 androidx.lifecycle.SavedStateHandle(),
                 dev.mateux.caparao.ui.coffees.BagForm(name = "Typed coffee", weight = "340"),
-                dev.mateux.caparao.ui.coffees.LabelRecognizer {
+                dev.mateux.caparao.data.label.LabelRecognizer {
                     when {
-                        modelUnavailable -> throw dev.mateux.caparao.ui.coffees.LabelModelUnavailableException(IllegalStateException())
+                        modelUnavailable -> throw dev.mateux.caparao.data.label.LabelModelUnavailableException(IllegalStateException())
                         fail -> error("recognition failed")
                         else -> emptyList()
                     }

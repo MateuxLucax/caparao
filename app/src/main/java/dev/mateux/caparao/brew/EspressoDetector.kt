@@ -1,9 +1,10 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
 import kotlin.math.abs
 
 /** Thresholds for [EspressoDetector]. Weights in grams, times in milliseconds. */
-data class EspressoConfig(
+internal data class EspressoConfig(
     /** How much heavier than the starting weight the scale must get to count as a cup. */
     val cupMinGrams: Double = 20.0,
     /** Max spread (max − min) over [stableWindowMs] for the weight to count as settled. */
@@ -25,7 +26,7 @@ data class EspressoConfig(
 )
 
 /** How a tare is confirmed; shared by both modes. */
-data class TareConfig(
+internal data class TareConfig(
     /** |weight| at or below this counts as zero. */
     val zeroToleranceGrams: Double = 0.3,
     /** Zero must hold this long. */
@@ -41,7 +42,8 @@ data class TareConfig(
  * starts the brew and the weight going flat ends it. Works on weights only: the scale's flow saturates at 99.9 and the
  * overload flag fires when the cup lands, so neither is trusted.
  */
-class EspressoDetector(private val config: EspressoConfig = EspressoConfig()) : BrewDetector {
+class EspressoDetector : BrewDetector {
+    private val config = EspressoConfig()
     override var phase: BrewPhase = BrewPhase.WAITING_FOR_CUP
         private set
     override var result: BrewResult? = null

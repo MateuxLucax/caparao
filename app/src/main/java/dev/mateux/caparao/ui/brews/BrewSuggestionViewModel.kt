@@ -2,8 +2,8 @@ package dev.mateux.caparao.ui.brews
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.brew.BrewAdjustmentSuggestion
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
@@ -117,9 +117,5 @@ class BrewSuggestionViewModel(
             adjustments.save(adjustment, clock(), BagRecipeAdjustmentReason.SUGGESTION, brewId)
             _state.update { it.copy(closed = true) }
         }
-    }
-
-    companion object {
-        val BREW_ID = object : CreationExtras.Key<String> {}
     }
 }

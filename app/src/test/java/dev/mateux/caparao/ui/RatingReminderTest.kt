@@ -11,6 +11,8 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.SeedBuiltInRecipes
+import dev.mateux.caparao.data.reminder.RatingReminderScheduler
+import dev.mateux.caparao.data.reminder.cancelPostedRatingReminder
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import kotlinx.coroutines.flow.first
@@ -228,7 +230,7 @@ class RatingReminderTest {
     }
 
     /** A scheduler on the test clock, run without WorkManager: there is no old job to cancel here. */
-    private fun scheduler() = RatingReminderScheduler(context, now = { now }, cancelLegacyWork = {})
+    private fun scheduler() = RatingReminderScheduler(context, RatingReminderReceiver::class.java, now = { now }, cancelLegacyWork = {})
 
     /** What the receiver does when the alarm fires, with the brew lookup bound to the test database. */
     private suspend fun post(brewId: String) = postRatingReminder(context, brewId) { brews.notRatedYet().first() }

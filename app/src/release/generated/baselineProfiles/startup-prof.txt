@@ -16973,7 +16973,7 @@ SPLdev/mateux/caparao/ui/settings/ScaleStatusViewModel;-><init>(Ldev/mateux/capa
 Ldev/mateux/caparao/ui/settings/ScaleStatusViewModel$uiState$1;
 SPLdev/mateux/caparao/ui/settings/ScaleStatusViewModel$uiState$1;-><clinit>()V
 SPLdev/mateux/caparao/ui/settings/ScaleStatusViewModel$uiState$1;-><init>()V
-Ldev/mateux/caparao/ui/settings/TargetRatioViewModel;
+Ldev/mateux/caparao/ui/settings/SettingsViewModel;
 Ldev/mateux/caparao/ui/theme/Motion;
 SPLdev/mateux/caparao/ui/theme/Motion;-><clinit>()V
 SPLdev/mateux/caparao/ui/theme/Motion;-><init>()V

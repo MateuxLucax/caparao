@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
@@ -50,13 +51,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.ViewModelStoreProvider
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.ViewModelStoreNavEntryDecorator
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -67,25 +65,19 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.mateux.caparao.R
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.brew.BrewScreen
-import dev.mateux.caparao.ui.brew.BrewViewModel
 import dev.mateux.caparao.ui.brews.BrewDetailScreen
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingScreen
-import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionScreen
-import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
 import dev.mateux.caparao.ui.brews.BrewsScreen
 import dev.mateux.caparao.ui.analytics.AnalyticsScreen
 import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentScreen
 import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagDetailScreen
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
 import dev.mateux.caparao.ui.coffees.CoffeeEditorScreen
 import dev.mateux.caparao.ui.coffees.BagForm
 import dev.mateux.caparao.ui.coffees.CoffeesScreen
@@ -129,7 +121,7 @@ enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int
  */
 @Composable
 fun App(
-    viewModelFactory: ViewModelProvider.Factory,
+    viewModels: AppViewModels,
     scale: ScaleSource,
     onboardingDone: Boolean,
     actions: AppActions,
@@ -150,18 +142,18 @@ fun App(
     }
     var onboarded by rememberSaveable { mutableStateOf(onboardingDone) }
     if (!onboarded) {
-        OnboardingScreen(viewModel(factory = viewModelFactory), viewModel(key = "server-onboarding", factory = viewModelFactory), actions) {
+        OnboardingScreen(viewModel(factory = viewModels.factory), viewModel(key = "server-onboarding", factory = viewModels.factory), actions) {
             onboarded = true
         }
     } else {
-        Main(viewModelFactory, actions, versionName, shortcut, onShortcutConsumed, ratingBrewId, onRatingConsumed, entryStoreProvider)
+        Main(viewModels, actions, versionName, shortcut, onShortcutConsumed, ratingBrewId, onRatingConsumed, entryStoreProvider)
     }
 }
 
 /** The tabs, or a brew on top of them while one is open. */
 @Composable
 private fun Main(
-    viewModelFactory: ViewModelProvider.Factory,
+    viewModels: AppViewModels,
     actions: AppActions,
     versionName: String,
     shortcut: LauncherShortcut?,
@@ -172,6 +164,7 @@ private fun Main(
 ) {
     val backStack = rememberNavBackStack(Destination.Tabs)
     // Settings and its detail entries must observe the same capture instance: each instance refreshes pending uploads.
+    val viewModelFactory = viewModels.factory
     val settingsServer: ServerViewModel = viewModel(key = "server-settings", factory = viewModelFactory)
     val settingsScale: ScaleStatusViewModel = viewModel(factory = viewModelFactory)
     val settingsDiagnostics: CaptureViewModel = viewModel(factory = viewModelFactory)
@@ -251,8 +244,7 @@ private fun Main(
                 )
             }
             entry<Destination.Brew> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(BrewViewModel.MODE, shown.mode) }
-                val brew: BrewViewModel = viewModel(key = "brew-${shown.mode.name}", factory = viewModelFactory, extras = extras)
+                val brew = viewModel(key = "brew-${shown.mode.name}") { viewModels.brew(shown.mode) }
                 val close = remember(brew, shown) {
                     var ended = false
                     {
@@ -267,6 +259,10 @@ private fun Main(
                     }
                 }
                 LaunchedEffect(brew) { brew.begin() }
+                DisposableEffect(brew) {
+                    val watching = viewModels.watchBrew(brew)
+                    onDispose { watching.close() }
+                }
                 DisposableEffect(brew) {
                     val open = OpenBrew(shown.mode, running = { brew.uiState.value.phase == BrewPhase.BREWING || brew.uiState.value.phase == BrewPhase.PAUSED }, close = close)
                     openBrew.value = open
@@ -283,17 +279,15 @@ private fun Main(
                 }
             }
             entry<Destination.Detail> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(BrewDetailViewModel.BREW_ID, shown.id) }
                 BrewDetailScreen(
-                    viewModel(key = "detail-${shown.id}", factory = viewModelFactory, extras = extras),
+                    viewModel(key = "detail-${shown.id}") { viewModels.brewDetail(shown.id) },
                     onRate = { backStack.add(Destination.Rating(it)) },
                     onClose = { backStack.popEntry(shown) },
                 )
             }
             entry<Destination.Rating> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(BrewRatingViewModel.BREW_ID, shown.id) }
                 BrewRatingScreen(
-                    viewModel(key = "rating-${shown.id}", factory = viewModelFactory, extras = extras),
+                    viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) },
                     onClose = { backStack.popEntry(shown) },
                     // The suggestion takes the rating's place, so Back from it does not return to the form.
                     onSuggest = {
@@ -303,9 +297,8 @@ private fun Main(
                 )
             }
             entry<Destination.Suggestion> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(BrewSuggestionViewModel.BREW_ID, shown.id) }
                 BrewSuggestionScreen(
-                    viewModel(key = "suggestion-${shown.id}", factory = viewModelFactory, extras = extras),
+                    viewModel(key = "suggestion-${shown.id}") { viewModels.brewSuggestion(shown.id) },
                     onEditAdjustment = { bagId, recipeId ->
                         backStack.add(Destination.Adjustment(bagId, recipeId))
                         backStack.remove(shown)
@@ -314,8 +307,7 @@ private fun Main(
                 )
             }
             entry<Destination.Coffee> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(CoffeeBagDetailViewModel.BAG_ID, shown.id) }
-                val detail: CoffeeBagDetailViewModel = viewModel(key = "coffee-${shown.id}", factory = viewModelFactory, extras = extras)
+                val detail = viewModel(key = "coffee-${shown.id}") { viewModels.coffeeBag(shown.id) }
                 val current by detail.bag.collectAsStateWithLifecycle()
                 val scope = rememberCoroutineScope()
                 CoffeeBagDetailScreen(
@@ -333,25 +325,22 @@ private fun Main(
                 )
             }
             entry<Destination.CoffeeEditor> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(CoffeeEditorViewModel.TARGET, shown.form) }
                 val bags: CoffeeBagsViewModel = viewModel(factory = viewModelFactory)
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
-                    CoffeeEditorScreen(viewModel(key = "coffee-editor-${shown.hashCode()}", factory = viewModelFactory, extras = extras), bags) { backStack.popEntry(shown) }
+                    CoffeeEditorScreen(viewModel(key = "coffee-editor-${shown.hashCode()}") { viewModels.coffeeEditor(createSavedStateHandle(), shown.form) }, bags) { backStack.popEntry(shown) }
                 }
             }
             entry<Destination.Adjustment> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply {
-                    set(CoffeeAdjustmentViewModel.TARGET, CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
-                }
                 CoffeeAdjustmentScreen(
-                    viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}", factory = viewModelFactory, extras = extras),
+                    viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}") {
+                        viewModels.coffeeAdjustment(CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
+                    },
                     onClose = { backStack.popEntry(shown) },
                 )
             }
             entry<Destination.Recipe> { shown ->
-                val extras = MutableCreationExtras(LocalViewModelStoreOwner.current.defaultCreationExtras()).apply { set(RecipeEditorViewModel.TARGET, shown.target) }
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
-                    RecipeEditorScreen(viewModel(key = "recipe-${shown.target}", factory = viewModelFactory, extras = extras), onClose = { backStack.popEntry(shown) })
+                    RecipeEditorScreen(viewModel(key = "recipe-${shown.target}") { viewModels.recipeEditor(shown.target) }, onClose = { backStack.popEntry(shown) })
                 }
             }
             entry<Destination.Settings> { shown ->
@@ -435,23 +424,24 @@ private fun Tabs(
     val touchExploration = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
     LaunchedEffect(touchExploration) { if (touchExploration) bottomBarVisible = true }
     val reducedMotion = animationsOff()
-    val onScroll = rememberUpdatedState<(Float) -> Unit> { delta ->
-        if (!touchExploration) when {
-            delta < -0.5f -> bottomBarVisible = false
-            delta > 0.5f -> bottomBarVisible = true
-        }
-    }
-    // Hide only on scroll the content consumed, so a screen that fits keeps its bar on a drag (#570).
-    // Show on any downward drag: hiding the bar grows the viewport and can leave nothing to scroll back.
+    var bottomBarHeight by remember { mutableFloatStateOf(0f) }
     val scrollConnection = remember(tab, touchExploration) {
         object : NestedScrollConnection {
+            private var scrolledSinceShown = 0f
+
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (tab != Tab.HOME && available.y > 0f) onScroll.value(available.y)
+                if (tab != Tab.HOME && !touchExploration && available.y > 0.5f) {
+                    scrolledSinceShown = 0f
+                    bottomBarVisible = true
+                }
                 return Offset.Zero
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (tab != Tab.HOME && consumed.y < 0f) onScroll.value(consumed.y)
+                if (tab != Tab.HOME && !touchExploration && consumed.y < 0f) {
+                    scrolledSinceShown -= consumed.y
+                    if (bottomBarHeight > 0f && scrolledSinceShown >= bottomBarHeight) bottomBarVisible = false
+                }
                 return Offset.Zero
             }
         }
@@ -493,7 +483,7 @@ private fun Tabs(
                 exit = slideOutVertically(Motion.standardOrSnap<IntOffset>(reducedMotion)) { it } +
                     shrinkVertically(Motion.standardOrSnap<IntSize>(reducedMotion)),
             ) {
-                ShortNavigationBar {
+                ShortNavigationBar(Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() }) {
                     Tab.entries.forEach { entry ->
                         ShortNavigationBarItem(
                             selected = tab == entry,
@@ -558,6 +548,3 @@ private fun SettingsHome(
         SettingsScreen(server, scale, viewModel(factory = viewModelFactory), diagnostics, actions, versionName, onOpen, Modifier.padding(padding))
     }
 }
-
-private fun androidx.lifecycle.ViewModelStoreOwner?.defaultCreationExtras(): CreationExtras =
-    (this as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras ?: CreationExtras.Empty

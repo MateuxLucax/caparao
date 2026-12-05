@@ -14,15 +14,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.data.scale.ReplayScaleSource
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.ui.Destination
 import dev.mateux.caparao.ui.MainActivity
@@ -66,8 +67,8 @@ class EndToEndTest {
     private fun MainActivity.brewViewModel(mode: BrewMode): BrewViewModel? {
         val key = Destination.Brew(mode)
         val owner = navEntryStoreProvider.getOrCreateOwner("$key:${key::class}")
-        val extras = MutableCreationExtras(defaultViewModelCreationExtras).apply { set(BrewViewModel.MODE, mode) }
-        return ViewModelProvider.create(owner, (application as CaparaoApplication).container.viewModelFactory, extras)
+        val viewModels = (application as CaparaoApplication).container.viewModels
+        return ViewModelProvider.create(owner, viewModelFactory { initializer { viewModels.brew(mode) } })
             .get("brew-${mode.name}", BrewViewModel::class.java)
     }
 
@@ -266,8 +267,8 @@ class EndToEndTest {
         val preferences = SettingsStore.open(context)
         preferences.edit().clear().commit()
         val settings = SettingsStore(preferences)
-        settings.onboardingDone = true
-        settings.saveServer(serverUrl, token)
+        settings.onboarding.onboardingDone = true
+        settings.server.saveServer(serverUrl, token)
         val database = BrewDatabase.open(context)
         runBlocking(Dispatchers.IO) {
             database.brews().all().forEach { database.brews().delete(it.id) }

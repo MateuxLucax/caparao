@@ -33,7 +33,7 @@ import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.runBlocking
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.brew.Pace
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.FlowChart
@@ -64,7 +64,7 @@ import org.robolectric.annotation.GraphicsMode
 abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun filterPreparationStartsOverAfterAStepBack() {
-        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
         open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)
@@ -125,7 +125,7 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
     /** Filter prepares on one screen per step, rinse included, and nothing tares the dripper and server before Ready (#569). */
     @Test
     fun filterPrepareStepWaitsForReady() {
-        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
         val scale = open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)
@@ -166,7 +166,7 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
     /** Filter opens free with manual controls even when the last brew used a recipe. */
     @Test
     fun filterFreeBrewKeepsItsManualControls() {
-        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
         open("idle-5min", 0)
         click(R.string.mode_filter)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
@@ -196,7 +196,7 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
             createdAt = 0, updatedAt = 0,
         )
         runBlocking { recipes.save(recipe) }
-        settings.setLastRecipeId(BrewMode.FILTER, recipe.id)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, recipe.id)
         val scale = open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
         // The recipe loads off the main thread: Next only takes the dose once its chip is selected.

@@ -1,5 +1,6 @@
 package dev.mateux.caparao.brew
 
+import dev.mateux.caparao.model.BrewPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
