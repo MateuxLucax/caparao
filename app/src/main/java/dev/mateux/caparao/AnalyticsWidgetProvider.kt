@@ -24,7 +24,7 @@ import dev.mateux.caparao.ui.MainActivity
 import dev.mateux.caparao.ui.analytics.AnalyticsViewModel
 import dev.mateux.caparao.ui.analytics.AnalyticsState
 import dev.mateux.caparao.ui.components.LauncherShortcut
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.AnalyticsPrefs
 import dev.mateux.caparao.ui.widget.BrewWidgetRefresh
 import kotlinx.coroutines.flow.first
 
@@ -48,7 +48,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         refreshInBackground(context, TAG, BrewWidgetRefresh.TIMEOUT_MS) { container ->
             val brews = container.brews.brews.first()
             val bags = container.coffeeBags.bags.first()
-            val state = AnalyticsViewModel.summarize(brews, bags, bedtimeMinutes = container.settings.bedtimeMinutes)
+            val state = AnalyticsViewModel.summarize(brews, bags, bedtimeMinutes = container.settings.analytics.bedtimeMinutes)
             val density = context.resources.displayMetrics.density
             ids.forEach { id ->
                 val sizes = manager.getAppWidgetOptions(id).getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().ifEmpty {
@@ -59,7 +59,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
                         ),
                     )
                 }
-                manager.updateAppWidget(id, views(context, id, brews, state, sizes, container.settings.bedtimeMinutes))
+                manager.updateAppWidget(id, views(context, id, brews, state, sizes, container.settings.analytics.bedtimeMinutes))
             }
         }
     }
@@ -75,7 +75,7 @@ class AnalyticsWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    internal fun viewsForSize(sourceContext: Context, id: Int, brews: List<Brew>, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int = SettingsStore.DEFAULT_BEDTIME_MINUTES): RemoteViews {
+    internal fun viewsForSize(sourceContext: Context, id: Int, brews: List<Brew>, state: AnalyticsState, size: SizeF, bedtimeMinutes: Int = AnalyticsPrefs.DEFAULT_BEDTIME_MINUTES): RemoteViews {
         val context = widgetContext(sourceContext)
         val layout = layoutForSize(size)
         val views = RemoteViews(context.packageName, layout)

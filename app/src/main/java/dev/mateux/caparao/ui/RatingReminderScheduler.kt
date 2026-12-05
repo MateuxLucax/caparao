@@ -16,7 +16,7 @@ import androidx.core.content.edit
 import androidx.work.WorkManager
 import dev.mateux.caparao.CaparaoApplication
 import dev.mateux.caparao.R
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.RatingReminderPrefs
 import dev.mateux.caparao.model.Brew
 import java.text.DateFormat
 import java.util.Date
@@ -51,7 +51,7 @@ class RatingReminderScheduler(
             cancelPending()
             return
         }
-        val delay = delayMinutes.coerceIn(SettingsStore.MIN_RATING_REMINDER_DELAY_MINUTES, SettingsStore.MAX_RATING_REMINDER_DELAY_MINUTES)
+        val delay = delayMinutes.coerceIn(RatingReminderPrefs.MIN_DELAY_MINUTES, RatingReminderPrefs.MAX_DELAY_MINUTES)
         val triggerAt = now() + delay * 60_000L
         pending.edit { putString(KEY_BREW_ID, brewId).putLong(KEY_TRIGGER_AT, triggerAt) }
         schedule(brewId, triggerAt)

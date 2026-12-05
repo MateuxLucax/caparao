@@ -47,7 +47,7 @@ import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
 import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -105,16 +105,16 @@ class AppTest {
             initializer { HomeViewModel(scale) }
             initializer { OnboardingViewModel(scale, onboardingDone) }
             initializer { ScaleStatusViewModel(scale) }
-            initializer { TargetRatioViewModel(settings) }
-            initializer { CaptureViewModel(capture, settings) }
+            initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+            initializer { CaptureViewModel(capture, settings.diagnostics) }
             initializer { RecipesViewModel(recipes) }
-            initializer { AnalyticsViewModel(brews, bags.bags, settings) }
+            initializer { AnalyticsViewModel(brews, bags.bags, settings.analytics) }
             initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
-            initializer { BrewsViewModel(brews, bags.bags, settings.syncStatus) {} }
+            initializer { BrewsViewModel(brews, bags.bags, settings.sync.syncStatus) {} }
             // No server is reached: Test connection fails, saving enqueues nothing.
-            initializer { ServerViewModel(settings, { _, _ -> error("no server in tests") }, {}, {}) }
+            initializer { ServerViewModel(settings.server, settings.sync, { _, _ -> error("no server in tests") }, {}, {}) }
         },
-        brew = { mode -> BrewViewModel(mode, scale, brews, settings, recipes, bags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+        brew = { mode -> BrewViewModel(mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes, bags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
         brewDetail = { id -> BrewDetailViewModel(id, brews, coffeeBags = bags) },
         brewRating = { id -> BrewRatingViewModel(id, brews, bags) },
         brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, bags, BrewSuggestions(recipes, adjustments), adjustments) },

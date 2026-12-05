@@ -17,6 +17,7 @@ import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.CoffeeBagUsage
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.data.local.VibrationTarget
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.Recipe
@@ -67,7 +68,7 @@ class BrewViewModelTest {
 
     private fun viewModel(mode: BrewMode, diagnostics: Diagnostics = NoDiagnostics): BrewViewModel {
         val vm = BrewViewModel(
-            mode, scale, BrewRepository(dao), settings, recipes, bags, BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
+            mode, scale, BrewRepository(dao), settings.brew, settings.guide, settings.ratingReminder, recipes, bags, BagRecipeAdjustmentRepository(FakeBagRecipeAdjustmentDao()), clock = { now }, wallClock = { 1_000_000 + now }, newId = { "brew-1" },
             onSaved = { id -> uploads += "saved $id, stored ${dao.brews.value.any { it.id == id }}" },
             onDiscarded = { id -> uploads += "discarded $id" },
             diagnostics = diagnostics,
@@ -146,7 +147,7 @@ class BrewViewModelTest {
         assertFalse(brew.interrupted)
         assertEquals(listOf("brew-1"), dao.brews.value.map { it.id })
         assertTrue("the curve is saved", dao.samples.getValue("brew-1").size > 200)
-        assertEquals(18.0, settings.lastDose(BrewMode.ESPRESSO), 0.0)
+        assertEquals(18.0, settings.brew.lastDose(BrewMode.ESPRESSO), 0.0)
     }
 
     /** An espresso brew whose live timer runs on past the saved end, as the detector dates it back (#197). */
@@ -360,7 +361,7 @@ class BrewViewModelTest {
     /** Turning WDT off in Settings: espresso walks Grind → Tamp, four screens, and Ready stays on the last (#571). */
     @Test
     fun aStepTurnedOffInSettingsLeavesTheWalk() {
-        settings.setHiddenPrepSteps(BrewMode.ESPRESSO, setOf(PrepStep.WDT.name))
+        settings.brew.setHiddenPrepSteps(BrewMode.ESPRESSO, setOf(PrepStep.WDT.name))
         val vm = viewModel(BrewMode.ESPRESSO)
         assertEquals(listOf(PrepStep.RDT, PrepStep.GRIND, PrepStep.TAMP, PrepStep.PUCK_SCREEN), vm.uiState.value.prepSteps)
         vm.begin()
@@ -378,7 +379,7 @@ class BrewViewModelTest {
     @Test
     fun everyOptionalStepOffLeavesGrindAlone() {
         BrewMode.entries.forEach { mode ->
-            settings.setHiddenPrepSteps(mode, PrepStep.entries.map { it.name }.toSet())
+            settings.brew.setHiddenPrepSteps(mode, PrepStep.entries.map { it.name }.toSet())
             val vm = viewModel(mode)
             assertEquals("$mode", listOf(PrepStep.GRIND), vm.uiState.value.prepSteps)
             vm.begin()
@@ -396,7 +397,7 @@ class BrewViewModelTest {
     fun theStepsAreReadAgainWhenThePreparationStarts() {
         val vm = viewModel(BrewMode.FRENCH_PRESS)
         vm.begin()
-        settings.setHiddenPrepSteps(BrewMode.FRENCH_PRESS, setOf(PrepStep.RDT.name))
+        settings.brew.setHiddenPrepSteps(BrewMode.FRENCH_PRESS, setOf(PrepStep.RDT.name))
         vm.setDose(20.0)
         assertEquals(listOf(PrepStep.GRIND, PrepStep.PRESS_GROUNDS, PrepStep.PRESS_SCALE), vm.uiState.value.prepSteps)
         vm.end()
@@ -723,7 +724,7 @@ class BrewViewModelTest {
 
     @Test
     fun theTargetRatioComesFromSettings() {
-        settings.setTargetRatio(BrewMode.ESPRESSO, 2.5)
+        settings.brew.setTargetRatio(BrewMode.ESPRESSO, 2.5)
         val vm = viewModel(BrewMode.ESPRESSO)
         vm.begin()
         assertEquals(2.5, vm.uiState.value.targetRatio, 0.001)
@@ -745,8 +746,8 @@ class BrewViewModelTest {
         val state = vm.uiState.value
         assertEquals(listOf("v60"), state.recipes.map { it.id })
         assertNull(state.recipe)
-        assertEquals(SettingsStore.defaultDose(BrewMode.FILTER), state.dose!!, 0.0)
-        assertEquals(SettingsStore.defaultTargetRatio(BrewMode.FILTER), state.targetRatio, 0.0)
+        assertEquals(BrewPrefs.defaultDose(BrewMode.FILTER), state.dose!!, 0.0)
+        assertEquals(BrewPrefs.defaultTargetRatio(BrewMode.FILTER), state.targetRatio, 0.0)
     }
 
     @Test
@@ -951,13 +952,13 @@ class BrewViewModelTest {
     @Test
     fun filterStartsFreeAfterSelectingARecipeForThePreviousBrew() = kotlinx.coroutines.test.runTest {
         recipes.save(v60)
-        settings.setLastDose(BrewMode.FILTER, 20.0)
+        settings.brew.setLastDose(BrewMode.FILTER, 20.0)
         val vm = viewModel(BrewMode.FILTER)
         vm.begin()
         vm.selectRecipe(null)
         assertNull(vm.uiState.value.recipe)
         assertEquals(20.0, vm.uiState.value.dose!!, 0.0)
-        assertEquals(SettingsStore.defaultTargetRatio(BrewMode.FILTER), vm.uiState.value.targetRatio, 0.0)
+        assertEquals(BrewPrefs.defaultTargetRatio(BrewMode.FILTER), vm.uiState.value.targetRatio, 0.0)
         vm.end()
         vm.begin()
         assertNull(vm.uiState.value.recipe)
@@ -974,7 +975,7 @@ class BrewViewModelTest {
         vm.begin()
         vm.setDose(18.0)
         // The recipe's dose stays the last free dose only for free brews.
-        assertEquals(SettingsStore.defaultDose(BrewMode.ESPRESSO), settings.lastDose(BrewMode.ESPRESSO), 0.0)
+        assertEquals(BrewPrefs.defaultDose(BrewMode.ESPRESSO), settings.brew.lastDose(BrewMode.ESPRESSO), 0.0)
         vm.ready()
         vm.armNow()
         hold(0.0, 1.0)
@@ -1037,7 +1038,7 @@ class BrewViewModelTest {
 
     @Test
     fun filterDrainRangeAlertsOnceWhenItBeginsAndWhenItPasses() {
-        settings.guideSound = true
+        settings.guide.guideSound = true
         val (vm, alerts) = guidedFilter(twoPours, targetMinMs = 28_000, targetMaxMs = 34_000) {
             pour(0.0, 40.0, 8.0)
             hold(40.0, 12.0)
@@ -1075,8 +1076,8 @@ class BrewViewModelTest {
 
     @Test
     fun filterDrainAlertsFollowTheVibrationAndSoundSettings() {
-        settings.guideVibration = false
-        settings.guideSound = false
+        settings.guide.guideVibration = false
+        settings.guide.guideSound = false
         val (vm, alerts) = guidedFilter(twoPours, targetMinMs = 28_000, targetMaxMs = 34_000) {
             pour(0.0, 40.0, 8.0)
             hold(40.0, 12.0)
@@ -1130,7 +1131,7 @@ class BrewViewModelTest {
             RecipeStep(StepKind.POUR, 100.0, 25_000),
         )
         recipes.save(v60.copy(steps = steps))
-        settings.setLastRecipeId(BrewMode.FILTER, v60.id)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, v60.id)
         val vm = viewModel(BrewMode.FILTER)
         val alerts = mutableListOf<GuideAlert>()
         val collecting = CoroutineScope(Dispatchers.Main).launch { vm.alerts.collect { alerts += it } }
@@ -1191,7 +1192,7 @@ class BrewViewModelTest {
     @Test
     fun aPauseBeforeTheFirstRecipeTargetKeepsTheFirstStepPending() = kotlinx.coroutines.test.runTest {
         recipes.save(v60.copy(steps = twoPours))
-        settings.setLastRecipeId(BrewMode.FILTER, v60.id)
+        settings.brew.setLastRecipeId(BrewMode.FILTER, v60.id)
         val vm = viewModel(BrewMode.FILTER)
         hold(320.0, 0.2)
         vm.begin()
@@ -1510,8 +1511,8 @@ class BrewViewModelTest {
 
     @Test
     fun frenchPressDeadlineScreenRemainsVisibleWhenSettingsSilenceAlerts() = kotlinx.coroutines.test.runTest {
-        settings.guideVibration = false
-        settings.guideSound = false
+        settings.guide.guideVibration = false
+        settings.guide.guideSound = false
         recipes.save(dev.mateux.caparao.data.local.BuiltInRecipes.frenchPress(0))
         val alerts = mutableListOf<GuideAlert>()
         val vm = viewModel(BrewMode.FRENCH_PRESS)
@@ -1617,7 +1618,7 @@ class BrewViewModelTest {
 
     @Test
     fun noAlertsWhenBothAreOffButTheGuideStillRuns() {
-        settings.guideVibration = false
+        settings.guide.guideVibration = false
         val (vm, alerts) = guidedFilter(twoPours) {
             pour(0.0, 40.0, 8.0)
             hold(40.0, 1.0)
@@ -1631,14 +1632,14 @@ class BrewViewModelTest {
         val (_, alerts) = guidedFilter(twoPours) { pour(0.0, 40.0, 8.0) }
         assertEquals(alerts.map { it.event }, watchAlerts)
         watchAlerts.clear()
-        settings.guideVibrationOn = VibrationTarget.PHONE
+        settings.guide.guideVibrationOn = VibrationTarget.PHONE
         guidedFilter(twoPours) { pour(0.0, 40.0, 8.0) }
         assertTrue(watchAlerts.isEmpty())
     }
 
     @Test
     fun onlyTheWatchVibratesWhenChosen() {
-        settings.guideVibrationOn = VibrationTarget.WATCH
+        settings.guide.guideVibrationOn = VibrationTarget.WATCH
         val (_, alerts) = guidedFilter(twoPours) { pour(0.0, 40.0, 8.0) }
         assertTrue(alerts.none { it.vibrate })
         assertTrue(watchAlerts.isNotEmpty())
@@ -1649,11 +1650,11 @@ class BrewViewModelTest {
     fun thePhoneVibratesOnlyWhenSettingsAllowsIt() {
         val vm = viewModel(BrewMode.ESPRESSO)
         assertTrue(vm.phoneVibrates)
-        settings.guideVibrationOn = VibrationTarget.WATCH
+        settings.guide.guideVibrationOn = VibrationTarget.WATCH
         assertFalse(vm.phoneVibrates)
-        settings.guideVibrationOn = VibrationTarget.BOTH
+        settings.guide.guideVibrationOn = VibrationTarget.BOTH
         assertTrue(vm.phoneVibrates)
-        settings.guideVibration = false
+        settings.guide.guideVibration = false
         assertFalse(vm.phoneVibrates)
     }
 
@@ -1701,8 +1702,8 @@ class BrewViewModelTest {
 
     @Test
     fun freeFilterAlertsRespectTheExistingOffSettings() {
-        settings.guideVibration = false
-        settings.guideSound = false
+        settings.guide.guideVibration = false
+        settings.guide.guideSound = false
         val vm = viewModel(BrewMode.FILTER)
         val alerts = alertsFrom(vm)
         hold(320.0, 0.2)
@@ -1786,7 +1787,7 @@ class BrewViewModelTest {
 
     @Test
     fun turningTheVibrationOffSilencesTheEspressoAlerts() {
-        settings.guideVibration = false
+        settings.guide.guideVibration = false
         val vm = viewModel(BrewMode.ESPRESSO)
         val alerts = alertsFrom(vm)
         espressoPastFirstDrop(vm, yieldTo = 36.0)
@@ -1797,8 +1798,8 @@ class BrewViewModelTest {
 
     @Test
     fun soundAloneStillPlaysTheEspressoAlertsWithoutVibration() {
-        settings.guideVibration = false
-        settings.guideSound = true
+        settings.guide.guideVibration = false
+        settings.guide.guideSound = true
         val vm = viewModel(BrewMode.ESPRESSO)
         val alerts = alertsFrom(vm)
         espressoPastFirstDrop(vm, yieldTo = 36.0)
@@ -1810,7 +1811,7 @@ class BrewViewModelTest {
 
     @Test
     fun theWatchOnlyVibratesWhenItIsTheVibrationTarget() {
-        settings.guideVibrationOn = VibrationTarget.PHONE
+        settings.guide.guideVibrationOn = VibrationTarget.PHONE
         val vm = viewModel(BrewMode.ESPRESSO)
         val alerts = alertsFrom(vm)
         espressoPastFirstDrop(vm, yieldTo = 36.0)

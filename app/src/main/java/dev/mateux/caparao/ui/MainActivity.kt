@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                 App(
                     container.viewModels,
                     container.scale,
-                    container.settings.onboardingDone,
+                    container.settings.onboarding.onboardingDone,
                     actions,
                     BuildConfig.VERSION_NAME,
                     shortcut = shortcut,

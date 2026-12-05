@@ -104,7 +104,7 @@ import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
 import dev.mateux.caparao.ui.components.ringStroke
 import dev.mateux.caparao.brew.ratioBand
@@ -331,15 +331,16 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
                 initializer { HomeViewModel(scale) }
                 initializer { OnboardingViewModel(scale) {} }
                 initializer { ScaleStatusViewModel(scale) }
-                initializer { TargetRatioViewModel(settings) }
-                initializer { CaptureViewModel(diagnostics, settings, available = diagnosticsAvailable) }
+                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
                 initializer { RecipesViewModel(recipes) }
-                initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings) }
+                initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.analytics) }
                 initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-                initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.syncStatus) {} }
+                initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.sync.syncStatus) {} }
                 initializer {
                     ServerViewModel(
-                        settings,
+                        settings.server,
+                        settings.sync,
                         { url, token -> serverChecks += url to token; error("no server in screen tests") },
                         {}, {},
                         localNetwork = { localServerGate?.await(); localServer },
@@ -347,7 +348,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
                 }
             },
             brew = { mode -> BrewViewModel(
-                    mode, scale, brews, settings, recipes,
+                    mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes,
                     CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
                     clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
                 ) },
@@ -386,7 +387,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     protected fun openDiagnosticsCard(optedIn: Boolean = true, available: Boolean = true) {
-        settings.remoteDiagnostics = optedIn
+        settings.diagnostics.remoteDiagnostics = optedIn
         diagnosticsAvailable = available
         open("idle-5min", 0)
         click(R.string.tab_settings)
