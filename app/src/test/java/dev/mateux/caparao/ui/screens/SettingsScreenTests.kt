@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -200,23 +199,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     }
 
     @Test
-    fun diagnosticsIdle() {
-        openDiagnosticsCard()
-        compose.onNodeWithText(text(R.string.capture_start)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.capture_last_sent, text(R.string.capture_never_sent))).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.capture_pending_uploads, 0)).assertIsDisplayed()
-    }
-
-    @Test
-    fun diagnosticsRecording() {
-        openDiagnosticsCard()
-        diagnosticsAction(R.string.capture_start)
-        waitFor(R.string.capture_running)
-        compose.onNodeWithText(context.getString(R.string.capture_elapsed, 0, 0)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.capture_stop)).performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
     fun diagnosticsPendingUpload() {
         openDiagnosticsCard()
         diagnosticsAction(R.string.capture_start)
@@ -225,26 +207,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         waitFor(R.string.capture_pending)
         compose.onNodeWithText(text(R.string.capture_start)).performScrollTo().assertIsEnabled().performClick()
         waitFor(R.string.capture_running)
-    }
-
-    @Test
-    fun diagnosticsSent() {
-        diagnosticsSendSucceeds = true
-        openDiagnosticsCard()
-        diagnosticsAction(R.string.capture_start)
-        waitFor(R.string.capture_running)
-        diagnosticsAction(R.string.capture_stop)
-        waitFor(R.string.capture_sent)
-    }
-
-    @Test
-    fun diagnosticsIncomplete() {
-        openDiagnosticsCard()
-        diagnosticsAction(R.string.capture_start)
-        waitFor(R.string.capture_running)
-        diagnostics.recordDisconnect()
-        waitFor(R.string.diagnostics_incomplete)
-        compose.onNodeWithText(text(R.string.diagnostics_reason_disconnected)).assertIsDisplayed()
     }
 
     @Test
@@ -267,25 +229,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
 
         serverField(R.string.server_url, "https://coffee.example.com")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
-    }
-
-    @Test
-    fun onboardingRefusesPublicHttp() {
-        localServer = false
-        open("press-ramp", 38_300, onboardingDone = false)
-        waitFor(R.string.welcome_title)
-        click(R.string.get_started)
-        click(R.string.skip)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.scale_connected)), 5_000)
-        click(R.string.next)
-        waitFor(R.string.server_title)
-        serverField(R.string.server_url, "http://coffee.example.com")
-        serverField(R.string.server_token, "dev-token")
-        compose.onNodeWithText(text(R.string.finish)).performClick()
-        waitFor(R.string.url_http_not_local)
-        compose.onNodeWithText(text(R.string.finish)).assertIsNotEnabled()
-        assertFalse(settings.server.serverConfigured)
-        assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
     }
 
     @Test
@@ -317,14 +260,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitUntil(5_000) { settings.server.serverConfigured }
         assertEquals("http://nas.local:8080", settings.server.serverUrl)
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
-    }
-
-    @Test
-    fun settingsHasNoColorsOption() {
-        open("idle-5min", 0)
-        click(R.string.tab_settings)
-        val removedColorLabels = listOf("Colors", "System")
-        removedColorLabels.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
 }

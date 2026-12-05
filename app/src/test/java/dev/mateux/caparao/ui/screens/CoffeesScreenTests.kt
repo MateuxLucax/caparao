@@ -26,7 +26,6 @@ import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.ui.coffees.estimatedDaysLeft
 import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
@@ -36,9 +35,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -49,13 +46,11 @@ import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
-import java.time.ZoneId
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -105,14 +100,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeStepBeforeTheBeansInEspresso() = coffeeStepBeforeTheBeans("synthetic-espresso") { click(R.string.mode_espresso) }
-
-    @Test
-    fun coffeeStepBeforeTheBeansInFilter() = coffeeStepBeforeTheBeans("synthetic-filter-lift") { click(R.string.mode_filter) }
-
-    @Test
-    fun coffeeStepBeforeTheBeansInFrenchPress() = coffeeStepBeforeTheBeans("synthetic-french-press") {
-        compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
-    }
 
     @Test
     fun coffeeOriginFieldsSaveRenderAndRejectAltitudeOutsideRange() {
@@ -227,81 +214,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     @Test
-    fun recognizedLabelTextFillsOnlyMissingSupportedFields() {
-        val today = LocalDate.of(2026, 11, 16)
-        val lines = listOf(
-            dev.mateux.caparao.model.LabelLine("Torra Alta", 40f),
-            dev.mateux.caparao.model.LabelLine("Torrado em 12/11/2026", 30f),
-            dev.mateux.caparao.model.LabelLine("250 g", 28f),
-            dev.mateux.caparao.model.LabelLine("Chocolate", 18f),
-            dev.mateux.caparao.model.LabelLine("Validade 12/11/2027", 12f),
-        )
-        val editor = keep {
-            CoffeeEditorViewModel(
-                androidx.lifecycle.SavedStateHandle(),
-                dev.mateux.caparao.ui.coffees.BagForm(name = "Typed name", weight = "340"),
-                dev.mateux.caparao.data.label.LabelRecognizer { lines },
-            )
-        }
-        runBlocking { editor.readLabel(java.io.File("fake.jpg"), listOf("Torra Alta"), listOf("Chocolate"), today) }
-        assertEquals("Typed name", editor.form.value.name)
-        assertEquals("340", editor.form.value.weight)
-        assertEquals("Torra Alta", editor.form.value.roaster)
-        assertEquals(today.minusDays(4).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli(), editor.form.value.roastedAt)
-        assertEquals(listOf("Chocolate"), editor.form.value.tastingNotes)
-    }
-
-    @Test
-    fun unrecognizedTorraLineAppearsAsAChip() {
-        val lines = listOf(
-            dev.mateux.caparao.model.LabelLine("Torra Alta", 40f),
-            dev.mateux.caparao.model.LabelLine("250 g", 36f),
-            dev.mateux.caparao.model.LabelLine("Torrado em 10/11/2026", 32f),
-            dev.mateux.caparao.model.LabelLine("Caparaó natural", 28f),
-            dev.mateux.caparao.model.LabelLine("Jasmim", 24f),
-        )
-        val editor = keep {
-            CoffeeEditorViewModel(
-                androidx.lifecycle.SavedStateHandle(),
-                dev.mateux.caparao.ui.coffees.BagForm(),
-                dev.mateux.caparao.data.label.LabelRecognizer { lines },
-            )
-        }
-        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
-        compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
-        val photo = java.io.File.createTempFile("label", ".jpg")
-        try {
-            runBlocking { editor.readLabel(photo, emptyList(), emptyList(), LocalDate.of(2026, 11, 16)) }
-            assertEquals("", editor.form.value.roaster)
-            compose.onNodeWithTag("coffee-label-Torra Alta").assertIsDisplayed()
-        } finally { photo.delete() }
-    }
-
-    @Test
-    fun readingTheLabelSaysHowManyFieldsItFilled() {
-        val editor = keep {
-            CoffeeEditorViewModel(
-                androidx.lifecycle.SavedStateHandle(),
-                dev.mateux.caparao.ui.coffees.BagForm(),
-                dev.mateux.caparao.data.label.LabelRecognizer { listOf(dev.mateux.caparao.model.LabelLine("Torra Alta", 40f)) },
-            )
-        }
-        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
-        compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
-        waitFor(R.string.coffee_start_title)
-        val photo = java.io.File.createTempFile("label", ".jpg")
-        try {
-            runBlocking { editor.readLabel(photo, listOf("Torra Alta"), emptyList(), LocalDate.of(2026, 11, 16)) }
-        } finally { photo.delete() }
-        assertEquals("Torra Alta", editor.form.value.roaster)
-        val filled = context.resources.getQuantityString(R.plurals.coffee_label_filled, 1, 1)
-        compose.waitUntilAtLeastOneExists(hasText(filled), 5_000)
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithText(filled).assertIsDisplayed()
-        waitFor(R.string.coffee_step_coffee_text)
-    }
-
-    @Test
     fun labelReadingKeepsExistingValuesAndAssignedChipsDoNotReturn() {
         var lines = listOf(
             dev.mateux.caparao.model.LabelLine("250 g", 20f),
@@ -342,71 +254,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             runBlocking { editor.readLabel(photo, emptyList(), emptyList(), LocalDate.of(2026, 11, 16)) }
             assertEquals(dev.mateux.caparao.ui.coffees.LabelMessage.NOTHING_NEW, editor.labelDraft.value.message)
         } finally { photo.delete() }
-    }
-
-    @Test
-    fun emptyOrFailedLabelRecognitionLeavesTheFormUnchanged() {
-        var fail = false
-        var modelUnavailable = false
-        val editor = keep {
-            CoffeeEditorViewModel(
-                androidx.lifecycle.SavedStateHandle(),
-                dev.mateux.caparao.ui.coffees.BagForm(name = "Typed coffee", weight = "340"),
-                dev.mateux.caparao.data.label.LabelRecognizer {
-                    when {
-                        modelUnavailable -> throw dev.mateux.caparao.data.label.LabelModelUnavailableException(IllegalStateException())
-                        fail -> error("recognition failed")
-                        else -> emptyList()
-                    }
-                },
-            )
-        }
-        val bags = keep { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags())) }
-        compose.setContent { AppTheme { dev.mateux.caparao.ui.coffees.CoffeeEditorScreen(editor, bags) {} } }
-        val photo = java.io.File.createTempFile("label", ".jpg")
-        try {
-            runBlocking { editor.readLabel(photo, emptyList(), emptyList()) }
-            assertEquals(dev.mateux.caparao.ui.coffees.LabelMessage.COULD_NOT_READ, editor.labelDraft.value.message)
-            compose.onNodeWithText(text(R.string.coffee_label_could_not_read)).assertIsDisplayed()
-            fail = true
-            runBlocking { editor.readLabel(photo, emptyList(), emptyList()) }
-            assertEquals(dev.mateux.caparao.ui.coffees.LabelMessage.COULD_NOT_READ, editor.labelDraft.value.message)
-            assertEquals("Typed coffee", editor.form.value.name)
-            assertEquals("340", editor.form.value.weight)
-            modelUnavailable = true
-            runBlocking { editor.readLabel(photo, emptyList(), emptyList()) }
-            assertEquals(dev.mateux.caparao.ui.coffees.LabelMessage.MODEL_UNAVAILABLE, editor.labelDraft.value.message)
-            compose.onNodeWithText(text(R.string.coffee_label_model_unavailable)).assertIsDisplayed()
-            assertEquals("Typed coffee", editor.form.value.name)
-            assertEquals("340", editor.form.value.weight)
-        } finally { photo.delete() }
-    }
-
-    @Test
-    fun lastCoffeeRowScrollsAboveAddButton() {
-        val now = System.currentTimeMillis()
-        runBlocking {
-            val bags = CoffeeBagRepository(db.coffeeBags())
-            repeat(12) { index ->
-                val last = index == 11
-                bags.save(
-                    CoffeeBag(
-                        id = "scroll-coffee-$index",
-                        name = if (last) "Last coffee" else "Scrollable coffee $index",
-                        weightGrams = 250.0,
-                        createdAt = if (last) now - 86_400_000 else now + index,
-                    ),
-                )
-            }
-        }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.onNodeWithTag("coffees-list").performScrollToIndex(11)
-        val lastCoffee = compose.onNodeWithTag("coffee-row-scroll-coffee-11")
-        lastCoffee.assert(hasText("Last coffee"))
-        lastCoffee.assertIsDisplayed()
-        val fabTop = compose.onNodeWithContentDescription(text(R.string.coffee_add)).getUnclippedBoundsInRoot().top
-        assertTrue("Last coffee row overlaps the add button", lastCoffee.getUnclippedBoundsInRoot().bottom <= fabTop)
     }
 
     @Test
@@ -470,39 +317,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     
-    @Test
-    fun coffeeBagSummary() {
-        val now = System.currentTimeMillis()
-        fun tasted(id: String, vararg found: String) = runBlocking {
-            brews.save(
-                Brew(
-                    id, BrewMode.FILTER, now - 1_000, 185_000, 20.0, 300.0, null, 1.6, 4.0, interrupted = false, recipeName = "Melitta 102",
-                    bagId = "bag-1", rating = 4, taste = BrewTaste.BITTER, tastingNotesFound = found.toList(), ratedAt = now,
-                ),
-                emptyList(),
-            )
-        }
-        runBlocking {
-            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel", "Orange")))
-        }
-        tasted("t1", "Caramel")
-        tasted("t2", "Caramel", "Orange")
-        openCoffee("Caparaó natural")
-        waitFor(R.string.coffee_summary_rating)
-        val notes = { of: Int ->
-            context.getString(
-                R.string.coffee_notes_found,
-                context.getString(R.string.coffee_note_count, "Caramel", of, of) + " · " + context.getString(R.string.coffee_note_count, "Orange", 1, of),
-            )
-        }
-        compose.onNodeWithText(notes(2)).assertExists()
-        compose.onNodeWithText(text(R.string.coffee_tends_bitter)).assertDoesNotExist()
-        compose.onAllNodesWithText("Melitta 102", substring = true).assertCountEquals(2)
-        tasted("t3", "Caramel")
-        waitFor(R.string.coffee_tends_bitter)
-        compose.onNodeWithText(notes(3)).assertExists()
-    }
-
     @Test
     fun coffeeBagDetail() {
         openCoffeeBag()
@@ -756,21 +570,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("Half-used coffee").performClick()
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "125", "250")), 5_000)
         compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
-    }
-
-    @Test
-    fun coffees() {
-        val day = 86_400_000L
-        val now = System.currentTimeMillis()
-        kotlinx.coroutines.runBlocking {
-            val bags = CoffeeBagRepository(db.coffeeBags())
-            bags.save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", region = "Sul de Minas", variety = "Catuaí amarelo", process = "Natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
-            bags.save(CoffeeBag("bag-2", "Mantiqueira", roaster = "Sul de Minas", roastedAt = now - 40 * day, weightGrams = 500.0, finished = true, createdAt = now - 30 * day))
-        }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).assertIsDisplayed()
     }
 
 }

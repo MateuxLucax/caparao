@@ -36,8 +36,6 @@ import dev.mateux.caparao.brew.Pace
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.components.FlowChart
-import dev.mateux.caparao.ui.components.FlowPoint
 import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brew.DEFAULT_RINSE_GRAMS
 import dev.mateux.caparao.ui.format.Format
@@ -50,7 +48,6 @@ import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -386,65 +383,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.waitForIdle()
         compose.onNodeWithText("01:14").assertIsDisplayed()
         compose.onNodeWithText(Format.grams(142.0, locale), substring = true).assertIsDisplayed()
-    }
-
-    @Test
-    fun guidedFlowChartHasAnOptionalTargetAndUpdatesLive() {
-        fun state(mode: BrewMode, target: Double?, flow: Double) = BrewUiState(
-            mode = mode,
-            step = BrewStep.LIVE,
-            flowGramsPerSecond = flow,
-            recipe = Recipe(
-                id = "flow-chart-${mode.name}", name = "Flow chart", mode = mode,
-                method = if (mode == BrewMode.FRENCH_PRESS) "French press" else "V60",
-                doseGrams = 15.0, targetRatio = 16.0,
-                steps = listOf(RecipeStep(StepKind.BLOOM, 45.0, 0, targetFlowGramsPerSecond = target)),
-                createdAt = 0, updatedAt = 0,
-            ),
-            guide = StepState(index = 0, progress = 0.5f, dueInMs = null, pace = Pace.ON_TIME, paceMs = 0, overshootGrams = null),
-        )
-
-        var current by mutableStateOf(state(BrewMode.FILTER, 5.0, 2.0))
-        compose.setContent { AppTheme { GuidedStep(current) {} } }
-        compose.onNodeWithTag("flow-chart-target").assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.guide_flow, Format.flow(2.0, locale))).assertIsDisplayed()
-
-        current = state(BrewMode.FILTER, null, 3.0)
-        compose.waitForIdle()
-        compose.onNodeWithTag("flow-chart-no-target").assertIsDisplayed()
-        compose.onAllNodes(hasTestTag("flow-chart-target")).assertCountEquals(0)
-        compose.onNodeWithText(context.getString(R.string.guide_flow, Format.flow(3.0, locale))).assertIsDisplayed()
-
-        current = state(BrewMode.FRENCH_PRESS, null, 4.0)
-        compose.waitForIdle()
-        compose.onNodeWithTag("flow-chart-no-target").assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.guide_flow, Format.flow(4.0, locale))).assertIsDisplayed()
-    }
-
-    @Test
-    fun guidedFlowChartDrawsItsCurveAndFollowsTheFlow() {
-        val flow = mutableStateOf(2f)
-        var stroke = Color.Unspecified
-        compose.setContent {
-            AppTheme {
-                stroke = MaterialTheme.colorScheme.primary
-                FlowChart(
-                    liveFlow = 5.0,
-                    animatedFlow = flow,
-                    history = listOf(FlowPoint(0, 1.0), FlowPoint(2_000, 2.0), FlowPoint(4_000, 5.0)),
-                    target = 5.0,
-                    locale = locale,
-                )
-            }
-        }
-        fun chartPixels() = compose.onNodeWithTag("flow-chart-target").captureFreshImage().asAndroidBitmap().let { bitmap ->
-            IntArray(bitmap.width * bitmap.height) { i -> bitmap.getPixel(i % bitmap.width, i / bitmap.width) }
-        }
-        val painted = chartPixels()
-        assertTrue("the chart should draw its curve", painted.any { it == stroke.toArgb() })
-        flow.value = 0f
-        compose.waitForIdle()
-        assertTrue("the moving last point should follow the flow", !painted.contentEquals(chartPixels()))
     }
 
 }

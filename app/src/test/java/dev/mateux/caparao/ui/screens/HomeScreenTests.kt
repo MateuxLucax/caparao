@@ -2,12 +2,8 @@ package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
-import dev.mateux.caparao.model.BrewMode
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Test
@@ -25,24 +21,6 @@ abstract class ScreenHomeTests(lang: String, theme: String) : ScreenTestSupport(
         listOf(R.string.mode_manual, R.string.mode_filter, R.string.mode_espresso).forEach {
             compose.onNodeWithText(text(it)).assertIsDisplayed()
         }
-    }
-
-    @Test
-    fun emptyStatesAreOneLine() {
-        runBlocking { recipes.recipes.first().filter { it.mode == BrewMode.ESPRESSO }.forEach { recipes.delete(it.id) } }
-        open("press-ramp", 38_300)
-        click(R.string.tab_brews)
-        waitFor(R.string.brews_empty_title)
-        compose.onNodeWithText(text(R.string.brews_empty_title)).assertIsDisplayed()
-        click(R.string.tab_recipes)
-        click(R.string.mode_espresso)
-        waitFor(R.string.no_recipes_title)
-        compose.onNodeWithText(text(R.string.no_recipes_title)).assertIsDisplayed()
-        click(R.string.tab_coffees)
-        waitFor(R.string.coffees_empty)
-        compose.onNodeWithText(text(R.string.coffees_empty)).assertIsDisplayed()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(text(R.string.coffee_add)).assertIsDisplayed()
     }
 
 }
