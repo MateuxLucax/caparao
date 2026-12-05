@@ -3,6 +3,7 @@ package dev.mateux.caparao.ui.recipes
 import dev.mateux.caparao.ui.components.StepForm
 
 import dev.mateux.caparao.ui.components.RecipeForm
+import dev.mateux.caparao.ui.components.RecipeForm.StepError
 
 import dev.mateux.caparao.data.local.BuiltInRecipes
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -50,6 +51,57 @@ class RecipeEditorViewModelTest {
         assertEquals("Kalita", saved.name)
         assertEquals(listOf(45.0, 240.0), saved.steps.map { it.targetWeightGrams })
         assertEquals(100L, saved.createdAt)
+    }
+
+    @Test
+    fun aStepStartingBeforeThePreviousOneIsMarkedOnItsStart() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:30"), StepForm(StepKind.POUR, "200", "0:10"))
+        assertEquals(listOf(emptyList(), listOf(StepError.StartsBeforePrevious)), errors)
+    }
+
+    @Test
+    fun aStartThatIsNotATimeIsMarkedOnItsStart() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:75"))
+        assertEquals(listOf(listOf(StepError.StartFormat)), errors)
+    }
+
+    @Test
+    fun aPourNotAboveThePreviousPourNamesThatWeight() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:00"), StepForm(StepKind.POUR, "40", "0:30"))
+        assertEquals(listOf(emptyList(), listOf(StepError.PourNotAbove(45.0))), errors)
+        assertEquals(listOf(listOf(StepError.PourNotAbove(0.0))), brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "", "0:00")))
+    }
+
+    @Test
+    fun aPourPastTheScaleIsMarkedOnItsWeight() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "2500", "0:00"))
+        assertEquals(listOf(listOf(StepError.PourAboveLimit)), errors)
+    }
+
+    @Test
+    fun aFlowThatIsNotPositiveIsMarkedOnItsFlow() {
+        val errors = brokenSteps(BrewMode.FILTER, StepForm(StepKind.BLOOM, "45", "0:00", "0"))
+        assertEquals(listOf(listOf(StepError.FlowNotPositive)), errors)
+    }
+
+    @Test
+    fun aSteepBeforeTheLastStepIsMarkedOnThatStep() {
+        val errors = brokenSteps(
+            BrewMode.FRENCH_PRESS,
+            StepForm(StepKind.POUR, "250", "0:00"),
+            StepForm(StepKind.PRESS, start = "4:00"),
+            StepForm(StepKind.WAIT, start = "5:00"),
+        )
+        assertEquals(listOf(emptyList(), listOf(StepError.SteepNotLast), emptyList()), errors)
+    }
+
+    private fun brokenSteps(mode: BrewMode, vararg steps: StepForm): List<List<StepError>> {
+        val vm = editor(Target.New(mode))
+        vm.edit { it.copy(name = "Kalita", dose = "15", ratio = "16", steps = steps.toList()) }
+        vm.save()
+        assertFalse(vm.state.value.closed)
+        assertEquals(setOf(RecipeForm.Field.STEPS), vm.state.value.errors)
+        return vm.state.value.form!!.stepErrors()
     }
 
     @Test

@@ -77,11 +77,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
+import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.components.BrewModeGroup
 import dev.mateux.caparao.ui.components.RecipeForm
 import dev.mateux.caparao.ui.components.RecipeForm.Field
+import dev.mateux.caparao.ui.components.RecipeForm.StepError
 import dev.mateux.caparao.ui.components.StepForm
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
@@ -237,6 +239,7 @@ private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorView
 @Composable
 private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
     val steps = form.steps
+    val stepErrors = if (error) form.stepErrors() else steps.map { emptyList() }
     // The step whose sheet is open; the list itself stays one row per step.
     var open by rememberSaveable { mutableStateOf(-1) }
     Text(stringResource(R.string.recipe_steps), style = MaterialTheme.typography.titleMedium)
@@ -253,7 +256,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
             StepSummary(
                 index,
                 step,
-                error,
+                stepErrors[index],
                 groupShape(index, steps.size),
                 Modifier
                     .onSizeChanged { rowHeight = it.height }
@@ -282,7 +285,9 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
             ) { open = index }
         }
     }
-    if (error) ErrorText(if (steps.isEmpty()) R.string.recipe_error_no_steps else R.string.recipe_error_steps)
+    if (error && stepErrors.all { it.isEmpty() }) {
+        ErrorText(if (steps.isEmpty()) R.string.recipe_error_no_steps else R.string.recipe_error_no_steep)
+    }
     FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.addStep(); open = steps.size }) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Text(stringResource(R.string.add_step), Modifier.padding(start = 8.dp))
@@ -292,7 +297,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
             StepSheet(
                 open,
                 step,
-                error,
+                stepErrors[open],
                 stepKindsFor(form.mode),
                 onChange = { viewModel.updateStep(open, it) },
                 onRemove = { val index = open; open = -1; viewModel.removeStep(index) },
@@ -309,7 +314,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
 private fun StepSheet(
     index: Int,
     step: StepForm,
-    error: Boolean,
+    errors: List<StepError>,
     allowedKinds: List<StepKind>,
     onChange: (StepForm) -> Unit,
     onRemove: () -> Unit,
@@ -336,14 +341,14 @@ private fun StepSheet(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (step.kind.pours) {
-                Cell(step.weight, { onChange(step.copy(weight = it)) }, R.string.step_weight, error, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
+                Cell(step.weight, { onChange(step.copy(weight = it)) }, R.string.step_weight, errors.any { it.isWeight }, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
             }
-            Cell(step.start, { onChange(step.copy(start = it)) }, R.string.step_start, error, CellShape, cell.weight(1f), input = Input.CLOCK)
+            Cell(step.start, { onChange(step.copy(start = it)) }, R.string.step_start, errors.any { it.isStart }, CellShape, cell.weight(1f), input = Input.CLOCK)
             if (step.kind.pours) {
-                Cell(step.flowTarget, { onChange(step.copy(flowTarget = it)) }, R.string.step_flow_target, error, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams_per_second))
+                Cell(step.flowTarget, { onChange(step.copy(flowTarget = it)) }, R.string.step_flow_target, errors.any { it == StepError.FlowNotPositive }, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams_per_second))
             }
         }
-        if (error) ErrorText(R.string.recipe_error_steps)
+        errors.forEach { StepErrorText(it) }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onRemove, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text(stringResource(R.string.remove_step))
@@ -408,7 +413,7 @@ private fun Timeline(form: RecipeForm) {
 private fun StepSummary(
     index: Int,
     step: StepForm,
-    error: Boolean,
+    errors: List<StepError>,
     shape: Shape,
     modifier: Modifier,
     handle: Modifier,
@@ -418,6 +423,7 @@ private fun StepSummary(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val error = errors.isNotEmpty()
     val summary = buildList {
         if (step.kind.pours && step.weight.isNotBlank()) add(stringResource(R.string.step_summary_weight, step.weight))
         RecipeForm.clock(step.start)?.let { add(RecipeForm.clockText(it)) }
@@ -446,6 +452,7 @@ private fun StepSummary(
         Column(Modifier.weight(1f)) {
             Text(stringResource(step.kind.label), style = MaterialTheme.typography.titleMedium)
             if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+            errors.forEach { StepErrorText(it) }
         }
         // Decorative for TalkBack: the row's actions do the same.
         Box(handle.size(48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -573,6 +580,23 @@ private fun CellInput(
 
 @Composable
 private fun ErrorText(id: Int) = Text(stringResource(id), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+
+@Composable
+private fun StepErrorText(error: StepError) {
+    val locale = LocalConfiguration.current.locales[0]
+    val text = when (error) {
+        StepError.StartFormat -> stringResource(R.string.recipe_error_step_clock)
+        StepError.StartsBeforePrevious -> stringResource(R.string.recipe_error_step_starts_before)
+        is StepError.PourNotAbove -> stringResource(R.string.recipe_error_step_pour_above, RecipeForm.plain(error.previousGrams, locale))
+        StepError.PourAboveLimit -> stringResource(R.string.recipe_error_step_pour_limit, RecipeForm.plain(BrewLimits.WATER_GRAMS.endInclusive, locale))
+        StepError.FlowNotPositive -> stringResource(R.string.recipe_error_step_flow)
+        StepError.SteepNotLast -> stringResource(R.string.recipe_error_step_steep_last)
+    }
+    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+}
+
+private val StepError.isStart get() = this == StepError.StartFormat || this == StepError.StartsBeforePrevious
+private val StepError.isWeight get() = this is StepError.PourNotAbove || this == StepError.PourAboveLimit
 
 /** The step kinds the editor offers: a French press stirs and steeps; a filter does neither. */
 internal fun stepKindsFor(mode: BrewMode): List<StepKind> =
