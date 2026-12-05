@@ -36,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.ui.App
@@ -48,7 +47,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
-import dev.mateux.caparao.data.local.BrewDatabase
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -105,7 +103,11 @@ import org.junit.Test
 // A phone-sized screen: Robolectric's default (320x470 px) leaves the guide's buttons off screen.
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class AppScreensTest {
-    @get:Rule
+    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
+    @get:Rule(order = 0)
+    val database = ScreenDatabase()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -121,7 +123,7 @@ abstract class AppScreensTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private val db = Room.inMemoryDatabaseBuilder(context, BrewDatabase::class.java).build()
+    private val db = database.db
     private val brews = BrewRepository(db.brews())
     private val recipes = RecipeRepository(db.recipes())
     private val coffeeBags = CoffeeBagRepository(db.coffeeBags())
@@ -174,7 +176,6 @@ abstract class AppScreensTest {
     @After
     fun tearDown() {
         scope.cancel()
-        db.close()
     }
 
     /** [seconds] of readings at 10 Hz moving from [from] to [to] grams; the brew clock moves with them. */
@@ -319,8 +320,8 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.next)).performClick()
         // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
-        compose.onNodeWithTag("portafilter-ready").assertIsEnabled()
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        compose.onNodeWithTag("prep-next").assertIsEnabled()
         // Closed before the cup went on: nothing started, so straight back home without a summary.
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
@@ -355,7 +356,8 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.espresso_place_cup)), 5_000)
 
@@ -459,7 +461,8 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         runEspressoToTheFirstDrops(scale)
         restoration.emulateSavedInstanceStateRestore()
@@ -707,7 +710,8 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         runEspressoToTheFirstDrops(scale)
 
@@ -745,8 +749,9 @@ abstract class AppScreensTest {
             compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
             compose.onNodeWithText(text(R.string.next)).performClick()
             compose.onNodeWithText(text(R.string.next)).performClick()
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
-            compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+            walkPreparationToReady()
+        compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
             runEspressoToTheFirstDrops(scale)
             hold(scale, 36.0, 6.0)
             compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
@@ -788,7 +793,8 @@ abstract class AppScreensTest {
 
         // The same ViewModel still listens: the rest of the flow runs to the first drops.
         compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         runEspressoToTheFirstDrops(scale)
     }
@@ -817,7 +823,8 @@ abstract class AppScreensTest {
         // The ViewModel was not ended: the shot still runs from the dose to the first drops.
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+        walkPreparationToReady()
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         runEspressoToTheFirstDrops(scale)
     }
@@ -879,6 +886,14 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Morning shot"), 5_000)
         compose.onNode(hasText("Morning shot") and isSelectable()).assertIsSelected()
         compose.onNodeWithText("${Format.grams(18.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}").assertExists()
+    }
+
+    /** Next through the espresso preparation screens to Ready on the last one (#567); nothing to walk on a checklist. */
+    private fun walkPreparationToReady() {
+        while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("prep-next").performClick()
+            compose.waitForIdle()
+        }
     }
 }
 

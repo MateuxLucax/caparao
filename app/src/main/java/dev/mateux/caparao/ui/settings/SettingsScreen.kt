@@ -66,6 +66,10 @@ import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
+import androidx.compose.ui.res.pluralStringResource
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.brew.allPrepSteps
+import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.data.diagnostics.CaptureIncompleteReason
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
 import dev.mateux.caparao.data.local.SettingsStore
@@ -90,7 +94,7 @@ import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-enum class SettingsDetail { Scale, Server, Diagnostics }
+enum class SettingsDetail { Scale, Server, Diagnostics, PrepSteps }
 
 /** Everyday controls stay on the list; longer controls open a Navigation 3 entry. */
 @Composable
@@ -129,6 +133,15 @@ fun SettingsScreen(
                 ((scaleState.scale as ScaleState.Connected).battery?.let { " · " + stringResource(R.string.battery_percent, it.percent) } ?: "")
             else -> stringResource(scaleState.scale.label)
         }, onClick = { onOpen(SettingsDetail.Scale) })
+        // Read again each time the list shows, so it reflects what the Preparation steps screen just changed.
+        val prepOff = PREP_MODES.sumOf { mode -> allPrepSteps(mode).count { it.optional && it.name in targets.hiddenPrepSteps(mode) } }
+        SettingsRow(
+            stringResource(R.string.settings_prep_steps),
+            if (prepOff == 0) stringResource(R.string.settings_prep_steps_all)
+            else pluralStringResource(R.plurals.settings_prep_steps_off, prepOff, prepOff),
+            onClick = { onOpen(SettingsDetail.PrepSteps) },
+            testTag = "prep-steps",
+        )
         GuideAlertsSection(targets)
         SettingsRow(
             stringResource(R.string.rating_reminder_settings),
@@ -227,6 +240,8 @@ private fun SettingsRow(
     onClick: (() -> Unit)? = null,
     testTag: String? = null,
     modifier: Modifier = Modifier,
+    /** A fixed value at the end, for a row that can't change. */
+    value: String? = null,
 ) {
     val interaction = when {
         onCheckedChange != null -> Modifier.toggleable(checked == true, role = Role.Switch, onValueChange = onCheckedChange)
@@ -244,6 +259,10 @@ private fun SettingsRow(
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         when {
+            value != null -> {
+                Spacer(Modifier.width(16.dp))
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             checked != null -> {
                 Spacer(Modifier.width(16.dp))
                 Switch(
@@ -268,12 +287,13 @@ private fun SettingsRow(
 @Composable
 fun SettingsDetailScreen(
     detail: SettingsDetail, server: ServerViewModel, scale: ScaleStatusViewModel,
-    diagnostics: CaptureViewModel, actions: AppActions, onClose: () -> Unit,
+    diagnostics: CaptureViewModel, targets: TargetRatioViewModel, actions: AppActions, onClose: () -> Unit,
 ) {
     val title = stringResource(when (detail) {
         SettingsDetail.Scale -> R.string.section_scale
         SettingsDetail.Server -> R.string.section_server
         SettingsDetail.Diagnostics -> R.string.section_diagnostics
+        SettingsDetail.PrepSteps -> R.string.settings_prep_steps
     })
     Scaffold(topBar = {
         TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized) }, navigationIcon = {
@@ -295,6 +315,7 @@ fun SettingsDetailScreen(
                     ServerSection(server, actions)
                 }
                 SettingsDetail.Diagnostics -> if (diagnostics.available) DiagnosticsSection(diagnostics)
+                SettingsDetail.PrepSteps -> Column { PrepStepsSection(targets) }
             }
         }
     }
@@ -370,6 +391,42 @@ private fun ScaleSection(viewModel: ScaleStatusViewModel, actions: AppActions) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         TextButton(shapes = ButtonDefaults.shapes(), onClick = viewModel::reconnect) { Text(stringResource(R.string.reconnect)) }
         CopyLogButton(state.log)
+    }
+}
+
+/** The modes in the order Settings lists their preparation steps. */
+private val PREP_MODES = listOf(BrewMode.ESPRESSO, BrewMode.FILTER, BrewMode.FRENCH_PRESS)
+
+/**
+ * One switch per preparation screen, grouped by mode (#571). Grind has none: it always stays, as the grind setting
+ * lives there.
+ */
+@Composable
+private fun PrepStepsSection(viewModel: TargetRatioViewModel) {
+    Text(
+        stringResource(R.string.settings_prep_steps_text),
+        Modifier.padding(horizontal = 16.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    PREP_MODES.forEach { mode ->
+        var hidden by remember(mode) { mutableStateOf(viewModel.hiddenPrepSteps(mode)) }
+        SettingsSection(mode.label)
+        allPrepSteps(mode).forEach { step ->
+            if (step.optional) {
+                SettingsRow(
+                    stringResource(step.label),
+                    checked = step.name !in hidden,
+                    onCheckedChange = { shown ->
+                        viewModel.setPrepStepShown(mode, step, shown)
+                        hidden = viewModel.hiddenPrepSteps(mode)
+                    },
+                    testTag = "prep-${mode.name.lowercase()}-${step.name.lowercase().replace('_', '-')}",
+                )
+            } else {
+                SettingsRow(stringResource(step.label), value = stringResource(R.string.settings_prep_step_always))
+            }
+        }
     }
 }
 

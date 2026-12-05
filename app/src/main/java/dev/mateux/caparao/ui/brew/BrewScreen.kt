@@ -183,7 +183,7 @@ fun BrewScreen(
     val closeBrew = {
         if (state.step == BrewStep.LIVE && (state.phase == BrewPhase.BREWING || state.phase == BrewPhase.PAUSED)) confirmStop = true else onClose()
     }
-    // Back goes one step back before Live (#185): Beans to Coffee or Dose, Coffee to Dose, Prepare to Beans; on the Dose step it closes the brew.
+    // Back goes one step back before Live (#185): Beans to Coffee or Dose, Coffee to Dose, Prepare to Beans (one screen at a time, #567); on the Dose step it closes the brew.
     // In Live it asks to restart the brew, which drops what was recorded (#287); the X keeps the stop dialog above.
     var confirmRestart by rememberSaveable { mutableStateOf(false) }
     val back = {
@@ -195,6 +195,19 @@ fun BrewScreen(
         }
     }
     SystemBack(back)
+    val prepActions = remember(viewModel) {
+        PrepTweakActions(
+            setGrind = viewModel::setGrind,
+            stepGrind = viewModel::stepGrind,
+            stepTemp = viewModel::stepTemp,
+            changeDose = viewModel::changeDose,
+            confirmDose = viewModel::confirmDose,
+            tare = viewModel::tare,
+            stepRinseTarget = viewModel::stepRinseTarget,
+            vibrate = viewModel.phoneVibrates,
+        )
+    }
+    state.savePrompt?.let { prompt -> SaveAdjustmentSheet(state, prompt, viewModel::answerSave, viewModel::dismissSave) }
     if (confirmRestart) {
         AlertDialog(
             onDismissRequest = { confirmRestart = false },
@@ -278,6 +291,8 @@ fun BrewScreen(
                 steps = if (state.recipe != null) state.steps else emptyList(),
                 stepIndex = state.guide?.index,
                 coffee = state.bags.isNotEmpty(),
+                prep = state.prepSteps,
+                prepIndex = state.prepIndex,
             )
             val still = animationsOff()
             val density = LocalDensity.current
@@ -304,12 +319,15 @@ fun BrewScreen(
                     )
                     BrewStep.COFFEE -> CoffeeStep(state, viewModel::selectBag, viewModel::continueToBeans, viewModel::retryScale, viewModel::setFollowRecipe, onEditAdjustment)
                     BrewStep.WEIGH -> WeighStep(state, viewModel::tare, viewModel::setDose, vibrate = viewModel.phoneVibrates)
-                    BrewStep.PREPARE_PORTAFILTER -> when (state.mode) {
-                        BrewMode.FILTER, BrewMode.FRENCH_PRESS -> PrepareStep(state, viewModel::setPreparationCheck, viewModel::ready)
-                        BrewMode.ESPRESSO -> PortafilterStep(state, viewModel::ready, onEditAdjustment = {
+                    BrewStep.PREPARE_PORTAFILTER -> PreparationStep(
+                        state,
+                        viewModel::nextPrep,
+                        viewModel::ready,
+                        onEditAdjustment = {
                             state.bagId?.let { bagId -> state.recipe?.let { recipe -> onEditAdjustment(bagId, recipe.id) } }
-                        })
-                    }
+                        },
+                        actions = prepActions,
+                    )
                     BrewStep.LIVE -> LiveStep(state, viewModel, guided) { confirmStop = true }
                     BrewStep.SUMMARY -> SummaryStep(
                         state,

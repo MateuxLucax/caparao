@@ -360,6 +360,7 @@ private fun Main(
                     settingsServer,
                     settingsScale,
                     settingsDiagnostics,
+                    viewModel(factory = viewModelFactory),
                     actions,
                     onClose = { backStack.popEntry(shown) },
                 )
@@ -440,10 +441,17 @@ private fun Tabs(
             delta > 0.5f -> bottomBarVisible = true
         }
     }
+    // Hide only on scroll the content consumed, so a screen that fits keeps its bar on a drag (#570).
+    // Show on any downward drag: hiding the bar grows the viewport and can leave nothing to scroll back.
     val scrollConnection = remember(tab, touchExploration) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (tab != Tab.HOME) onScroll.value(available.y)
+                if (tab != Tab.HOME && available.y > 0f) onScroll.value(available.y)
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (tab != Tab.HOME && consumed.y < 0f) onScroll.value(consumed.y)
                 return Offset.Zero
             }
         }

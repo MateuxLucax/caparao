@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore
@@ -24,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -72,14 +75,15 @@ class ReplayedFilterTest {
         vm.begin()
         runCurrent()
         vm.setDose(15.0)
-        vm.setPreparationCheck(1, true)
+        repeat(4) { vm.nextPrep() }
         vm.ready()
         scale.resume()
 
         advanceTimeBy(3_100)
         runCurrent()
-        assertEquals("lifting the dripper during preparation returns to the checklist", BrewStep.PREPARE_PORTAFILTER, vm.uiState.value.step)
-        assertTrue("the checked grind item is kept", 1 in vm.uiState.value.preparationChecks)
+        assertEquals("lifting the dripper during preparation returns to it", BrewStep.PREPARE_PORTAFILTER, vm.uiState.value.step)
+        assertEquals("on its last screen, never the rinse (#569)", prepSteps(BrewMode.FILTER).lastIndex, vm.uiState.value.prepIndex)
+        assertNull(vm.uiState.value.rinseFromGrams)
 
         advanceTimeBy(200)
         runCurrent()

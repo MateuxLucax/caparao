@@ -55,12 +55,21 @@ class BagLabelReaderTest {
         assertEquals(listOf("Torra Alta", "Caparaó Natural", "Jasmim"), result.candidates)
     }
 
-    @Test fun largestWeightAndAccentedCapitalsKeepWords() {
+    @Test fun dotIsAThousandsSeparatorOnlyForGrams() {
+        val cases = mapOf("1.250 kg" to 1250.0, "0.500 kg" to 500.0, "1.000 kg" to 1000.0, "1.000 g" to 1000.0, "1,5 kg" to 1500.0)
+        cases.forEach { (text, grams) ->
+            assertEquals(text, grams, BagLabelReader.read(listOf(LabelLine(text, 10f)), emptyList(), notes, today).weightGrams)
+        }
+        val label = listOf(LabelLine("CAFÉ ESPECIAL", 20f), LabelLine("PESO LÍQUIDO 0.500 kg", 10f))
+        assertEquals(500.0, BagLabelReader.read(label, emptyList(), notes, today).weightGrams)
+    }
+
+    @Test fun sizeListIsNotTheWeightAndAccentedCapitalsKeepWords() {
         val result = BagLabelReader.read(
             listOf(LabelLine("SÍTIO BAIXADÃO", 20f), LabelLine("Bourbon amarelo", 15f), LabelLine("250 g 1 kg 0,5 kg", 10f)),
             listOf("Sítio Baixadão"), emptyList(), today,
         )
-        assertEquals(1000.0, result.weightGrams!!, 0.0)
+        assertEquals(null, result.weightGrams)
         assertEquals("Sítio Baixadão", result.roaster)
         assertEquals("Bourbon Amarelo", result.candidates.first())
     }

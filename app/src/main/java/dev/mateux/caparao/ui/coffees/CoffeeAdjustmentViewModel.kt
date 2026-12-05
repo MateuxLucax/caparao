@@ -3,10 +3,10 @@ package dev.mateux.caparao.ui.coffees
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import dev.mateux.caparao.brew.bagRecipeAdjustment
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
-import dev.mateux.caparao.model.BagRecipeAdjustment
 import dev.mateux.caparao.model.BagRecipeAdjustmentHistory
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.Recipe
@@ -78,7 +78,10 @@ class CoffeeAdjustmentViewModel(
     }
 
     /** One grinder number finer or coarser; a recipe without a number starts at 1. */
-    fun stepGrind(by: Int) = change { it.copy(grind = ((it.grind ?: 0) + by).coerceAtLeast(1)) }
+    fun stepGrind(by: Int) = change { it.copy(grind = ((it.grind ?: 0) + by).coerceIn(BrewLimits.GRIND)) }
+
+    /** A grinder number typed in, for grinders with many settings (#568). */
+    fun setGrind(value: Int) = change { it.copy(grind = value.coerceIn(BrewLimits.GRIND)) }
 
     fun stepTemp(by: Int) = change { state ->
         state.temp?.let { state.copy(temp = (it + by).coerceIn(BrewLimits.TEMPERATURE_CELSIUS)) } ?: state
@@ -105,14 +108,7 @@ class CoffeeAdjustmentViewModel(
     fun save() {
         val state = _state.value
         val recipe = state.recipe ?: return
-        val adjustment = BagRecipeAdjustment(
-            bagId = target.bagId,
-            recipeId = target.recipeId,
-            grind = state.grind.takeIf { it != recipe.grind },
-            waterTempCelsius = state.temp.takeIf { it != recipe.waterTempCelsius },
-            doseGrams = state.dose.takeIf { it != recipe.doseGrams },
-            tuned = state.tuned && !state.dirty,
-        )
+        val adjustment = bagRecipeAdjustment(target.bagId, recipe, state.grind, state.temp, state.dose, tuned = state.tuned && !state.dirty)
         viewModelScope.launch {
             adjustments.save(adjustment, clock())
             _state.update { it.copy(closed = true) }

@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import android.os.SystemClock
 import androidx.compose.animation.core.Easing
 import androidx.lifecycle.ViewModel
@@ -9,7 +11,10 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.BrewPlan
 import dev.mateux.caparao.brew.BrewSummary
+import dev.mateux.caparao.brew.doseFitsScale
 import dev.mateux.caparao.brew.BrewSession
+import dev.mateux.caparao.brew.BrewTweak
+import dev.mateux.caparao.brew.bagRecipeAdjustment
 import dev.mateux.caparao.brew.FilterConfig
 import dev.mateux.caparao.brew.ScaleCommand
 import dev.mateux.caparao.brew.StepEvent
@@ -21,6 +26,7 @@ import dev.mateux.caparao.data.diagnostics.NoDiagnostics
 import dev.mateux.caparao.data.diagnostics.recordBrewPhase
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.model.BagRecipeAdjustment
+import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
@@ -80,7 +86,7 @@ class BrewViewModel(
     /** What each coffee changes in a recipe (#463); null brews every bag as the recipe says. */
     private val adjustments: BagRecipeAdjustmentRepository? = null,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(BrewUiState(mode))
+    private val _uiState = MutableStateFlow(BrewUiState(mode, prepSteps = shownPrepSteps()))
     val uiState: StateFlow<BrewUiState> = _uiState.asStateFlow()
 
     private val _alerts = MutableSharedFlow<GuideAlert>(extraBufferCapacity = 16)
@@ -134,6 +140,15 @@ class BrewViewModel(
     private var basePlan: BrewPlan? = null
     private var adjustmentsJob: Job? = null
     private var bagAdjustments: Map<String, BagRecipeAdjustment> = emptyMap()
+    /**
+     * What this brew changed on its preparation screens (#568). Kept apart from [brewPlan], which stays as the dose,
+     * coffee and recipe left it, so a plan rebuilt by an adjustment edit or a recipe update keeps these changes.
+     */
+    private var tweak = BrewTweak()
+    /** The changes the save question was last answered for; the same ones are not asked about again. */
+    private var tweakAnswered: BrewTweak? = null
+    /** The dose chosen on the preparation step; the brew uses what the beans weighed, the coffee keeps this one. */
+    private var chosenDose: Double? = null
     private var lastDiagnosticPhase: BrewPhase? = null
 
     /** The brew screen opened: start from the dose, listening to the scale. Does nothing while a brew is open. */
@@ -252,8 +267,12 @@ class BrewViewModel(
                 bagAdjustments = found
                 val current = _uiState.value
                 val adjustment = found[current.bagId]
-                if (current.step == BrewStep.PREPARE_PORTAFILTER && current.activeAdjustment != adjustment) {
-                    usePlan((basePlan ?: brewPlan).withAdjustment(adjustment))
+                // "Use the recipe" keeps the recipe even when the coffee's adjustment is saved during the brew (#568).
+                if (current.step == BrewStep.PREPARE_PORTAFILTER && !current.followRecipe && current.activeAdjustment != adjustment) {
+                    val plan = (basePlan ?: brewPlan).withAdjustment(adjustment)
+                    // The weighed dose stays unless the adjustment's dose is what changed.
+                    val weighed = current.dose?.takeIf { adjustment?.doseGrams == current.activeAdjustment?.doseGrams }
+                    usePlan(weighed?.let(plan::withDose) ?: plan)
                 }
                 _uiState.update { it.copy(adjustedBagIds = found.keys, adjustment = adjustment) }
             }
@@ -317,33 +336,179 @@ class BrewViewModel(
         if (_uiState.value.step != BrewStep.DOSE && _uiState.value.step != BrewStep.WEIGH) return
         if (_uiState.value.recipe == null) settings.setLastDose(mode, grams)
         brewPlan = brewPlan.withDose(grams)
+        // A new weighing is the dose; a dose changed on the preparation screens before it no longer applies.
+        tweak = tweak.copy(doseGrams = null)
+        chosenDose = null
         if (mode == BrewMode.ESPRESSO || mode == BrewMode.FILTER || mode == BrewMode.FRENCH_PRESS) {
-            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams) }
+            usePlan(brewPlan)
+            // Settings may have changed since the brew opened: each preparation walks the steps on now (#571).
+            _uiState.update { it.copy(step = BrewStep.PREPARE_PORTAFILTER, dose = grams, prepSteps = shownPrepSteps()) }
+            showPrep(0)
             return
         }
         armDetector(grams)
     }
 
-    /** Mark or unmark one filter or French press preparation item; checks live only for this brew. */
-    fun setPreparationCheck(index: Int, checked: Boolean) {
-        val lastIndex = when (mode) {
-            BrewMode.FILTER -> 4
-            BrewMode.FRENCH_PRESS -> 3
-            BrewMode.ESPRESSO -> return
-        }
-        if (_uiState.value.step != BrewStep.PREPARE_PORTAFILTER || index !in 0..lastIndex) return
-        _uiState.update {
-            it.copy(preparationChecks = if (checked) it.preparationChecks + index else it.preparationChecks - index)
-        }
+    /** Next on a preparation screen (#567): the following one; the last screen arms with [ready] instead. */
+    fun nextPrep() {
+        val state = _uiState.value
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || state.prepIndex >= state.prepSteps.lastIndex || state.trimTo != null) return
+        if (askToSave(state)) return
+        showPrep(state.prepIndex + 1)
+    }
+
+    /** On the preparation step: the grinder number for this brew, typed or stepped (#568). */
+    fun setGrind(value: Int) {
+        if (_uiState.value.step != BrewStep.PREPARE_PORTAFILTER || brewPlan.recipe == null) return
+        val grind = value.coerceIn(BrewLimits.GRIND)
+        tweak = tweak.copy(grind = grind.takeIf { it != brewPlan.brewRecipe?.grind })
+        usePlan(brewPlan)
+    }
+
+    /** One grinder number finer or coarser; a recipe without a number starts at 1. */
+    fun stepGrind(by: Int) = setGrind((_uiState.value.recipe?.grind ?: 0) + by)
+
+    /** One degree hotter or cooler for this brew; a recipe without a temperature has none to change. */
+    fun stepTemp(by: Int) {
+        if (_uiState.value.step != BrewStep.PREPARE_PORTAFILTER) return
+        val current = _uiState.value.recipe?.waterTempCelsius ?: return
+        val temp = (current + by).coerceIn(BrewLimits.TEMPERATURE_CELSIUS)
+        tweak = tweak.copy(waterTempCelsius = temp.takeIf { it != brewPlan.brewRecipe?.waterTempCelsius })
+        usePlan(brewPlan)
+    }
+
+    /**
+     * A new dose for this brew, chosen on the preparation step (#568): the beans go back on the scale until they weigh
+     * it, and [confirmDose] keeps it.
+     */
+    fun changeDose(grams: Double) {
+        val state = _uiState.value
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || !doseFits(grams) || grams == state.dose) return
+        // The trim moves the weight on the scale: the rinse counts again from where it ends.
+        _uiState.update { it.copy(trimTo = grams, rinseFromGrams = null) }
+    }
+
+    /**
+     * The beans were brought to the new dose and weigh [weighed], as the beans step keeps what the scale read: brew with
+     * that. Saving to the coffee keeps the dose that was chosen. Nothing tares on its own here (#202).
+     */
+    fun confirmDose(weighed: Double) {
+        val state = _uiState.value
+        val chosen = state.trimTo ?: return
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || !doseFits(weighed)) return
+        if (state.recipe == null) settings.setLastDose(mode, weighed)
+        chosenDose = chosen
+        tweak = tweak.copy(doseGrams = weighed)
+        usePlan(brewPlan)
+        _uiState.update { it.copy(trimTo = null, adjustedDose = it.activeAdjustment?.doseGrams == chosen).withRinseBaseline() }
+    }
+
+    private fun doseFits(grams: Double): Boolean = doseFitsScale(mode, grams, _uiState.value.targetRatio)
+
+    /** Back from the new dose: the dose stays as it was. */
+    fun cancelDose() = _uiState.update { it.copy(trimTo = null).withRinseBaseline() }
+
+    /**
+     * The answer to "Save to the coffee's adjustment?": [save] stores this brew's changes for the bag as a change by
+     * hand; either way the brew keeps them and goes on to the next screen, or arms on the last.
+     */
+    fun answerSave(save: Boolean) {
+        val state = _uiState.value
+        if (state.savePrompt == null) return
+        tweakAnswered = tweak
+        _uiState.update { it.copy(savePrompt = null) }
+        if (save) storeTweak(state)
+        if (state.prepIndex >= state.prepSteps.lastIndex) ready() else nextPrep()
+    }
+
+    /** The question was dismissed without an answer: stay on this screen; Next asks again. */
+    fun dismissSave() = _uiState.update { it.copy(savePrompt = null) }
+
+    /** Shows the save question when this brew changed what the coffee brews with; true while it is open. */
+    private fun askToSave(state: BrewUiState): Boolean {
+        val prompt = pendingSave(state) ?: return false
+        _uiState.update { it.copy(savePrompt = prompt) }
+        return true
+    }
+
+    /**
+     * What would change in the coffee's adjustment: only with a bag and a recipe, never for French press, and only for
+     * changes not answered yet. Compared with what the brew started from, the adjustment in use or the recipe.
+     */
+    private fun pendingSave(state: BrewUiState): SavePrompt? {
+        if (adjustments == null || mode == BrewMode.FRENCH_PRESS || state.bagId == null || tweak.isEmpty || tweak == tweakAnswered) return null
+        val recipe = brewPlan.recipe ?: return null
+        val base = state.activeAdjustment
+        val fromGrind = base?.grind ?: recipe.grind
+        val fromTemp = base?.waterTempCelsius ?: recipe.waterTempCelsius
+        val fromDose = base?.doseGrams ?: recipe.doseGrams
+        return SavePrompt(
+            grind = tweak.grind?.takeIf { it != fromGrind }?.let { SavePrompt.Change(fromGrind, it) },
+            temp = tweak.waterTempCelsius?.takeIf { it != fromTemp }?.let { SavePrompt.Change(fromTemp, it) },
+            dose = chosenDose?.takeIf { tweak.doseGrams != null && it != fromDose }?.let { SavePrompt.Change(fromDose, it) },
+        ).takeIf { it.grind != null || it.temp != null || it.dose != null }
+    }
+
+    /** Stores the changes over the bag's saved adjustment, even one this brew left out with "Use the recipe". */
+    private fun storeTweak(state: BrewUiState) {
+        val repository = adjustments ?: return
+        val recipe = brewPlan.recipe ?: return
+        val bagId = state.bagId ?: return
+        val stored = state.adjustment
+        val adjustment = bagRecipeAdjustment(
+            bagId,
+            recipe,
+            grind = tweak.grind ?: stored?.grind ?: recipe.grind,
+            waterTempCelsius = tweak.waterTempCelsius ?: stored?.waterTempCelsius ?: recipe.waterTempCelsius,
+            doseGrams = chosenDose?.takeIf { tweak.doseGrams != null } ?: stored?.doseGrams ?: recipe.doseGrams,
+            // A value changed by hand is no longer the tuned one.
+            tuned = false,
+        )
+        viewModelScope.launch { repository.save(adjustment, wallClock(), BagRecipeAdjustmentReason.MANUAL) }
+    }
+
+    /** On the rinse screen: 10 g more or less water on the paper, for this brew only (#569). */
+    fun stepRinseTarget(by: Int) {
+        if (_uiState.value.step != BrewStep.PREPARE_PORTAFILTER) return
+        _uiState.update { it.copy(rinseTargetGrams = (it.rinseTargetGrams + by * RINSE_STEP_GRAMS).coerceIn(RINSE_GRAMS)) }
+    }
+
+    /** The mode's preparation screens without those turned off in Settings (#571). */
+    private fun shownPrepSteps(): List<PrepStep> = prepSteps(mode, settings.hiddenPrepSteps(mode))
+
+    /**
+     * Shows preparation screen [index]. Opening the rinse takes the weight on the scale as where its water counts from,
+     * whichever way it is reached; any other screen lets it go (#569).
+     */
+    private fun showPrep(index: Int) = _uiState.update {
+        it.copy(prepIndex = index.coerceIn(0, it.prepSteps.lastIndex.coerceAtLeast(0))).withRinseBaseline()
+    }
+
+    /**
+     * Where the rinse's water counts from: the weight on the scale while the rinse is shown with the scale connected and
+     * no new dose being weighed; otherwise none, and the next reading on the rinse sets it (#569).
+     */
+    private fun BrewUiState.withRinseBaseline(): BrewUiState {
+        val onRinse = step == BrewStep.PREPARE_PORTAFILTER && trimTo == null && prepSteps.getOrNull(prepIndex) == PrepStep.RINSE
+        return copy(rinseFromGrams = weightGrams.takeIf { onRinse && connected })
     }
 
     /**
      * Back one step before Live: Beans to Coffee (or to Dose without open bags), Coffee to Dose, Prepare to Beans (#185,
      * #291). The coffee picked and the checklist marks stay, and going forward again tares on Ready as before. Other
-     * steps do nothing here; the screen closes the brew for them.
+     * steps do nothing here; the screen closes the brew for them. Inside a preparation made of screens, Back walks
+     * those first (#567).
      */
     fun backOneStep() {
         val state = _uiState.value
+        if (state.step == BrewStep.PREPARE_PORTAFILTER && state.trimTo != null) {
+            cancelDose()
+            return
+        }
+        if (state.step == BrewStep.PREPARE_PORTAFILTER && state.prepIndex > 0) {
+            showPrep(state.prepIndex - 1)
+            return
+        }
         val previous = when (state.step) {
             BrewStep.WEIGH -> if (state.bags.isEmpty()) BrewStep.DOSE else BrewStep.COFFEE
             BrewStep.COFFEE -> BrewStep.DOSE
@@ -351,7 +516,11 @@ class BrewViewModel(
             else -> return
         }
         // Before the beans the plan is the Dose step's again; the coffee step applies the adjustment on the way forward.
-        if (state.step == BrewStep.WEIGH || state.step == BrewStep.COFFEE) basePlan?.let(::usePlan)
+        // The coffee or the recipe may change there too, so this brew's own changes start over (#568).
+        if (state.step == BrewStep.WEIGH || state.step == BrewStep.COFFEE) {
+            clearTweak()
+            usePlan(basePlan ?: brewPlan)
+        }
         if (previous == BrewStep.DOSE) {
             adjustmentsJob?.cancel()
             basePlan = null
@@ -362,7 +531,8 @@ class BrewViewModel(
 
     /**
      * Back in Live (#287): drops the brew in progress and what was recorded, and returns to Prepare with the checklist
-     * marks and the chosen recipe kept. Nothing is saved or uploaded; the next Ready starts a fresh brew.
+     * marks and the chosen recipe kept, on its last screen (#567). Nothing is saved or uploaded; the next Ready starts a
+     * fresh brew.
      */
     fun restart() {
         if (_uiState.value.step != BrewStep.LIVE) return
@@ -373,6 +543,10 @@ class BrewViewModel(
         _uiState.update {
             it.copy(
                 step = BrewStep.PREPARE_PORTAFILTER,
+                prepIndex = it.prepSteps.lastIndex.coerceAtLeast(0),
+                rinseFromGrams = null,
+                trimTo = null,
+                savePrompt = null,
                 phase = BrewPhase.WAITING_FOR_CUP,
                 tareTimedOut = false,
                 weightGrams = scale.reading.value?.weightGrams ?: 0.0,
@@ -390,14 +564,16 @@ class BrewViewModel(
     /** Ready on the preparation step: arm detection from the current scale weight. */
     fun ready() {
         val state = _uiState.value
-        if (state.step != BrewStep.PREPARE_PORTAFILTER) return
+        if (state.step != BrewStep.PREPARE_PORTAFILTER || state.trimTo != null) return
         val dose = state.dose ?: return
+        // The question comes before arming, so the baseline is the weight once it is answered.
+        if (askToSave(state)) return
         armDetector(dose, scale.reading.value)
     }
 
     private fun armDetector(grams: Double, espressoBaseline: ScaleReading? = null) {
         val state = _uiState.value
-        val new = BrewSession(brewPlan.withDose(grams), filterConfig)
+        val new = BrewSession(brewPlan.withTweak(tweak).withDose(grams), filterConfig)
         session = new
         scaleWatchJob?.cancel()
         scaleWatchJob = null
@@ -456,7 +632,9 @@ class BrewViewModel(
     private fun onReading(reading: ScaleReading) {
         val current = session
         if (current == null || current.phase == BrewPhase.DONE) {
-            _uiState.update { it.copy(weightGrams = reading.weightGrams) }
+            _uiState.update { state ->
+                state.copy(weightGrams = reading.weightGrams).let { if (it.rinseFromGrams == null) it.withRinseBaseline() else it }
+            }
             return
         }
         val state = current.onReading(TimedReading(clock(), reading))
@@ -493,6 +671,8 @@ class BrewViewModel(
                 guide = null,
             )
         }
+        // Back on the last screen, where Ready is; never on the rinse (#569).
+        showPrep(_uiState.value.prepSteps.lastIndex)
     }
 
     private fun onRecipes(list: List<Recipe>) {
@@ -500,15 +680,8 @@ class BrewViewModel(
         // Before the brew, an edit elsewhere updates the chosen one; once it runs, the brew keeps what it started with.
         val savedRecipe = brewPlan.recipe?.let { chosen -> list.find { it.id == chosen.id } }
         if (savedRecipe != null) brewPlan = brewPlan.withSavedRecipe(savedRecipe, beforeBrew = state.step == BrewStep.DOSE)
-        _uiState.update {
-            it.copy(
-                recipes = list,
-                recipe = brewPlan.brewRecipe,
-                dose = brewPlan.doseGrams,
-                targetRatio = brewPlan.targetRatio,
-                steepMs = brewPlan.steepMs,
-            )
-        }
+        _uiState.update { it.copy(recipes = list) }
+        usePlan(brewPlan)
         if (recipeChosen || state.step != BrewStep.DOSE) return
         recipeChosen = true
         usePlan(BrewPlan.preselected(mode, list, settings.lastRecipeId(mode), settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs()))
@@ -518,20 +691,31 @@ class BrewViewModel(
         usePlan(brewPlan.withRecipe(recipe, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs()))
     }
 
+    /** Brews with [plan] and shows it with this brew's own changes on top. */
     private fun usePlan(plan: BrewPlan) {
         brewPlan = plan
+        val shown = plan.withTweak(tweak)
         _uiState.update {
             it.copy(
-                recipe = plan.brewRecipe,
-                dose = plan.doseGrams,
-                targetRatio = plan.targetRatio,
-                steepMs = plan.steepMs,
+                recipe = shown.brewRecipe,
+                dose = shown.doseGrams,
+                targetRatio = shown.targetRatio,
+                steepMs = shown.steepMs,
+                tweak = tweak,
             )
         }
     }
 
+    private fun clearTweak() {
+        tweak = BrewTweak()
+        chosenDose = null
+        tweakAnswered = null
+        _uiState.update { it.copy(tweak = tweak, trimTo = null, savePrompt = null) }
+    }
+
     private fun onScaleState(state: ScaleState) {
-        _uiState.update { it.copy(connected = state is ScaleState.Connected) }
+        // A lost scale loses where the rinse counted from; the first reading back counts again (#569).
+        _uiState.update { it.copy(connected = state is ScaleState.Connected).let { s -> if (s.connected) s else s.copy(rinseFromGrams = null) } }
         if (state is ScaleState.Connected) {
             scaleWatchJob?.cancel()
             scaleWatchJob = null
@@ -678,9 +862,13 @@ class BrewViewModel(
         basePlan = null
         adjustmentsJob?.cancel()
         bagAdjustments = emptyMap()
+        tweak = BrewTweak()
+        tweakAnswered = null
+        chosenDose = null
         brewPlan = BrewPlan.create(mode, null, settings.lastDose(mode), settings.targetRatio(mode), settings.lastSteepMs())
         _uiState.value = BrewUiState(
             mode,
+            prepSteps = shownPrepSteps(),
             dose = settings.lastDose(mode),
             targetRatio = settings.targetRatio(mode),
             steepMs = settings.lastSteepMs(),
@@ -719,6 +907,9 @@ class BrewViewModel(
     }
 
     companion object {
+        /** One − or + on the rinse target. */
+        private const val RINSE_STEP_GRAMS = 10.0
+
         /** The mode to brew, passed when the ViewModel is created. */
         val MODE = object : CreationExtras.Key<BrewMode> {}
 

@@ -1,8 +1,11 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.prepSteps
+import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.brew.BrewPhase
 import dev.mateux.caparao.brew.BrewReadingState
 import dev.mateux.caparao.brew.BrewClockState
+import dev.mateux.caparao.brew.BrewTweak
 import dev.mateux.caparao.brew.DrainWindow
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.BagRecipeAdjustment
@@ -14,6 +17,18 @@ import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.brew.StepState
+
+/** What saving this brew's changes would change in the coffee's adjustment; a null field stays as it is (#568). */
+data class SavePrompt(val grind: Change<Int>?, val temp: Change<Int>?, val dose: Change<Double>?) {
+    /** [from] is null when the recipe has no value for it. */
+    data class Change<T : Any>(val from: T?, val to: T)
+}
+
+/** The rinse target the filter preparation starts from: 50 g, fixed for now (#569). */
+const val DEFAULT_RINSE_GRAMS = 50.0
+
+/** How far the rinse target goes, 10 g at a time. */
+val RINSE_GRAMS = 10.0..300.0
 
 /** The brew screen's steps. */
 enum class BrewStep { DOSE, COFFEE, WEIGH, PREPARE_PORTAFILTER, LIVE, SUMMARY }
@@ -50,8 +65,20 @@ data class BrewUiState(
     val recipes: List<Recipe> = emptyList(),
     /** The one being followed; null for a free brew. */
     val recipe: Recipe? = null,
-    /** Filter and French press preparation checklist marks, kept if setup needs to be lifted and tared again. */
-    val preparationChecks: Set<Int> = emptySet(),
+    /** The preparation screens this brew walks: the mode's, without those turned off in Settings (#571). */
+    val prepSteps: List<PrepStep> = prepSteps(mode),
+    /** On the preparation step: which of [prepSteps] is shown (#567, #569). */
+    val prepIndex: Int = 0,
+    /** On the rinse screen: the weight when it opened, so the water poured on the paper counts from there (#569). */
+    val rinseFromGrams: Double? = null,
+    /** The water to rinse the paper with, for this brew only. */
+    val rinseTargetGrams: Double = DEFAULT_RINSE_GRAMS,
+    /** What this brew changed on the preparation screens (#568); already part of [recipe] and [dose]. */
+    val tweak: BrewTweak = BrewTweak(),
+    /** A new dose was chosen on the preparation step: the beans are being brought to it (#568). */
+    val trimTo: Double? = null,
+    /** "Save to the coffee's adjustment?" is open, with what would change (#568). */
+    val savePrompt: SavePrompt? = null,
     /** Filter or French press with a recipe's steps, once brewing: where the guide stands (#103, #125). */
     val guide: StepState? = null,
     /** The post-4:00 French press removal was confirmed by stable near-zero scale readings. */
@@ -75,6 +102,9 @@ data class BrewUiState(
     /** The dose being weighed is the picked bag's adjusted dose. */
     val adjustedDose: Boolean = false,
 ) {
+    /** The water poured on the paper since the rinse screen opened; never below zero once the server is emptied. */
+    val rinsePoured: Double get() = rinseFromGrams?.let { (weightGrams - it).coerceAtLeast(0.0) } ?: 0.0
+
     /** The adjustment this brew uses. */
     val activeAdjustment: BagRecipeAdjustment? get() = adjustment?.takeIf { !followRecipe }
 

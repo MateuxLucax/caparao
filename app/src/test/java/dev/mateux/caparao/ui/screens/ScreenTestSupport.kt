@@ -6,6 +6,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.luminance
 import dev.mateux.caparao.ui.components.PressArt
 import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -52,7 +57,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import org.junit.rules.ExternalResource
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import kotlin.reflect.KClass
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -153,6 +166,62 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 /**
+ * [captureToImage] of what is composed now (#576). On Robolectric, Compose skips the redraw it forces on a device and
+ * copies the window's last rendered frame, which can predate the content once an earlier test ran in the same sandbox.
+ * Invalidating every view and running the pending frame first gives the capture a fresh frame, as on a device.
+ */
+internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
+    fun invalidate(view: View) {
+        view.invalidate()
+        if (view is ViewGroup) for (i in 0 until view.childCount) invalidate(view.getChildAt(i))
+    }
+    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).forEach { invalidate(it.window.decorView) }
+    shadowOf(Looper.getMainLooper()).idle()
+    return captureToImage()
+}
+
+/**
+ * A screen test's in-memory database, closed only once nothing can query it any more (#581).
+ *
+ * Make it the outermost rule. JUnit runs `@After` inside every rule, so a database closed there closes while the
+ * compose rule's activity is still alive and its ViewModels still collect Room flows. A query running at that moment
+ * fails with "connection pool has been closed", on whichever test is tearing down. By the time this rule closes the
+ * database, the compose rule has destroyed the activity and cleared its ViewModels. This rule then clears the
+ * ViewModels a test built itself ([keep]) and waits for the queries already running to finish.
+ */
+class ScreenDatabase(
+    configure: RoomDatabase.Builder<BrewDatabase>.() -> RoomDatabase.Builder<BrewDatabase> = { this },
+) : ExternalResource() {
+    /** Room's query and transaction executor, so teardown can see when the last query has finished. */
+    private val queries = Executors.newCachedThreadPool() as ThreadPoolExecutor
+    private val viewModels = ViewModelStore()
+    private var kept = 0
+
+    val db: BrewDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrewDatabase::class.java)
+        .configure()
+        .setQueryExecutor(queries)
+        .build()
+
+    /** A ViewModel built by the test rather than by a screen, cleared before the database closes. */
+    fun <T : ViewModel> keep(type: KClass<T>, create: () -> T): T =
+        ViewModelProvider.create(viewModels, viewModelFactory { addInitializer(type) { create() } })["kept-${kept++}", type]
+
+    override fun after() {
+        viewModels.clear()
+        val main = shadowOf(Looper.getMainLooper())
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (true) {
+            main.idle()
+            if (queries.activeCount == 0 && main.isIdle) break
+            check(System.nanoTime() < deadline) { "Room queries still running 5 s after the test" }
+            Thread.sleep(10)
+        }
+        db.close()
+        queries.shutdown()
+    }
+}
+
+/**
  * The app's screens on the JVM (Robolectric) instead of an emulator: onboarding, every tab, espresso and filter
  * brews, the guided flows and both home-screen widget sizes. The recorded sessions are played frame by frame
  * ([SessionScale]), so every flow is deterministic.
@@ -174,10 +243,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             AppTypography.labelLargeEmphasized, AppTypography.labelMediumEmphasized, AppTypography.labelSmallEmphasized,
         ).forEach { assertEquals(RobotoFlex, it.fontFamily) }
     }
-    @get:Rule
+    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
+    @get:Rule(order = 0)
+    val database = ScreenDatabase { addCallback(SeedBuiltInRecipes).allowMainThreadQueries() }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    @get:Rule
+    @get:Rule(order = 2)
     val testName = TestName()
 
     protected val context = ApplicationProvider.getApplicationContext<Context>()
@@ -196,7 +269,11 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         requestNotificationsPermission = { notificationPermissionRequests++; notificationsGranted = notificationPermissionRequestResult; notificationsGranted },
         notificationsPermissionGranted = { notificationsGranted },
     )
-    protected val db = Room.inMemoryDatabaseBuilder(context, BrewDatabase::class.java).addCallback(SeedBuiltInRecipes).allowMainThreadQueries().build()
+    protected val db = database.db
+
+    /** A ViewModel the test builds itself instead of a screen, cleared before the database closes (#581). */
+    protected inline fun <reified T : ViewModel> keep(noinline create: () -> T): T = database.keep(T::class, create)
+
     protected val brews = BrewRepository(db.brews())
     protected val recipes = RecipeRepository(db.recipes())
     protected val brewSuggestions = BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
@@ -235,7 +312,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     fun tearDown() {
         runBlocking { diagnostics.stop() }
         diagnosticScope.cancel()
-        db.close()
     }
 
     protected fun text(id: Int) = context.getString(id)
@@ -261,11 +337,36 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         assertEquals(visibility, view!!.visibility)
     }
 
-    protected fun waitFor(id: Int) = compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+    /** Waits for [id]'s text; Ready walks the preparation screens first, as it sits on the last one (#567, #569). */
+    protected fun waitFor(id: Int) {
+        if (id == R.string.prepare_ready) walkPreparation()
+        compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+    }
 
-    protected fun click(id: Int) = if (id == R.string.tab_settings) {
-        compose.onNodeWithContentDescription(text(id)).performClick()
-    } else compose.onNodeWithText(text(id)).performClick()
+    /** Clicks [id]'s text; Ready walks the preparation screens first, as it sits on the last one (#567, #569). */
+    protected fun click(id: Int) {
+        if (id == R.string.prepare_ready) walkPreparation()
+        if (id == R.string.tab_settings) {
+            compose.onNodeWithContentDescription(text(id)).performClick()
+        } else compose.onNodeWithText(text(id)).performClick()
+    }
+
+    /** Waits for the preparation's first screen, in any mode (#567, #569). */
+    protected fun waitForPreparation() = compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
+
+    /**
+     * Once a preparation is on screen, Next through its screens to the last one, where Ready is (#567, #569).
+     */
+    protected fun walkPreparation() {
+        compose.waitUntil(5_000) {
+            listOf(hasTestTag("prep-next"), hasTestTag("prep-ready"), hasText(text(R.string.prepare_ready)))
+                .any { compose.onAllNodes(it).fetchSemanticsNodes().isNotEmpty() }
+        }
+        while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("prep-next").performClick()
+            compose.waitForIdle()
+        }
+    }
 
     /** A node whose whole text matches [pattern]: the readout's weight (a decimal) and timer (mm:ss). */
     protected fun textMatching(pattern: Regex) =
@@ -513,7 +614,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         }
 
         fun hasColor(tag: String, color: Color): Boolean {
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val expected = color.toArgb()
             return (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
         }
@@ -523,7 +624,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
          * [scaleRoom] under it (0 without the scale, see PressOnScale).
          */
         fun pixelAt(tag: String, viewX: Float, viewY: Float, lift: Float, scaleRoom: Float = 0.12f): Int {
-            val bitmap = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
             val size = bitmap.width.toFloat()
             val room = size * scaleRoom
             val rise = size * 0.16f * lift
@@ -606,7 +707,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         click(R.string.next)
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        waitFor(R.string.prepare_press_title)
+        waitForPreparation()
         click(R.string.prepare_ready)
         return scale
     }
@@ -619,7 +720,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         click(R.string.next)
         compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
         compose.onNodeWithTag("weigh-step-next").performClick()
-        waitFor(R.string.prepare_press_title)
+        waitForPreparation()
         click(R.string.prepare_ready)
         return scale
     }

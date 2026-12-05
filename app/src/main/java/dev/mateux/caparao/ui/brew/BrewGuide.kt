@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.PrepStep
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -167,8 +168,9 @@ fun milestoneIndex(milestones: List<GuideMilestone>, stage: GuideStage): Int =
     milestones.indexOfFirst { stage in it.stages }.coerceAtLeast(0)
 
 /**
- * The mode's progress: its named milestones, with Brew split per recipe step for filter and French press. The Coffee
- * milestone shows only when [coffee] is on, as the step is skipped without open bags (#291).
+ * The mode's progress: its named milestones, with Brew split per recipe step for filter and French press, and the
+ * preparation milestone split per screen in [prep] (#567, #571). The Coffee milestone
+ * shows only when [coffee] is on, as the step is skipped without open bags (#291).
  */
 @Composable
 fun GuideIndicator(
@@ -178,10 +180,16 @@ fun GuideIndicator(
     steps: List<RecipeStep> = emptyList(),
     stepIndex: Int? = null,
     coffee: Boolean = false,
+    prep: List<PrepStep> = emptyList(),
+    prepIndex: Int = 0,
 ) {
     val milestones = guideMilestones(mode).filter { coffee || GuideStage.COFFEE !in it.stages }
-    Milestones(milestones, stage, modifier, steps, stepIndex, splitBrew = mode != BrewMode.ESPRESSO)
+    val prepNames = prep.map { stringResource(it.title) }
+    Milestones(milestones, stage, modifier, steps, stepIndex, splitBrew = mode != BrewMode.ESPRESSO, prepNames = prepNames, prepIndex = prepIndex)
 }
+
+/** The stages a preparation milestone covers: the one split per preparation screen. */
+private val prepareStages = setOf(GuideStage.PREPARE_PORTAFILTER, GuideStage.PREPARE_FILTER, GuideStage.PREPARE_FRENCH_PRESS)
 
 /** The largest milestone label size; the smallest rendered size is [MilestoneLabelMinRenderedSize], whatever the font scale. */
 private val MilestoneLabelMaxSize = 11.sp
@@ -215,7 +223,7 @@ private fun rememberMilestoneLabelSize(names: List<String>, weights: List<Float>
     }
 }
 
-private data class MilestoneSegment(val milestone: Int, val step: Int?, val weight: Float)
+private data class MilestoneSegment(val milestone: Int, val step: Int?, val weight: Float, val prep: Int? = null)
 
 /**
  * One segment per milestone, with the Brew milestone of filter and French press split into one unnamed segment per recipe step. Past and
@@ -229,30 +237,40 @@ private fun Milestones(
     steps: List<RecipeStep>,
     stepIndex: Int?,
     splitBrew: Boolean,
+    prepNames: List<String> = emptyList(),
+    prepIndex: Int = 0,
 ) {
     val milestone = milestoneIndex(milestones, stage)
-    val still = splitBrew && animationsOff()
+    val split = splitBrew || prepNames.isNotEmpty()
+    val still = split && animationsOff()
     val names = milestones.map { stringResource(it.name) }
     val weights = names.map { it.length.coerceAtLeast(1).toFloat() }
     val brewMilestone = milestones.indexOfFirst { GuideStage.BREWING_FILTER in it.stages || GuideStage.BREWING_FRENCH_PRESS in it.stages }
     val segmentCount = steps.size.takeIf { splitBrew && stepIndex != null && it > 0 } ?: 0
+    val prepMilestone = milestones.indexOfFirst { it.stages.any { stage -> stage in prepareStages } }
     val segments = buildList {
         milestones.forEachIndexed { index, _ ->
             if (index == brewMilestone && segmentCount > 0) {
                 repeat(segmentCount) { step -> add(MilestoneSegment(index, step, weights[index] / segmentCount)) }
+            } else if (index == prepMilestone && prepNames.isNotEmpty()) {
+                prepNames.indices.forEach { prep -> add(MilestoneSegment(index, null, weights[index] / prepNames.size, prep)) }
             } else {
                 add(MilestoneSegment(index, null, weights[index]))
             }
         }
     }
     val brewStart = segments.indexOfFirst { it.milestone == brewMilestone }
+    val prepStart = segments.indexOfFirst { it.milestone == prepMilestone }
     val currentSegment = if (segmentCount > 0 && milestone == brewMilestone) {
         brewStart + (stepIndex ?: 0).coerceIn(0, segmentCount - 1)
+    } else if (prepNames.isNotEmpty() && milestone == prepMilestone) {
+        prepStart + prepIndex.coerceIn(0, prepNames.lastIndex)
     } else {
         segments.indexOfFirst { it.milestone == milestone }
     }
     val gap = if (segments.size > milestones.size) 2.dp else MilestoneGap
     val stepName = segments[currentSegment].step?.let { steps.getOrNull(it)?.kind?.label }?.let { stringResource(it) }
+        ?: segments[currentSegment].prep?.let { prepNames.getOrNull(it) }
     val description = if (stepName == null) names[milestone] else stringResource(R.string.milestone_and_step, names[milestone], stepName)
     // One node for TalkBack: its description is the current milestone, announced when it changes.
     BoxWithConstraints(
@@ -274,8 +292,8 @@ private fun Milestones(
                         Motion.standardOrSnap(still),
                         label = "milestone",
                     )
-                    if (splitBrew) {
-                        // A filter step's segment fills in from the left when its step opens; reduced motion fills it at once.
+                    if (split) {
+                        // A filter step's (or preparation screen's) segment fills in from the left when its step opens; reduced motion fills it at once.
                         val filled by animateFloatAsState(if (i <= currentSegment) 1f else 0f, Motion.standardOrSnap(still, Motion.MEDIUM_2), label = "milestoneFill")
                         Box(Modifier.weight(segment.weight).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                             if (filled > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(filled).background(color).testTag("milestone-fill-$i"))

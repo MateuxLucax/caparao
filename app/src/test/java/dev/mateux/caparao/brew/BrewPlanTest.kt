@@ -43,6 +43,26 @@ class BrewPlanTest {
         assertEquals(saved, plan.recipe)
     }
 
+    /** In-brew changes (#568) sit on top of the plan and keep the saved recipe as it was. */
+    @Test
+    fun aTweakChangesThisBrewOnlyAndAppliesOnce() {
+        val saved = filter.copy(
+            doseGrams = 20.0, targetRatio = 15.0, grind = 24, waterTempCelsius = 94,
+            steps = listOf(RecipeStep(StepKind.BLOOM, 40.0, 0), RecipeStep(StepKind.POUR, 300.0, 30_000)),
+        )
+        val plan = BrewPlan.create(BrewMode.FILTER, saved, 15.0, 16.0, BrewLimits.DEFAULT_STEEP_MS)
+        val tweak = BrewTweak(grind = 22, waterTempCelsius = 92, doseGrams = 18.0)
+
+        val tweaked = plan.withTweak(tweak)
+        assertEquals(22, tweaked.brewRecipe?.grind)
+        assertEquals(92, tweaked.brewRecipe?.waterTempCelsius)
+        assertEquals(18.0, tweaked.doseGrams, 0.0)
+        assertEquals("the water follows the dose at the recipe's ratio", 270.0, tweaked.brewRecipe!!.steps.last().targetWeightGrams!!, 0.01)
+        assertEquals(saved, tweaked.recipe)
+        assertEquals(tweaked.brewRecipe, tweaked.withTweak(tweak).brewRecipe)
+        assertEquals(plan.brewRecipe, plan.withTweak(BrewTweak()).brewRecipe)
+    }
+
     @Test
     fun anAdjustmentKeepsWhatItDoesNotChangeAndAWaterChosenForThisBrew() {
         val saved = filter.copy(doseGrams = 20.0, targetRatio = 15.0, grind = 24, waterTempCelsius = 94)

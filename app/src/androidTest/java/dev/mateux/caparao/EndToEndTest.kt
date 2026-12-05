@@ -113,8 +113,13 @@ class EndToEndTest {
             if (afterIdle?.step != BrewStep.PREPARE_PORTAFILTER) {
                 throw AssertionError("Weigh Next did not enter portafilter preparation: before=$beforeNext, afterClick=$afterNext, afterIdle=$afterIdle")
             }
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_portafilter_title)), 10_000)
-            val readyButton = compose.onNodeWithTag("portafilter-ready").assertIsEnabled().assertIsDisplayed()
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
+            // One screen per preparation step (#567): Next through them to Ready on the last one.
+            while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("prep-next").performClick()
+                compose.waitForIdle()
+            }
+            val readyButton = compose.onNodeWithTag("prep-ready").assertIsEnabled().assertIsDisplayed()
             readyButton.performClick()
             compose.waitUntil(10_000) { brewState()?.step == BrewStep.LIVE }
             val dao = (context.applicationContext as CaparaoApplication).container.database.brews()
@@ -192,9 +197,14 @@ class EndToEndTest {
             compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 10_000)
             compose.onNodeWithTag("weigh-step-next").assertIsEnabled().performClick()
             // Prepare waits for Ready; only then does the tare go out and the live step start.
-            compose.waitUntilAtLeastOneExists(hasText(text(R.string.prepare_press_title)), 10_000)
+            compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 10_000)
             assertEquals(BrewStep.PREPARE_PORTAFILTER, viewModel.get()?.uiState?.value?.step)
-            compose.onNodeWithTag("press-prepare-ready").assertIsEnabled().performClick()
+            // One screen per preparation step (#569): Next through them to Ready on the last one.
+            while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("prep-next").performClick()
+                compose.waitForIdle()
+            }
+            compose.onNodeWithTag("prep-ready").assertIsEnabled().performClick()
             compose.waitUntil(10_000) { viewModel.get()?.uiState?.value?.step == BrewStep.LIVE }
 
             replay.resume()
