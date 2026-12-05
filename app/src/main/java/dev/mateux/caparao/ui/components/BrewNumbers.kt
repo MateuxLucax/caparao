@@ -33,10 +33,6 @@ import dev.mateux.caparao.ui.theme.animationsOff
 
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
-/**
- * Yield, time, ratio, dose and flow of a saved brew, in a card (French press has no average flow). Shared with the brew detail. [countUp] counts the numbers
- * up from zero on the save screen (#198); with animations off they show at once.
- */
 @Composable
 fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
@@ -71,7 +67,6 @@ fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = fa
                     Modifier.weight(1f),
                 )
             }
-            // French press steeps with no flow, so its average over the whole time says nothing (#224); the upload keeps the field.
             if (brew.mode != BrewMode.FRENCH_PRESS) {
                 Row(Modifier.fillMaxWidth()) {
                     Metric(
@@ -92,15 +87,10 @@ fun BrewNumbers(brew: Brew, modifier: Modifier = Modifier, countUp: Boolean = fa
     }
 }
 
-/**
- * A number that counts up from zero to [target] when [countUp] is set (#198). With animations off, or without the count,
- * it is the final value at once, so the information is on screen either way.
- */
 @Composable
 private fun countedText(target: Double, countUp: Boolean, format: @Composable (Double) -> String): String {
     val still = animationsOff()
     if (!countUp || still) return format(target)
-    // The progress runs 0 to 1 and scales the Double target, so the count never goes through Float: the last text is exact.
     val progress = remember { Animatable(0f) }
     LaunchedEffect(target) {
         progress.snapTo(0f)

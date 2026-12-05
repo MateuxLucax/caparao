@@ -9,10 +9,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
-/**
- * Reads only label details supported by the supplied text and known values. Fixtures from real Brazilian bags live in
- * `BagLabelFixturesTest` (#555); the rules below follow what those labels print.
- */
 object BagLabelReader {
     fun read(
         lines: List<LabelLine>,
@@ -38,11 +34,6 @@ object BagLabelReader {
         return BagLabelReading(weight, roastedAt, notes.take(6), roaster, candidates)
     }
 
-    /**
-     * The date on line [index] when it is the roast date: the line names it ("Torrado em", "Data de torra", "Fab:",
-     * "F:"), or the line above is only that name. "Fab"/"F" is the packing date that Brazilian roasters print as the
-     * roast date. Validity ("Val:", "V:", "Validade"), dates in the future and dates nobody named are skipped.
-     */
     private fun roastDate(lines: List<LabelLine>, index: Int, now: LocalDate): LocalDate? {
         val date = DATE.findAll(lines[index].text).mapNotNull { parseDate(it.value) }.firstOrNull { !it.isAfter(now) } ?: return null
         val own = normalize(lines[index].text)
@@ -52,10 +43,6 @@ object BagLabelReader {
         return date.takeIf { isDateLabel(above, ROAST_DATE_LABEL) }
     }
 
-    /**
-     * The weight a line states, or null. Size choices printed on every bag ("○ 250g ○ 1kg", which ML Kit reads as
-     * "o 250g o lkg", sometimes one size per line) and company IDs or phone numbers ending in a misread "g" are skipped.
-     */
     private fun lineWeight(raw: String): Double? {
         val text = OCR_ONE_KILO.replace(raw.trim(), "1")
         val normalized = normalize(text)
@@ -65,12 +52,10 @@ object BagLabelReader {
 
     private fun weights(text: String): List<Double> = WEIGHT.findAll(text).mapNotNull { match ->
         val kilos = match.groupValues[2].lowercase(Locale.ROOT).first() in "kq"
-        // "1.000 g" is a thousand grams; "1.250 kg" is one and a quarter kilos.
         val number = match.groupValues[1].let { if (!kilos && THOUSANDS.matches(it)) it.replace(".", "") else it.replace(',', '.') }
         number.toDoubleOrNull()?.let { if (kilos) it * 1000 else it }
     }.toList()
 
-    /** The first known roaster named on one line, or across two lines when a logo breaks ("moka" / "clube"), or in an address. */
     private fun roaster(lines: List<LabelLine>, knownRoasters: List<String>): Pair<String?, Set<Int>> {
         val known = knownRoasters.filter { compact(it).length >= 3 }
         lines.indices.forEach { index ->
@@ -82,7 +67,6 @@ object BagLabelReader {
         return null to emptySet()
     }
 
-    /** The line as a candidate for the user to assign, or null for dates, lot codes, sizes, field names and contact details. */
     private fun candidateText(raw: String): String? {
         val text = raw.trim()
         val normalized = normalize(text)
@@ -91,27 +75,20 @@ object BagLabelReader {
         if (isDateLabel(text, ROAST_DATE_LABEL) || isDateLabel(text, INVALID_DATE_LABEL) || isFieldLabel(text)) return null
         if (isProse(text) || !text.first().isLetterOrDigit() || CODE.containsMatchIn(text)) return null
         if (!WEIGHT.containsMatchIn(text)) return text
-        // "CAFE FAZENDA JATOBA 250G": keep the name in front of a trailing weight.
         return TRAILING_WEIGHT.matchEntire(text)?.groupValues?.get(1)?.trim()?.takeIf { it.split(Regex("\\s+")).size >= 2 && !FIELD_LABEL.matches(normalize(it)) }
     }
 
-    /**
-     * A field name printed on every bag, also as ML Kit misreads it ("Variedad", "Perhlsensorial", "Proceso"). Short
-     * names must match exactly, so a variety such as "Arara" next to "Aroma" stays a candidate.
-     */
     private fun isFieldLabel(text: String): Boolean {
         val normalized = normalize(text).trimEnd(':', ' ', '.')
         if (FIELD_LABEL.matches(normalized)) return true
         val letters = normalized.replace(Regex("[^\\p{L}]"), "")
         val allowed = when { letters.length >= 12 -> 2; letters.length >= 6 -> 1; else -> return false }
         return FIELD_LABELS.any { label ->
-            // A label cut short by the photo ("perfl sens") is compared with the same length of the label.
             (listOf(label.length) + (letters.length - 1..letters.length + 1)).filter { it in 1..label.length }
                 .any { editDistance(letters, label.take(it)) <= allowed }
         }
     }
 
-    /** Body copy, not a name: long lines, sentence ends, broken company names and lines cut at a joining word. */
     private fun isProse(text: String): Boolean {
         val words = normalize(text).split(Regex("[\\s]+")).filter { it.isNotEmpty() }
         return words.size > 4 || text.last() in ".,;:" || words.first() in JOINING_WORDS || words.last() in JOINING_WORDS ||
@@ -129,7 +106,6 @@ object BagLabelReader {
         return previous[b.length]
     }
 
-    /** Matches a note and its plural or gender forms: "Cítrico" finds "notas cítricas", "Caramelo" finds "caramelo". */
     private fun notePattern(note: String): Regex {
         val words = normalize(note).trim().split(Regex("\\s+")).joinToString("\\s+") { word ->
             val stem = Regex("(os|as|o|a|s)$").replace(word, "")
@@ -138,7 +114,6 @@ object BagLabelReader {
         return Regex("(?<![\\p{L}\\p{N}])$words(?![\\p{L}\\p{N}])")
     }
 
-    /** Keeps the first value, while accumulating unique notes and candidate lines from later photos. */
     fun merge(existing: BagLabelReading, next: BagLabelReading): BagLabelReading = BagLabelReading(
         weightGrams = existing.weightGrams ?: next.weightGrams,
         roastedAt = existing.roastedAt ?: next.roastedAt,
@@ -156,7 +131,6 @@ object BagLabelReader {
     private fun normalize(value: String) = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "")
 
-    /** Lowercase letters, digits and "+" only, so "Moka Clube", "@mokaclube" and "moka / clube" compare equal. */
     private fun compact(value: String) = normalize(value).replace(Regex("[^\\p{L}\\p{N}+]"), "")
 
     private fun isDateLabel(text: String, label: Regex) = label.matches(normalize(text.trim()))
@@ -176,7 +150,6 @@ object BagLabelReader {
     private val THOUSANDS = Regex("\\d{1,3}\\.\\d{3}")
     private val ONLY_NUMBERS = Regex("[\\d\\s.,/-]+")
     private val DIGIT_RUN = Regex("\\d{8,}")
-    /** A barcode or batch code with letters in it: "89R682Z1". */
     private val CODE = Regex("(?<!\\S)(?=[^\\s]*\\p{L})(?=(?:[^\\s\\d]*\\d){4})[^\\s]+")
     private val ADDRESS = Regex("\\b(rua|avenida|av\\.?|street|road|cep|zip)\\b|^r\\.\\s")
     private val CONTACT = Regex("@|\\bwww\\.|https?:|\\.com\\b|\\b(cnpj|sac|tel|telefone|whatsapp)\\b")
@@ -188,8 +161,6 @@ object BagLabelReader {
     )
     private val FIELD_LABELS = FIELD_LABEL.pattern.split('|').map { it.replace(" ", "") }.filter { it.length >= 6 }
     private val JOINING_WORDS = setOf("a", "o", "e", "de", "do", "da", "dos", "das", "com", "para", "no", "na", "em", "um", "uma", "ao", "of", "the", "and")
-    /** A tick box in front of a size: "○ 250g", "o 250g", "• 1kg". */
     private val SIZE_OPTION = Regex("(?i)(^|\\s)[o○●•◯◦□☐]\\s*\\d+(?:[.,]\\d+)?\\s*(?:$UNIT)(?![\\p{L}\\p{N}])")
-    /** ML Kit reads the "1" of "1kg" as "l" or "I". */
     private val OCR_ONE_KILO = Regex("(?<![\\p{L}\\p{N}])[lI](?=\\s*kg(?![\\p{L}]))")
 }

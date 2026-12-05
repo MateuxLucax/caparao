@@ -15,7 +15,6 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BrewWidgetBehaviorTest {
-    /** A brew from yesterday reads "1 day ago", not "1 days ago". */
     @Test
     fun daysAgoAgreesWithTheCount() {
         val context = ApplicationProvider.getApplicationContext<Context>()

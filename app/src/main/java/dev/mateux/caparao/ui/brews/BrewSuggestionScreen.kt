@@ -48,10 +48,6 @@ import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-/**
- * After "How was it?" (#468): what to change for this coffee next time, why, and what stays. − and + move the proposed
- * value; "Save for this coffee" stores it. Opposite signals show both facts and lead to the adjustment screen instead.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (bagId: String, recipeId: String) -> Unit, onClose: () -> Unit) {
@@ -146,7 +142,6 @@ private fun headline(state: BrewSuggestionState): Int = when (state.field) {
     null -> R.string.suggestion_opposite
 }
 
-/** "3:21, 21 s over the target (2:30–3:00)". */
 @Composable
 private fun timeFact(brew: Brew, recipe: Recipe): String {
     val time = Format.timer((brew.durationMs / 1000).toInt())
@@ -161,7 +156,6 @@ private fun timeFact(brew: Brew, recipe: Recipe): String {
     }
 }
 
-/** Today's value, an arrow, and the proposed value between − and +. */
 @Composable
 private fun Proposal(name: String, from: String, to: String, onLess: () -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme

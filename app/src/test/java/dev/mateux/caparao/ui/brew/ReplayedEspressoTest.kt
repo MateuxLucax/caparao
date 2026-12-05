@@ -28,10 +28,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
-/**
- * The whole chain on the JVM: the synthetic espresso session replayed by [ReplayScaleSource] (frames, decoder, tare)
- * into [BrewViewModel] and its detector, out to a saved brew. Virtual time, so the 52 s session runs instantly.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReplayedEspressoTest {
     private val dispatcher = StandardTestDispatcher()
@@ -53,8 +49,6 @@ class ReplayedEspressoTest {
         advanceTimeBy(48_000)
 
         val brew = vm.uiState.value.saved!!
-        // The script pours 36 g over 26 s, but its first and last second add only a few tenths: the shot as the
-        // detector sees it (first 0.3 g to the last real rise) is about 24.5 s.
         assertEquals(36.0, brew.yieldGrams, 0.5)
         assertEquals(24.5, brew.durationMs / 1000.0, 1.0)
         assertEquals(2.0, brew.ratio, 0.05)

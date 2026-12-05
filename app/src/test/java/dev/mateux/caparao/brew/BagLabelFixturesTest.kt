@@ -9,15 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Real Brazilian bag labels from #555, as ML Kit would return them: lines in reading order with a relative height.
- * W: facts from roaster and retailer pages, with assumed layout and roast-date lines. P: customer photos in
- * marketplace reviews. U: the maintainer's own bags. Company IDs, addresses and phone numbers are placeholders.
- */
 class BagLabelFixturesTest {
     private val today = LocalDate.of(2026, 11, 16)
 
-    /** What the coffee form passes in Portuguese: the tasting chips and the roasters already on the shelf. */
     private val notes = listOf("Caramelo", "Chocolate", "Cítrico", "Frutas vermelhas", "Floral", "Castanhas")
     private val roasters = listOf("Unique Cafés", "Coffee Mais", "Moka Clube", "Provisório", "Giói")
 
@@ -93,7 +87,6 @@ class BagLabelFixturesTest {
         3.0f to "unique", 0.6f to "MANTIQUEIRA DE MINAS", 0.6f to "TORRADO E MOÍDO", 1.4f to "BOURBON AMARELO",
         0.7f to "Café suave, sem amargor, com", 0.7f to "aroma adocicado e notas cítricas", 0.7f to "de tangerina e mel.",
         0.5f to "CAFÉ ESPECIAL", 0.5f to "100% ARÁBICA", 0.8f to "Peso líq. 250g",
-        // The second bag in the photo repeats the front.
         3.0f to "unique", 1.4f to "BOURBON AMARELO", 0.8f to "Peso líq. 250g",
     ).run {
         check(250.0, null, listOf("Cítrico"), null)

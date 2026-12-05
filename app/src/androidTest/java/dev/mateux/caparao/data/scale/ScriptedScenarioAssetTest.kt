@@ -4,7 +4,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Confirms every scripted scenario file is available to the debug app. */
 class ScriptedScenarioAssetTest {
     @Test
     fun scenariosLoadFromDebugAssets() {

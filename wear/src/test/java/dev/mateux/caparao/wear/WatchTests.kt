@@ -27,11 +27,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The watch screen on the JVM: each state renders and keeps the weight in the round screen's safe width. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class WatchTests(private val lang: String) {
-    val localeTestName: String get() = lang // locale coverage is via @Config below
+    val localeTestName: String get() = lang
     @get:Rule val compose = createComposeRule()
 
     @Test fun scale() = shot(WatchSnapshot(WatchState.SCALE, 18.2f, 0f, 12_000, timerRunning = true))
@@ -89,7 +88,6 @@ abstract class WatchTests(private val lang: String) {
     }
 
     private fun shot(snapshot: WatchSnapshot) {
-        // Robolectric draws a square: clip to the round screen the qualifiers describe.
         compose.setContent {
             Box(Modifier.fillMaxSize().background(Color.White).clip(CircleShape)) {
                 WatchScreen(snapshot, onTare = {}, onTimer = {}, onReset = {}, timeSource = FixedTime)
@@ -113,7 +111,6 @@ class WatchTestsEnTest : WatchTests("en")
 @Config(qualifiers = "pt-rBR-w227dp-h227dp-round-xhdpi")
 class WatchTestsPtBrTest : WatchTests("pt-BR")
 
-/** A fixed clock, so the screen renders deterministically. */
 private object FixedTime : TimeSource {
     @Composable override fun currentTime(): String = "10:09"
 }

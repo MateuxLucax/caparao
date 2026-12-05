@@ -81,9 +81,9 @@ class BagFormTest {
     fun withNoteTrimsDeduplicatesAndCapsAtSix() {
         val form = BagForm(tastingNotes = listOf("Caramel", "Citrus"))
         assertEquals(listOf("Caramel", "Citrus", "Chocolate"), form.withNote("  Chocolate ").tastingNotes)
-        assertTrue(form.withNote("caramel") === form) // case-insensitive duplicate
-        assertTrue(form.withNote("   ") === form) // blank
+        assertTrue(form.withNote("caramel") === form)
+        assertTrue(form.withNote("   ") === form)
         val full = BagForm(tastingNotes = listOf("a", "b", "c", "d", "e", "f"))
-        assertTrue(full.withNote("g") === full) // already six
+        assertTrue(full.withNote("g") === full)
     }
 }

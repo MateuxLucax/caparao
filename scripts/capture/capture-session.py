@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Records a Timemore Dot BLE session as JSONL compatible with ReplayScaleSource.
-
-The script scans for the Dot, runs the application-level handshake (grams, standard mode) and then records every FFF1
-notification until Ctrl+C. It owns the BLE link while running, so the app must be disconnected.
-
-Privacy is part of the format: this repository is public. The scale's address and advertised names are used to scan
-and connect but are never written; labels and free-form notes are redacted before they reach the file.
-"""
 from __future__ import annotations
 
 import argparse
@@ -68,12 +60,10 @@ class DetectedDot:
 
 
 def is_dot_name(name: Optional[str]) -> bool:
-    """The same match as AndroidBleTransport: the exact advertised name or the model substring, never bare "dot"."""
     return name == DOT_NAME or (name is not None and DOT_MODEL in name)
 
 
 class Redactor:
-    """Removes known device identifiers and identifier-shaped text from labels, notes and safe errors."""
 
     def __init__(self, sensitive: Sequence[Optional[str]] = (DOT_NAME, DOT_MODEL)) -> None:
         self._sensitive: list[str] = []
@@ -99,7 +89,6 @@ def _hex(data: bytes) -> str:
 
 
 class SessionLog:
-    """One versioned JSONL file with the original notification chunks intact."""
 
     def __init__(
         self,
@@ -208,8 +197,6 @@ def bleak_client_factory(device: Any, disconnected_callback: Callable[[Any], Non
     return BleakClient(
         device,
         disconnected_callback=disconnected_callback,
-        # No effect on macOS: CoreBluetooth pairs on its own when the first encrypted characteristic is accessed.
-        # It still covers the other Bleak backends if this tool is ported beyond the validated macOS host.
         pair=True,
         timeout=30.0,
     )
@@ -219,7 +206,6 @@ async def scan_for_dot(
     scanner_factory: ScannerFactory,
     timeout: float = SCAN_TIMEOUT_SECONDS,
 ) -> Optional[DetectedDot]:
-    """Scans until the first Dot is seen and returns its identifiers without logging them."""
     found = asyncio.Event()
     matches: list[DetectedDot] = []
 
@@ -253,7 +239,6 @@ async def connect_dot(
     client_factory: ClientFactory,
     sleep: Sleep,
 ) -> Optional[Any]:
-    """Three connect attempts, 500 ms apart, matching the app's connection policy."""
     for attempt in range(1, CONNECT_ATTEMPTS + 1):
         log.event(f"connect_attempt {attempt}")
         client = None
@@ -265,15 +250,15 @@ async def connect_dot(
             if client is not None:
                 try:
                     await client.disconnect()
-                except Exception as cleanup_error:  # noqa: BLE001
+                except Exception as cleanup_error:
                     log.event(f"connect_cleanup_failed {type(cleanup_error).__name__}")
             raise
-        except Exception as error:  # noqa: BLE001 - only the safe class name is logged
+        except Exception as error:
             log.event(f"connect_failed {type(error).__name__}")
             if client is not None:
                 try:
                     await client.disconnect()
-                except Exception as cleanup_error:  # noqa: BLE001
+                except Exception as cleanup_error:
                     log.event(f"connect_cleanup_failed {type(cleanup_error).__name__}")
             if attempt < CONNECT_ATTEMPTS:
                 await sleep(CONNECT_RETRY_SECONDS)
@@ -281,13 +266,11 @@ async def connect_dot(
 
 
 async def _write_frame(log: SessionLog, client: Any, frame: bytes, note: str) -> None:
-    # Log before awaiting: an acknowledgement can arrive before the write future completes.
     log.tx(frame, note)
     await client.write_gatt_char(WRITE_UUID, frame, response=False)
 
 
 async def _wait_for_stop(stop_event: asyncio.Event, disconnected: asyncio.Event) -> bool:
-    """Returns True when the link was lost and False for a requested stop."""
     stop_task = asyncio.create_task(stop_event.wait())
     disconnected_task = asyncio.create_task(disconnected.wait())
     try:
@@ -301,7 +284,6 @@ async def _wait_for_stop(stop_event: asyncio.Event, disconnected: asyncio.Event)
 
 
 async def _run_until_stopped(operation: Any, stop_event: asyncio.Event) -> tuple[bool, Any]:
-    """Runs an operation unless stop wins first. Returns (finished, result); cancellation is consumed."""
     work = asyncio.create_task(operation)
     if stop_event.is_set():
         work.cancel()
@@ -335,7 +317,6 @@ async def capture_session(
     monotonic_ns: Optional[Callable[[], int]] = None,
     on_status: Optional[Callable[[str], None]] = None,
 ) -> CaptureResult:
-    """Captures one connection until Ctrl+C (through stop_event) or disconnection."""
     scanner = scanner_factory or bleak_scanner_factory
     client_for = client_factory or bleak_client_factory
     pause = sleep or asyncio.sleep
@@ -469,7 +450,7 @@ async def capture_session(
             open_log()
         status = 130
         raise
-    except Exception as error:  # noqa: BLE001 - suppress tracebacks, which may carry a device representation
+    except Exception as error:
         record_event(f"capture_failed {type(error).__name__}")
         if log is None:
             open_log()
@@ -487,14 +468,14 @@ async def capture_session(
                 if connected:
                     try:
                         await client.stop_notify(NOTIFY_UUID)
-                    except Exception as error:  # noqa: BLE001
+                    except Exception as error:
                         log.event(f"stop_notify_failed {type(error).__name__}")
                 try:
                     await client.disconnect()
                     if connected and not disconnected.is_set():
                         log.event("disconnected")
                         disconnected.set()
-                except Exception as error:  # noqa: BLE001
+                except Exception as error:
                     log.event(f"disconnect_failed {type(error).__name__}")
             complete = status == 0 and connected and received > 0
             reason = None if complete else ("scale_disconnected" if disconnected.is_set() else "capture_incomplete")
@@ -509,7 +490,6 @@ def _install_stop_handlers(stop_event: asyncio.Event) -> None:
         try:
             loop.add_signal_handler(signum, stop_event.set)
         except (NotImplementedError, RuntimeError):
-            # The KeyboardInterrupt path in main still releases the file; the link may need a manual retry.
             pass
 
 
@@ -529,7 +509,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = _parser().parse_args(argv)
 
     try:
-        import bleak  # noqa: F401 - fail before creating a file when the dependency is missing
+        import bleak
     except ModuleNotFoundError:
         print(
             f"bleak is not installed; run: {sys.executable} -m pip install "
@@ -552,7 +532,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except KeyboardInterrupt:
         print("capture interrupted", file=sys.stderr)
         return 130
-    except Exception as error:  # noqa: BLE001 - a traceback could expose device details
+    except Exception as error:
         print(f"capture failed ({type(error).__name__})", file=sys.stderr)
         return 1
 

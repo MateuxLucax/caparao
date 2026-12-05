@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Português (Brasil). Every key here must also exist in values/strings.xml (checked by TranslationsTest). -->
 <resources>
     <string name="week_widget_name">Semana</string>
     <string name="week_preview_count_unit">preparos</string>
@@ -12,13 +11,11 @@
     <string name="week_stats">%1$s g de café · %2$s L</string>
     <string name="week_description">Preparos por dia: %1$s</string>
     <plurals name="week_brews"><item quantity="one">%d preparo</item><item quantity="other">%d preparos</item><item quantity="many">%d preparos</item></plurals>
-    <!-- Navegação -->
     <string name="tab_home">Início</string>
     <string name="tab_brews">Preparos</string>
     <string name="tab_analytics">Análises</string>
     <string name="tab_settings">Configurações</string>
 
-    <!-- Início -->
     <string name="scale_disconnected">Balança desconectada</string>
     <string name="unit_grams">g</string>
     <string name="unit_grams_per_second">g/s</string>
@@ -30,7 +27,6 @@
     <string name="mode_french_press">Prensa francesa</string>
     <string name="mode_french_press_short">Prensa</string>
 
-    <!-- Widget da tela inicial -->
     <string name="widget_description">Prepare seu último café de novo</string>
     <string name="last_brew_widget_label">Último preparo</string>
     <string name="widget_empty_title_yet">Nenhum preparo</string>
@@ -60,7 +56,6 @@
     <string name="analytics_widget_delta_grams">%1$s %2$d g</string>
     <string name="analytics_widget_clock">%1$02d:%2$02d</string>
     <string name="analytics_widget_curve_description">Curva estimada de cafeína de hoje</string>
-    <!-- Preparos -->
     <string name="last_sync">Última sincronização %1$s</string>
     <string name="server_not_configured">Sem servidor. Os preparos ficam só neste celular.</string>
     <string name="brews_empty_title">Você ainda não fez café.</string>
@@ -71,7 +66,6 @@
     <string name="brew_row_grind">moagem %1$s</string>
     <string name="synced">Sincronizado</string>
 
-    <!-- Config -->
     <string name="settings_no_browser">Nenhum navegador disponível.</string>
     <string name="settings_allow_nearby">Permitir dispositivos por perto</string>
     <string name="settings_brewing">No preparo</string>
@@ -86,7 +80,6 @@
     <string name="server_detail_text">Opcional. Envia cada preparo salvo ao seu servidor.</string>
     <string name="section_scale">Balança</string>
 
-    <!-- Conexão com a balança -->
     <string name="scale_searching">Procurando a balança…</string>
     <string name="scale_connecting">Conectando…</string>
     <string name="scale_connected">Balança conectada</string>
@@ -110,7 +103,6 @@
     <string name="retrying">Tentando…</string>
     <string name="retry">Repetir</string>
 
-    <!-- Onboarding -->
     <string name="back">Voltar</string>
     <string name="skip">Pular</string>
     <string name="finish">Concluir</string>
@@ -126,7 +118,6 @@
     <string name="copy_log">Copiar log de debug</string>
     <string name="log_copied">Log copiado</string>
 
-    <!-- Preparo -->
     <string name="dose_title">Dose de café</string>
     <string name="dose_field">Dose em gramas</string>
     <string name="next">Continuar</string>
@@ -222,7 +213,6 @@
     <string name="filter_paused">Pausado</string>
     <string name="filter_paused_hint">Coloque o coador de volta na balança para continuar.</string>
     <string name="filter_finishing_in">Termina em %1$s</string>
-    <!-- Servidor e envios -->
     <string name="nothing_synced_yet">Servidor configurado. Nada sincronizado ainda.</string>
     <string name="server_title">Seu servidor</string>
     <string name="server_text">Opcional. Envia cada preparo salvo ao seu servidor.</string>
@@ -252,7 +242,6 @@
     <string name="error_other">O envio falhou.</string>
     <string name="reconnect">Reconectar</string>
 
-    <!-- Recipes -->
     <string name="tab_recipes">Receitas</string>
     <string name="coffee_caffeine">Cafeína (mg por grama)</string>
     <string name="coffee_caffeine_hint">Estimativa para este café. Use 10 mg/g para arábica e cerca de 20 mg/g para robusta.</string>
@@ -331,7 +320,6 @@
     <string name="free_brew">Preparo livre</string>
     <string name="recipe_label">Receita</string>
 
-    <!-- Guided brew -->
     <string name="guide_bloom">Bloom até %1$s g</string>
     <string name="guide_pour">Despeje até %1$s g</string>
     <string name="guide_wait">Aguarde</string>
@@ -392,7 +380,6 @@
     <string name="vibrate_on_watch">Relógio</string>
     <string name="vibrate_on_both">Ambos</string>
 
-    <!-- Brew notes -->
     <string name="brew_coffee">Café</string>
     <string name="brew_rate">Avaliar</string>
     <string name="brew_rate_now">Avaliar agora</string>
@@ -435,7 +422,6 @@
     <string name="stage_extracting">Extraindo</string>
     <string name="stage_brewing">Passando</string>
     <string name="stage_done">Pronto</string>
-    <!-- Brew progress milestones (#191, #205). -->
     <string name="milestone_recipe">Receita</string>
     <string name="milestone_beans">Grãos</string>
     <string name="milestone_portafilter">Porta-filtro</string>
@@ -455,7 +441,6 @@
     <string name="water_field">Água em ml</string>
     <string name="espresso_window">%1$s–%2$s s</string>
     <string name="unit_ml">ml</string>
-    <!-- Coffee bags -->
     <string name="tab_coffees">Cafés</string>
     <string name="coffees_empty">Nenhum café na prateleira.</string>
     <string name="coffee_add">Adicionar café</string>
@@ -561,7 +546,6 @@
     <string name="coffee_last_brew">Último preparo %1$s</string>
     <string name="coffee_average_rating">Nota média %1$s</string>
     <string name="coffees_finished_count">Acabados (%1$d)</string>
-    <!-- Coffee step before weighing (#291). -->
     <string name="coffee_step_title">Qual café?</string>
     <string name="stage_coffee">Café</string>
     <string name="milestone_coffee">Café</string>

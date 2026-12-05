@@ -33,13 +33,11 @@ class ServerViewModelTest {
     private var resent = 0
     private var removed = 0
 
-    /** Gates the fake resolver, to inspect the checking state while it runs. */
     private var hostGate: CompletableDeferred<Unit>? = null
     private var addresses = listOf("192.168.0.10")
     private var unresolvable = false
     private val resolved = mutableListOf<String>()
 
-    // Lazy: viewModelScope must be created after the rule sets the main dispatcher.
     private val viewModel by lazy {
         ServerViewModel(
             settings.server,
@@ -80,7 +78,6 @@ class ServerViewModelTest {
 
     @Test
     fun everyScenarioRowIsSavedOrRefused() = runTest {
-        // The issue's table: from the URL to the saved state, through the same resolver the app uses.
         data class Row(
             val url: String,
             val addresses: List<String>,

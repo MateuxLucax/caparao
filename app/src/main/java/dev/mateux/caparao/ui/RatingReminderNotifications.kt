@@ -24,25 +24,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * Whether the reminder may post for [brewId] right now: the brew still exists unrated and the app may still post
- * notifications. A discarded brew is gone from the database and a rated one is gone from [unratedBrews], so neither is
- * in the list; the reminder for a brew that no longer qualifies is silently dropped.
- */
 internal fun ratingReminderEligible(brewId: String, unratedBrews: List<Brew>, notificationsAllowed: Boolean): Brew? =
     if (!notificationsAllowed) null else unratedBrews.firstOrNull { it.id == brewId }
 
-/**
- * Whether Android's Notifications permission is granted. On Android 12, which has no such permission, `ContextCompat`
- * answers whether notifications are on, so keep it instead of `Context.checkSelfPermission`.
- */
 internal fun notificationsAllowed(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-/**
- * Posts "How was the coffee?" for [brewId] when the alarm fires, after rechecking the phone's source of truth: the brew
- * still exists unrated and the app still may post notifications.
- */
 internal suspend fun postRatingReminder(context: Context, brewId: String, unratedBrews: suspend () -> List<Brew>) {
     val brew = ratingReminderEligible(brewId, unratedBrews(), notificationsAllowed(context)) ?: return
     createRatingReminderChannel(context)
@@ -77,11 +64,9 @@ internal suspend fun postRatingReminder(context: Context, brewId: String, unrate
     try {
         NotificationManagerCompat.from(context).notify(RatingReminderScheduler.NOTIFICATION_ID, notification)
     } catch (_: SecurityException) {
-        // Permission can be revoked between the check above and notify.
     }
 }
 
-/** A normal notification, shown in the main list with sound (#553); the low, silent channel before it is deleted. */
 private fun createRatingReminderChannel(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.deleteNotificationChannel(RatingReminderScheduler.LEGACY_CHANNEL_ID)
@@ -94,17 +79,10 @@ private fun createRatingReminderChannel(context: Context) {
     )
 }
 
-/**
- * The reminder alarm firing, and the reboot and app update that drop alarms: the first posts the reminder, the others
- * schedule the pending one again (#553).
- */
 class RatingReminderReceiver internal constructor(
-    /** The brews not rated yet; injected so the eligibility check runs against a test database. */
     private val unratedBrews: (Context) -> suspend () -> List<Brew>,
-    /** The scheduler; injected for tests. */
     private val schedulerFor: (Context) -> RatingReminderScheduler,
 ) : BroadcastReceiver() {
-    /** Android creates the receiver through this constructor, by reflection on its name. */
     constructor() : this(
         { context -> { (context.applicationContext as CaparaoApplication).container.brews.notRatedYet().first() } },
         { context -> RatingReminderScheduler(context, RatingReminderReceiver::class.java) },
@@ -131,7 +109,6 @@ class RatingReminderReceiver internal constructor(
     }
 }
 
-/** The notification's Later action dismisses this single reminder. */
 class RatingReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         NotificationManagerCompat.from(context).cancel(RatingReminderScheduler.NOTIFICATION_ID)

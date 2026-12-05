@@ -38,12 +38,6 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * Remote diagnostics for #333, the only file that imports `io.sentry` (LayerDependencyTest keeps it that way).
- *
- * The SDK starts only while the Settings opt-in is on and a DSN exists. Events become fixed-token breadcrumbs and
- * logs; caught exceptions become handled events. Raw BLE frames never leave the phone through this path.
- */
 internal class SentryDiagnostics(
     context: Context,
     private val prefs: DiagnosticsPrefs,
@@ -70,7 +64,6 @@ internal class SentryDiagnostics(
         scope?.launch { prefs.remoteDiagnosticsChanges.collect { refreshConsent() } }
     }
 
-    /** Re-reads the stored opt-in and starts or stops the SDK. Called at startup and whenever the toggle changes (#334). */
     fun refreshConsent() {
         val enabled = prefs.remoteDiagnostics && dsn.isNotBlank()
         if (!enabled) {
@@ -81,27 +74,23 @@ internal class SentryDiagnostics(
         if (!active) {
             start(consent)
         } else if (consent != consentMs) {
-            // Consent given again while the SDK is already on: a new window, so past events are not sent.
             quota.reset(clock())
         }
         consentMs = consent
     }
 
-    /** One event becomes a breadcrumb and a log with structured attributes. */
     override fun event(event: DiagnosticEvent) {
         if (!active) return
         Sentry.addBreadcrumb(breadcrumbFor(event))
         Sentry.logger().log(levelFor(event), SentryLogParameters.create(attributesFor(event)), event.note())
     }
 
-    /** Raw frames are for the local capture only; they never become breadcrumbs or logs (#330). */
     override fun notification(bytes: ByteArray, classification: DiagnosticFrameClassification) = Unit
 
     override fun command(bytes: ByteArray) = Unit
 
     override fun disconnect() = Unit
 
-    /** A caught exception becomes a handled event; [context] decides what may be sent (#333). */
     override fun error(throwable: Throwable, context: DiagnosticErrorContext) {
         if (!active) return
         val hint = Hint()
@@ -109,7 +98,6 @@ internal class SentryDiagnostics(
         Sentry.captureEvent(eventFor(throwable, context), hint)
     }
 
-    /** Upload one opted-in capture as an event-local attachment and retain it unless Sentry confirms delivery. */
     fun sendCapture(file: File, complete: Boolean, appVersion: String, mode: String): Boolean {
         if (!active || !prefs.remoteDiagnostics || !file.isFile) return false
         val compressed = runCatching {
@@ -143,7 +131,6 @@ internal class SentryDiagnostics(
     }
 
     private fun start(consent: Long): Boolean {
-        // Reset before init: the ANR read on the next launch can reach beforeSend as soon as the SDK starts.
         quota.reset(clock())
         val started = runCatching {
             SentryAndroid.init(appContext) { options -> configure(options, consent) }
@@ -170,7 +157,6 @@ internal class SentryDiagnostics(
         options.environment = environment
         options.release = release
         options.setSendDefaultPii(false)
-        // No sessions, screenshots, view hierarchy, replay or performance tracing: only crashes, ANRs and our events.
         options.setEnableAutoSessionTracking(false)
         options.setEnableUserInteractionBreadcrumbs(false)
         options.setEnableSystemEventBreadcrumbs(false)
@@ -180,7 +166,6 @@ internal class SentryDiagnostics(
         options.setEnableAutoActivityLifecycleTracing(false)
         options.tracesSampleRate = null
         options.profilesSampleRate = null
-        // ANR v2 through ApplicationExitInfo; debug builds report them too, so a debug trigger is observable.
         options.setAnrEnabled(true)
         options.setAnrReportInDebug(true)
         options.maxAttachmentSize = MAX_CAPTURE_ATTACHMENT_BYTES
@@ -193,10 +178,8 @@ internal class SentryDiagnostics(
     private fun beforeSend(event: SentryEvent, hint: Hint, consent: Long): SentryEvent? {
         if (!prefs.remoteDiagnostics) return null
         val isCapture = hint.get(HINT_CAPTURE) == true
-        // The ANR the SDK reads on the next launch can be older than the consent that turned reporting on.
         if (isCrashOrExitInfo(event) && event.timestamp.time < consent) return null
         if (hint.getAs(HINT_CONTEXT, DiagnosticErrorContext::class.java) == DiagnosticErrorContext.UPLOAD) {
-            // SyncError.detail carries up to 200 characters of the server's response body; only the kind may leave.
             event.exceptions?.forEach { it.value = UPLOAD_FAILED }
             event.message?.let {
                 it.formatted = null
@@ -275,7 +258,6 @@ internal class SentryDiagnostics(
         exceptions = exceptionsOf(throwable)
     }
 
-    /** The cause chain oldest first, like the SDK's exception factory, with in-app frames marked. */
     private fun exceptionsOf(throwable: Throwable): List<SentryException> {
         val chain = ArrayList<SentryException>()
         val seen = HashSet<Throwable>()
@@ -306,7 +288,6 @@ internal class SentryDiagnostics(
         return chain.asReversed()
     }
 
-    /** Removes URLs, host names, IPv4 addresses and `localhost` from free text; the placeholder keeps the shape. */
     private fun scrub(text: String): String = text
         .replace(URL_PATTERN, SERVER_PLACEHOLDER)
         .replace(IPV4_PATTERN, SERVER_PLACEHOLDER)
@@ -319,7 +300,6 @@ internal class SentryDiagnostics(
         return writer.toString()
     }
 
-    // Test seams: the tests live in the same module and must not import io.sentry themselves.
     internal fun isActiveForTest(): Boolean = active
 
     internal fun isSdkEnabledForTest(): Boolean = Sentry.isEnabled()
@@ -386,17 +366,12 @@ internal class SentryDiagnostics(
         private val LOCALHOST_PATTERN = Regex("""(?i)\blocalhost(?::\d{1,5})?\b""")
         private val HOST_PATTERN = Regex("""(?i)\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?::\d{1,5})?\b(?!\.[A-Za-z_])""")
 
-        /** Closes the process-wide SDK between tests; safe when it was never started. */
         internal fun shutdownForTest() {
             runCatching { Sentry.close() }
         }
     }
 }
 
-/**
- * At most [maxPerSession] events per run and [maxPerDay] per day, each fingerprint once. Conservative defaults until
- * #331 confirms the project's quotas, so a crash loop cannot burn the monthly plan.
- */
 internal class EventQuota(
     private val maxPerSession: Int = 20,
     private val maxPerDay: Int = 100,

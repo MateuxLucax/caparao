@@ -8,21 +8,13 @@ import android.os.VibratorManager
 import dev.mateux.caparao.brew.StepEvent
 import dev.mateux.caparao.watch.WatchMirror
 
-/** A guide moment and how Settings lets it be felt and heard (#103). */
 data class GuideAlert(val event: StepEvent, val vibrate: Boolean, val sound: Boolean)
 
-/**
- * Plays [GuideAlert]s: short patterns on the phone's vibrator and tones from [ToneGenerator], so no audio files ship.
- * A step starting is a short buzz and a beep, near the target a light pulse, the target a double buzz and a beep, each
- * of the last 5 s a tick, and the end a long buzz and a longer tone. Filter start, target and pause moments have their
- * own short patterns. The visual cue on screen is always there.
- */
 class GuideFeedback(context: Context) {
     private val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
     private val tones = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull()
 
     fun play(alert: GuideAlert) {
-        // The vibration is the watch's too (WatchAlert), so both feel the same.
         val pattern = WatchMirror.alert(alert.event).pattern
         val tone = when (alert.event) {
             is StepEvent.Started -> ToneGenerator.TONE_PROP_BEEP to 120

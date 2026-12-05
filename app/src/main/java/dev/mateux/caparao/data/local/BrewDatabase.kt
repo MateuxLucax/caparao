@@ -18,11 +18,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
 
-/** A brew row. Column names are the schema (app/schemas); change them only with a migration. */
 @Entity(tableName = "brews", indices = [Index("started_at")])
 data class BrewEntity(
     @PrimaryKey val id: String,
-    /** `BrewMode` name. */
     val mode: String,
     @ColumnInfo(name = "started_at") val startedAt: Long,
     @ColumnInfo(name = "duration_ms") val durationMs: Long,
@@ -33,7 +31,6 @@ data class BrewEntity(
     @ColumnInfo(name = "flow_peak") val flowPeak: Double,
     val interrupted: Boolean,
     @ColumnInfo(name = "synced_at") val syncedAt: Long?,
-    /** No foreign key: deleting a recipe keeps its brews (#102). */
     @ColumnInfo(name = "recipe_id") val recipeId: String? = null,
     @ColumnInfo(name = "recipe_name") val recipeName: String? = null,
     val coffee: String? = null,
@@ -45,13 +42,10 @@ data class BrewEntity(
     @TypeConverters(TastingNotesConverter::class)
     @ColumnInfo(name = "tasting_notes_found", defaultValue = "'[]'") val tastingNotesFound: List<String> = emptyList(),
     @ColumnInfo(name = "rated_at") val ratedAt: Long? = null,
-    /** The coffee bag this brew used; local only, never sent to the server (#288). No foreign key: deleting a bag unlinks its brews. */
     @ColumnInfo(name = "bag_id") val bagId: String? = null,
-    /** Changes whenever a write alters what the server receives (#315). Local only, never uploaded. */
     @ColumnInfo(defaultValue = "0") val revision: Int = 0,
 )
 
-/** One point of a brew's curve; deleted with its brew. */
 @Entity(
     tableName = "brew_samples",
     primaryKeys = ["brew_id", "at_ms"],
@@ -72,33 +66,27 @@ interface BrewDao {
     @Insert
     suspend fun insertSamples(samples: List<BrewSampleEntity>)
 
-    /** A brew and its curve, all or nothing. */
     @Transaction
     suspend fun insertWithSamples(brew: BrewEntity, samples: List<BrewSampleEntity>) {
         insert(brew)
         insertSamples(samples)
     }
 
-    /** Newest first. */
     @Query("SELECT * FROM brews ORDER BY started_at DESC")
     fun observeAll(): Flow<List<BrewEntity>>
 
-    /** The brews linked to a coffee bag (#288), newest first. */
     @Query("SELECT * FROM brews WHERE bag_id = :bagId ORDER BY started_at DESC")
     fun observeForBag(bagId: String): Flow<List<BrewEntity>>
 
-    /** The newest saved brew for the home-screen widget. */
     @Query("SELECT * FROM brews ORDER BY started_at DESC, id DESC LIMIT 1")
     suspend fun latest(): BrewEntity?
 
-    /** Every brew, oldest first. */
     @Query("SELECT * FROM brews ORDER BY started_at")
     suspend fun all(): List<BrewEntity>
 
     @Query("SELECT * FROM brews WHERE id = :id")
     suspend fun get(id: String): BrewEntity?
 
-    /** One brew by id; null while it does not exist yet. */
     @Query("SELECT * FROM brews WHERE id = :id")
     fun observe(id: String): Flow<BrewEntity?>
 
@@ -108,18 +96,15 @@ interface BrewDao {
     @Query("SELECT * FROM brews WHERE synced_at IS NULL ORDER BY started_at")
     suspend fun unsynced(): List<BrewEntity>
 
-    /** Brews that have not been rated yet, oldest first. */
     @Query("SELECT * FROM brews WHERE rated_at IS NULL ORDER BY started_at")
     fun notRatedYet(): Flow<List<BrewEntity>>
 
-    /** Confirms [id] only if its revision is still [revision]; zero rows means it changed during the upload (#315). */
     @Query("UPDATE brews SET synced_at = :at WHERE id = :id AND revision = :revision")
     suspend fun markSynced(id: String, at: Long, revision: Int): Int
 
     @Query("DELETE FROM brews WHERE id = :id")
     suspend fun delete(id: String)
 
-    /** The brew's coffee or recipe notes changed: its upload is stale and its revision grows (#105, #315). */
     @Query(
         "UPDATE brews SET coffee = :coffee, bag_id = :bagId, grind = :grind, water_temp_celsius = :waterTempCelsius, " +
             "synced_at = NULL, revision = revision + 1 WHERE id = :id",
@@ -132,7 +117,6 @@ interface BrewDao {
         waterTempCelsius: Int?,
     )
 
-    /** Saves a brew's rating locally and invalidates its previous upload. */
     @Query(
         "UPDATE brews SET rating = :rating, notes = :notes, taste = :taste, " +
             "tasting_notes_found = :tastingNotesFound, rated_at = COALESCE(rated_at, :ratedAt), synced_at = NULL, revision = revision + 1 " +
@@ -141,12 +125,6 @@ interface BrewDao {
     suspend fun saveRating(id: String, rating: Int?, notes: String?, taste: String?, tastingNotesFound: String, ratedAt: Long?)
 }
 
-/**
- * The app's database: brews, their curves and the recipes, only on the phone (#87).
- *
- * Version 9 is the compatibility baseline (#396). There are no migrations below it: a database older than the baseline
- * is not supported.
- */
 @Database(
     entities = [
         BrewEntity::class,
@@ -170,7 +148,6 @@ abstract class BrewDatabase : RoomDatabase() {
     abstract fun bagRecipeAdjustments(): BagRecipeAdjustmentDao
 
     companion object {
-        /** The file name must never change. */
         const val NAME = "caparao.db"
 
         fun open(context: Context): BrewDatabase = Room.databaseBuilder(context, BrewDatabase::class.java, NAME)
@@ -226,7 +203,6 @@ abstract class BrewDatabase : RoomDatabase() {
 
         val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Rebuild both linked tables so Room sees INTEGER affinity and recipe_steps keeps its foreign key.
                 db.execSQL("ALTER TABLE recipe_steps RENAME TO recipe_steps_old")
                 db.execSQL("ALTER TABLE recipes RENAME TO recipes_old")
                 db.execSQL(
@@ -303,7 +279,6 @@ abstract class BrewDatabase : RoomDatabase() {
     }
 }
 
-/** A fresh install gets current built-ins; the baseline has no upgrade path that seeds them again. */
 object SeedBuiltInRecipes : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) = BuiltInRecipes.insert(db, System.currentTimeMillis())
 }

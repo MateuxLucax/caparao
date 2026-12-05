@@ -8,7 +8,6 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-/** Material You colors in the system theme, with Expressive motion and Roboto Flex titles (#89, #109). */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current

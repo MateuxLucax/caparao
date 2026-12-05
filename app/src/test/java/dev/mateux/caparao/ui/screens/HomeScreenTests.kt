@@ -30,10 +30,8 @@ abstract class ScreenHomeTests(lang: String, theme: String) : ScreenTestSupport(
         }
     }
 
-    /** Each empty state is one line: the title alone, with no subtitle under it (#184). */
     @Test
     fun emptyStatesAreOneLine() {
-        // Every mode seeds a built-in recipe, so the espresso list starts empty only once its seed is gone.
         runBlocking { recipes.recipes.first().filter { it.mode == BrewMode.ESPRESSO }.forEach { recipes.delete(it.id) } }
         open("press-ramp", 38_300)
         click(R.string.tab_brews)
@@ -58,7 +56,6 @@ class HomeEnLightTest : ScreenHomeTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class HomePtBrDarkTest : ScreenHomeTests("pt-BR", "dark")
 
-/** Home and the weigh step at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
 class HomeSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
@@ -71,14 +68,12 @@ class HomeSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
         click(R.string.next)
         val appBarClose = hasContentDescription(text(R.string.close_brew))
         val espressoTitle = hasText(text(R.string.mode_espresso))
-        // Espresso shows its named milestone, not a step counter; TalkBack gets the current name as its description.
         val weighProgress = hasContentDescription(text(R.string.milestone_beans))
         val nextAction = hasTestTag("weigh-step-next")
         compose.waitUntilAtLeastOneExists(appBarClose, 5_000)
         compose.waitUntilAtLeastOneExists(espressoTitle, 5_000)
         compose.waitUntilAtLeastOneExists(weighProgress, 5_000)
         compose.waitUntilAtLeastOneExists(nextAction, 5_000)
-        // The screen enters through a shared-axis transition; wait for Compose to settle before asserting.
         compose.waitForIdle()
         compose.onNode(appBarClose).assertIsDisplayed()
         compose.onNode(espressoTitle).assertIsDisplayed()
@@ -87,7 +82,6 @@ class HomeSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
         compose.waitForIdle()
     }
 
-    /** The full Home selector and manual scale entry at compact 320 dp phone width. */
     @Test
     fun homeShowsEveryMode() {
         open("press-ramp", 38_300)

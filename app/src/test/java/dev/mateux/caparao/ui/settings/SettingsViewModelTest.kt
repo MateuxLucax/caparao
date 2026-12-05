@@ -28,7 +28,6 @@ class SettingsViewModelTest {
         assertEquals(20.0, BrewPrefs.defaultDose(BrewMode.FRENCH_PRESS), 0.0)
     }
 
-    /** Preparation steps per mode (#571): off and back on, kept apart per mode; Grind can't be turned off. */
     @Test
     fun preparationStepsTurnOffPerModeButGrindStays() {
         assertEquals(emptySet<String>(), vm.hiddenPrepSteps(BrewMode.ESPRESSO))

@@ -71,11 +71,6 @@ import dev.mateux.caparao.ui.components.ServerToTarget
 
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
-/**
- * A guided filter brew, one full-screen step at a time (wireframes 3a–3e, #103): the cup
- * filling to the target line for a bloom or pour, a countdown ring for a wait or swirl, then the drawdown. Each kind has
- * its own colour; a late pour turns the error colour. Done stays at the bottom: the filter detector still ends the brew.
- */
 @Composable
 fun GuidedStep(state: BrewUiState, onDone: () -> Unit) {
     val guide = state.guide ?: return
@@ -96,10 +91,8 @@ fun GuidedStep(state: BrewUiState, onDone: () -> Unit) {
             label = "guided",
         ) { index ->
             val step = steps.getOrNull(index)
-            // Once shown, a step's screen keeps reading the live state.
             val live = state.guide.takeIf { it.index == index } ?: guide
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium, Alignment.CenterVertically)) {
-                // A free brew checks off the water that went in, which can be short of the planned target.
                 val previous = if (state.recipe == null && index > 0) state.weightGrams else steps.take(index).lastOrNull { it.kind.pours }?.targetWeightGrams
                 if (step == null) {
                     if (state.mode == BrewMode.FRENCH_PRESS) FrenchPressReady(state) else Drawdown(state)
@@ -110,7 +103,6 @@ fun GuidedStep(state: BrewUiState, onDone: () -> Unit) {
         }
         val doneModifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
         val doneLabel: @Composable () -> Unit = { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
-        // French press: Done is secondary while the steep runs and primary once the deadline has passed (#222).
         if (state.mode == BrewMode.FRENCH_PRESS && !state.frenchPressDeadlineReached) {
             FilledTonalButton(onClick = onDone, modifier = doneModifier, shapes = ButtonDefaults.shapes()) { doneLabel() }
         } else {
@@ -125,7 +117,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
     val g = stringResource(R.string.unit_grams)
     val colors = MaterialTheme.colorScheme
     val still = state.mode == BrewMode.FILTER && animationsOff()
-    // Read when drawing, not here: the chart's motion never recomposes the step (#321).
     val chartFlow = animateFloatAsState(
         state.flowGramsPerSecond.coerceAtLeast(0.0).toFloat(),
         Motion.standardOrSnap(still, 150),
@@ -152,7 +143,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
         label = "kind",
     )
     val stepTitle = stringResource(step.kind.label)
-    // The French press steep shows only its clock (#302): "Let it steep" names the step and the water is already in.
     val steep = step.kind == StepKind.PRESS && state.mode == BrewMode.FRENCH_PRESS
     if (!steep) {
         Text(
@@ -164,7 +154,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
     if (!steep) previousTarget?.let { ReachedCheck("${Format.grams(it, locale)} $g", still) }
     val target = step.targetWeightGrams
     if (step.kind == StepKind.PRESS) {
-        // The steep is one clock (#302): the press on its shape, the countdown and the bar up to the deadline.
         if (steep) {
             SteepClock(step, guide, state.elapsedMs)
         } else {
@@ -182,7 +171,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
             label = "fill",
         )
         val targetColors = rememberRingColors(ratioBand(state.weightGrams, target))
-        // Both fill their server with the step's color against the target: no target line, the color says it (#208).
         if (state.mode == BrewMode.FILTER) {
             ServerToTarget(fill, targetColors.stroke)
         } else {
@@ -226,7 +214,6 @@ private fun Step(step: RecipeStep, index: Int, guide: StepState, state: BrewUiSt
         }
     }
     guide.overshootGrams?.let { Note(stringResource(R.string.guide_over, Format.grams(it, locale)), color = colors.onSurfaceVariant) }
-    // The French press steep has one clock, its countdown and bar: no total elapsed note on that step (#302).
     if (!steep) {
         Note(Format.timer((state.elapsedMs / 1000).toInt()))
     }
@@ -246,7 +233,6 @@ private fun Drawdown(state: BrewUiState) {
     Note(stringResource(R.string.guide_drawdown_text))
 }
 
-/** Shows the correct post-timer phase; the plunger lowers only after the press has left the scale (#226). */
 @Composable
 private fun FrenchPressReady(state: BrewUiState) {
     if (state.frenchPressRemoved || state.frenchPressRemovalPending) {
@@ -259,8 +245,6 @@ private fun FrenchPressReady(state: BrewUiState) {
         val delayMs = (state.elapsedMs - deadlineMs).coerceAtLeast(0L)
         val repeats = (delayMs / BrewViewModel.FRENCH_PRESS_ALERT_INTERVAL_MS).toInt()
         val still = animationsOff()
-        // The deadline keeps the steep's look (#302): the press on its shape, which springs in and pulses with each
-        // repeat of the alert, as does the delay.
         val pulse = remember { Animatable(if (still) 1f else 0.6f) }
         LaunchedEffect(repeats, still) {
             if (still) return@LaunchedEffect pulse.snapTo(1f)
@@ -280,7 +264,6 @@ private fun FrenchPressReady(state: BrewUiState) {
     }
 }
 
-/** Serving keeps the steep's look (#302): the press springs in on its shape, then the plunger lowers once. */
 @Composable
 private fun RemovedPress() {
     val still = animationsOff()
@@ -322,7 +305,6 @@ private fun paceText(pace: Pace?, paceMs: Long): String {
 
 private fun seconds(ms: Long) = ceil(ms / 1000.0).toInt()
 
-/** A check that grows and fades when a step opens after its target was reached, with what was reached. */
 @Composable
 private fun ReachedCheck(label: String?, still: Boolean) {
     val t = remember { Animatable(if (still) 1f else 0f) }
@@ -345,11 +327,6 @@ private fun ReachedCheck(label: String?, still: Boolean) {
     }
 }
 
-/**
- * The French press steep (#302), built like the filter screens: the press darkening on a morphing shape, the countdown,
- * and a bar from the first water to the deadline. The shape turns slowly, breathes with each second, morphs every
- * minute, and pulses harder through the last five seconds. Everything holds still with animations off.
- */
 @Composable
 private fun SteepClock(step: RecipeStep, guide: StepState, elapsedMs: Long) {
     val colors = MaterialTheme.colorScheme
@@ -363,7 +340,6 @@ private fun SteepClock(step: RecipeStep, guide: StepState, elapsedMs: Long) {
         breath.animateTo(if (last) 1.12f else 1.04f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
         breath.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, if (last) Spring.StiffnessMedium else Spring.StiffnessLow))
     }
-    // The coffee and the bar share one clock: the brew from the first water to the deadline.
     val deadline = step.targetAtMs.coerceAtLeast(1L)
     val brewed = (elapsedMs.toFloat() / deadline).coerceIn(0f, 1f)
     PressOnShape((elapsedMs / 60_000L).toInt(), { breath.value }, PressArt.steepColor(brewed, colors.primary), "steep-shape", Modifier.testTag("steep-press"))

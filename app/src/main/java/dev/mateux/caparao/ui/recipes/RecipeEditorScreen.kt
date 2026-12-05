@@ -89,14 +89,11 @@ import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-
-/** Creates or edits a recipe (wireframe 2); closes after saving or deleting. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.closed) { if (state.closed) onClose() }
-    // An untouched editor closes at once; one with changes asks before losing them (#181).
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val close = { if (state.dirty) confirmDiscard = true else onClose() }
     SystemBack(close)
@@ -150,7 +147,6 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
 private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel: RecipeEditorViewModel) {
     val locale = LocalConfiguration.current.locales[0]
     val cell = Modifier.height(CellHeight)
-    // The mode decides the fields, so it is chosen once, when the recipe is created.
     if (isNew) {
         BrewModeGroup(form.mode, { mode ->
             viewModel.edit { RecipeForm.new(mode).copy(name = it.name, dose = it.dose, grind = it.grind, temp = it.temp, notes = it.notes) }
@@ -163,7 +159,6 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Cell(form.dose, { v -> viewModel.edit { it.copy(dose = v) } }, R.string.recipe_dose, Field.DOSE in errors, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
         Cell(form.ratio, { v -> viewModel.edit { it.copy(ratio = v) } }, R.string.recipe_ratio, Field.RATIO in errors, CellShape, cell.weight(1f), prefix = "1:")
-        // Computed from the two beside it, so it reads as a result, not a field.
         CellBox(
             when (form.mode) {
                 BrewMode.ESPRESSO -> R.string.recipe_yield
@@ -208,7 +203,6 @@ private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel
     Cell(form.notes, { v -> viewModel.edit { it.copy(notes = v) } }, R.string.recipe_notes, false, CellShape, Modifier.fillMaxWidth().heightIn(min = CellHeight), input = Input.TEXT, singleLine = false)
 }
 
-// Chips only: the last one opens a field for a method the list does not have.
 @Composable
 private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
     val methods = RecipeForm.METHODS.getValue(form.mode)
@@ -238,11 +232,9 @@ private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorView
 private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
     val steps = form.steps
     val stepErrors = if (error) form.stepErrors() else steps.map { emptyList() }
-    // The step whose sheet is open; the list itself stays one row per step.
     var open by rememberSaveable { mutableStateOf(-1) }
     Text(stringResource(R.string.recipe_steps), style = MaterialTheme.typography.titleMedium)
     Timeline(form)
-    // The step being dragged by its handle and how far it is from its place, in pixels.
     var dragging by remember { mutableStateOf(-1) }
     var dragOffset by remember { mutableStateOf(0f) }
     var rowHeight by remember { mutableStateOf(0) }
@@ -269,7 +261,6 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
                         change.consume()
                         dragOffset += amount.y
                         val slot = rowHeight + gap
-                        // Past half a row, the step trades places with its neighbour and the finger keeps holding it.
                         if (dragOffset > slot / 2 && dragging < count - 1) {
                             viewModel.moveStep(dragging, dragging + 1); dragging += 1; dragOffset -= slot
                         } else if (dragOffset < -slot / 2 && dragging > 0) {
@@ -307,7 +298,6 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
     }
 }
 
-// The fields of one step: what kind it is, how far it pours, when it starts and, for a pour, how fast.
 @Composable
 private fun StepSheet(
     index: Int,
@@ -324,7 +314,6 @@ private fun StepSheet(
     Column(Modifier.padding(start = Spacing.extraLarge, end = Spacing.extraLarge, bottom = Spacing.extraLarge).imePadding(), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.step_sheet_title, index + 1), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            // Reordering without dragging: the same move the handle makes, one place at a time.
             IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null) {
                 Icon(painterResource(R.drawable.ic_arrow_upward), contentDescription = stringResource(R.string.step_move_up))
             }
@@ -356,7 +345,6 @@ private fun StepSheet(
     }
 }
 
-/** Where each step starts, and where the brew ends: the ideal time when it is later than the last step. */
 internal fun timelineMarks(form: RecipeForm): List<Long> {
     var last = 0L
     val starts = form.steps.map { step -> (RecipeForm.clock(step.start) ?: last).coerceAtLeast(last).also { last = it } }
@@ -364,7 +352,6 @@ internal fun timelineMarks(form: RecipeForm): List<Long> {
     return (starts + listOfNotNull(end)).distinct()
 }
 
-// The steps as one bar, each as wide as it lasts, with its start time under it.
 @Composable
 private fun Timeline(form: RecipeForm) {
     val marks = timelineMarks(form)
@@ -374,7 +361,6 @@ private fun Timeline(form: RecipeForm) {
     Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
         Row(Modifier.fillMaxWidth().height(12.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             marks.zipWithNext().forEachIndexed { index, (from, to) ->
-                // A short step keeps a visible sliver.
                 Box(Modifier.weight(((to - from) / total).coerceAtLeast(0.06f)).fillMaxHeight().background(if (index % 2 == 0) colors.primary else colors.tertiary, CircleShape))
             }
         }
@@ -397,7 +383,6 @@ private fun Timeline(form: RecipeForm) {
     }
 }
 
-// One row per step: its number, its kind and what it asks for. Tapping it opens its sheet.
 @Composable
 private fun StepSummary(
     index: Int,
@@ -423,7 +408,6 @@ private fun StepSummary(
     val remove = stringResource(R.string.remove_step)
     Row(
         modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(colors.surfaceContainer).clickable(onClick = onClick)
-            // TalkBack reorders and removes from the row's actions, without the drag.
             .semantics {
                 customActions = listOfNotNull(
                     onMoveUp?.let { CustomAccessibilityAction(moveUp) { it(); true } },
@@ -443,7 +427,6 @@ private fun StepSummary(
             if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
             errors.forEach { StepErrorText(it) }
         }
-        // Decorative for TalkBack: the row's actions do the same.
         Box(handle.size(48.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null, tint = colors.onSurfaceVariant)
         }
@@ -463,7 +446,6 @@ private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit
     val increase = stringResource(R.string.recipe_grind_increase)
     CellInput(value, onValue, Input.INTEGER, modifier, description = label) { inner ->
         CellBox(R.string.recipe_grind, isError, CellShape, Modifier.fillMaxSize()) {
-            // The number sits where the other cells' values do; − and + share the right edge.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { inner() }
                 IconButton(
@@ -482,7 +464,6 @@ private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit
     }
 }
 
-// A filled field without the indicator line, its label small inside, so fields sit side by side as one compact row.
 @Composable
 private fun Cell(
     value: String,
@@ -498,7 +479,6 @@ private fun Cell(
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     val colors = MaterialTheme.colorScheme
-    // The label sits in the decoration, so the field is announced and found by it.
     CellInput(value, onValue, input, modifier, singleLine = singleLine, textStyle = textStyle) { inner ->
         CellBox(label, isError, shape, if (singleLine) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(min = CellHeight)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -587,7 +567,6 @@ private fun StepErrorText(error: StepError) {
 private val StepError.isStart get() = this == StepError.StartFormat || this == StepError.StartsBeforePrevious
 private val StepError.isWeight get() = this is StepError.PourNotAbove || this == StepError.PourAboveLimit
 
-/** The step kinds the editor offers: a French press stirs and steeps; a filter does neither. */
 internal fun stepKindsFor(mode: BrewMode): List<StepKind> =
     StepKind.entries.filter { (it != StepKind.STIR && it != StepKind.PRESS) || mode == BrewMode.FRENCH_PRESS }
 

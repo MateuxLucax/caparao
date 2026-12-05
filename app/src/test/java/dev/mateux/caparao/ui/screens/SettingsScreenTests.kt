@@ -265,12 +265,10 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertExists()
 
-        // Editing the URL clears the error.
         serverField(R.string.server_url, "https://coffee.example.com")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }
 
-    /** The same refusal on the onboarding server step, before the first save. */
     @Test
     fun onboardingRefusesPublicHttp() {
         localServer = false
@@ -290,7 +288,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
     }
 
-    /** H2: the Save button shows Checking… and is disabled until the host resolves. */
     @Test
     fun serverShowsCheckingWhileTheHostResolves() {
         localServer = true
@@ -308,7 +305,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitUntil(5_000) { settings.server.serverConfigured }
     }
 
-    /** H3: plain http to a local host saves, with no warning. */
     @Test
     fun serverSavesLocalHttpWithoutAWarning() {
         localServer = true

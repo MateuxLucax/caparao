@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Bounds and sanitizes end-to-end diagnostics before they become artifacts.
-
-The repository and its CI artifacts are public. `adb devices -l` and logcat can contain device serials,
-model/device names, transport ids, BLE addresses and run tokens, so every diagnostic file passes through
-this helper before upload. Logcat capture names the exact tag filter (`AndroidRuntime:E` with `*:S`) so
-unrelated tags cannot flood an artifact, and both line and byte limits bound what is kept.
-
-Only the standard library and `python3` (already used by scripts/e2e.sh) are required.
-"""
 from __future__ import annotations
 
 import argparse
@@ -47,8 +38,6 @@ DEVICE_STATES = (
     "unknown",
 )
 
-# Device serials and product/model names are usually longer than this. Short numeric values such as
-# transport ids are redacted in the inventory itself, but must not become global one-character replacements.
 IGNORED_IDENTIFIERS = {"android", "device", "emulator", "generic", "host", "localhost", "unknown"}
 
 _DASH_S = re.compile(r"(?<!\S)-s\s+\S+")
@@ -97,7 +86,6 @@ class Inventory:
 
 
 class BoundedOutput:
-    """Keeps the first and last parts of sanitized child output under a byte limit."""
 
     def __init__(self, limit: int) -> None:
         self.payload_limit = max(0, limit - CONSOLE_MARKER_RESERVE)
@@ -130,7 +118,6 @@ class BoundedOutput:
 
 
 class Redactor:
-    """Removes known device identifiers and identifier-shaped text from diagnostics."""
 
     def __init__(self, sensitive: Sequence[str] = ()) -> None:
         self._sensitive: List[str] = []
@@ -182,7 +169,6 @@ def _terminate(proc: subprocess.Popen[bytes]) -> None:
 
 
 def run_bounded(argv: Sequence[str], timeout: float, max_bytes: int) -> CommandResult:
-    """Runs a command, keeping at most max_bytes and killing it after timeout seconds."""
     try:
         proc = subprocess.Popen(
             list(argv),
@@ -250,8 +236,6 @@ def parse_device_line(line: str) -> Optional[DeviceEntry]:
         serial, state, rest = match.group(1), match.group(2), match.group(3).strip()
         attributes = [(key, value) for key, value in _ATTRIBUTE.findall(rest)]
         free_text = _ATTRIBUTE.sub("", rest).strip()
-        # adb error lines such as "error: device 'serial' not found" also have a known second token. A real
-        # device line carries only attributes after the state, so leave anything else to the generic redactor.
         if free_text:
             return None
         return DeviceEntry(serial=serial, state=state, attributes=attributes)
@@ -284,7 +268,6 @@ def parse_inventory(raw: str) -> Inventory:
 
 
 def sanitize_text(text: str, redactor: Redactor) -> str:
-    """Sanitizes any diagnostic text, keeping device lines structurally readable."""
     output: List[str] = []
     emulators = 0
     devices = 0
@@ -339,7 +322,6 @@ def limit_lines(text: str, limit: int) -> Tuple[str, int]:
 
 
 def cap_text(text: str, limit: int) -> Tuple[str, bool]:
-    """Caps UTF-8 text at limit bytes, keeping a head and tail with an explicit marker."""
     data = text.encode("utf-8")
     if len(data) <= limit:
         return text, False

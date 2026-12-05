@@ -7,7 +7,6 @@ import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.data.label.LabelRecognizer
 import kotlinx.coroutines.CoroutineScope
 
-/** Build-variant seam for launch-time tooling; shipping builds use the no-op implementation. */
 class ScaleSetup(val source: ScaleSource, val clock: () -> Long)
 
 interface DebugHooks {

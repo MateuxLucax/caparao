@@ -63,7 +63,6 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import kotlinx.coroutines.launch
 
-/** Saved brews in one list by date: the ones to rate first, then the rest, under the upload status and a coffee filter (#466). */
 @Composable
 fun BrewsScreen(
     viewModel: BrewsViewModel,
@@ -118,7 +117,6 @@ private fun SectionTitle(@StringRes title: Int) {
     )
 }
 
-/** "All" and the open bags; it scrolls sideways when the names do not fit. */
 @Composable
 private fun CoffeeFilterRow(coffees: List<CoffeeFilter>, selected: String?, onSelect: (String?) -> Unit) {
     Row(
@@ -136,10 +134,6 @@ private fun CoffeeFilterRow(coffees: List<CoffeeFilter>, selected: String?, onSe
     }
 }
 
-/**
- * "Last sync HH:MM", or that no server is set; below it the last upload error, with what fixes it: Retry, allowing the
- * local network, or the server settings.
- */
 @Composable
 private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -173,10 +167,6 @@ private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () ->
     }
 }
 
-/**
- * Mode icon; coffee and recipe; dose → yield, time and grind; date, taste and sync state. A brew to rate ends in
- * "Rate" ([onRate]); a rated one in its stars.
- */
 @Composable
 private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (() -> Unit)?) {
     val brew = line.brew

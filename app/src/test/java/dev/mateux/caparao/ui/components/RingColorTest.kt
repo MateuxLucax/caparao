@@ -17,7 +17,6 @@ import org.junit.Test
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** The ring's ±5% band and the containers it wears in each theme (#192). */
 @RunWith(RobolectricTestRunner::class)
 class RingColorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -26,11 +25,10 @@ class RingColorTest {
 
     @Test
     fun bothEdgesOfTheBandStayPrimary() {
-        assertEquals(RatioBand.AT, ratioBand(1.9, 2.0)) // −5%
-        assertEquals(RatioBand.AT, ratioBand(2.1, 2.0)) // +5%
+        assertEquals(RatioBand.AT, ratioBand(1.9, 2.0))
+        assertEquals(RatioBand.AT, ratioBand(2.1, 2.0))
         assertEquals(RatioBand.BELOW, ratioBand(1.89, 2.0))
         assertEquals(RatioBand.ABOVE, ratioBand(2.11, 2.0))
-        // The band follows the recipe's target, not a fixed ratio.
         assertEquals(RatioBand.AT, ratioBand(2.09, 2.2))
         assertEquals(RatioBand.AT, ratioBand(2.31, 2.2))
         assertEquals(RatioBand.BELOW, ratioBand(2.08, 2.2))
@@ -56,15 +54,12 @@ class RingColorTest {
         val aboveDark = dark.ringStroke(RatioBand.ABOVE, dark = true)
         assertTrue(aboveLight.luminance() < light.primary.luminance())
         assertTrue(aboveDark.luminance() > dark.primary.luminance())
-        // About four just-noticeable steps from primary, so the band reads without the numbers.
         assertTrue("light ${deltaE(aboveLight, light.primary)}", deltaE(aboveLight, light.primary) > 9.0)
         assertTrue("dark ${deltaE(aboveDark, dark.primary)}", deltaE(aboveDark, dark.primary) > 9.0)
     }
 
     @Test
     fun shortOfTheBandStaysVisibleAgainstTheTrackInBothThemes() {
-        // primaryContainer and surfaceContainerHighest share a tone in a dynamic scheme, so the mint and the track
-        // differ in chroma rather than brightness: a perceptual distance says it better than a contrast ratio.
         val onLight = deltaE(light.ringStroke(RatioBand.BELOW, dark = false), light.surfaceContainerHighest)
         val onDark = deltaE(dark.ringStroke(RatioBand.BELOW, dark = true), dark.surfaceContainerHighest)
         assertTrue("light $onLight", onLight > 15.0)
@@ -81,7 +76,6 @@ class RingColorTest {
         }
     }
 
-    /** CIE76 distance, where about 2.3 is one just-noticeable step. */
     private fun deltaE(first: Color, second: Color): Double {
         val a = first.convert(ColorSpaces.CieLab)
         val b = second.convert(ColorSpaces.CieLab)

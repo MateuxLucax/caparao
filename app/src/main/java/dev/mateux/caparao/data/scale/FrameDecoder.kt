@@ -3,18 +3,15 @@ package dev.mateux.caparao.data.scale
 import dev.mateux.caparao.model.ScaleBattery
 import dev.mateux.caparao.model.ScaleReading
 
-/** A frame sent by the scale, decoded. */
 sealed class ScaleMessage {
     data class Weight(val reading: ScaleReading) : ScaleMessage()
 
     data class Battery(val battery: ScaleBattery) : ScaleMessage()
 
-    /** Acknowledgement of the write command [cmd]. */
     data class Ack(val cmd: Int) : ScaleMessage()
 
     data class Model(val model: String) : ScaleMessage()
 
-    /** A well-formed frame the app does not know (or with a payload too short for its type). */
     class Unknown(val type: Int, val cmd: Int, val payload: ByteArray) : ScaleMessage() {
         override fun equals(other: Any?) =
             other is Unknown && type == other.type && cmd == other.cmd && payload.contentEquals(other.payload)
@@ -25,12 +22,6 @@ sealed class ScaleMessage {
     }
 }
 
-/**
- * Turns the scale's notification chunks into messages. A notification may hold several frames and a frame may be split
- * across two, so bytes are buffered; after garbage or an absurd length the decoder resyncs on the next `A5 5A`.
- * The incoming CRC is never checked: the Dot sends `00 00`. Not thread-safe; feed it from one
- * thread, in order.
- */
 class FrameDecoder {
     private val buffer = ByteArray(MAX_BUFFER)
     private var size = 0
@@ -44,10 +35,8 @@ class FrameDecoder {
     var pendingFrameStartOffset: Int? = null
         private set
 
-    /** Whether the last chunk ended inside a frame that still needs classifying. */
     val hasPendingBytes: Boolean get() = size > 0
 
-    /** Appends [chunk] and returns every frame it completed, in order. */
     fun feed(chunk: ByteArray): List<ScaleMessage> {
         val chunkStartOffset = nextOffset
         nextOffset += chunk.size
@@ -57,7 +46,6 @@ class FrameDecoder {
         while (true) {
             val start = indexOfHeader()
             if (start < 0) {
-                // Keep a trailing A5: its 5A may arrive in the next chunk.
                 val keep = if (size > 0 && buffer[size - 1] == DotProtocol.HEADER_1) 1 else 0
                 discard(size - keep)
                 break
@@ -66,7 +54,7 @@ class FrameDecoder {
             if (size < DotProtocol.HEADER_SIZE) break
             val length = ((buffer[4].toInt() and 0xFF) shl 8) or (buffer[5].toInt() and 0xFF)
             if (length > DotProtocol.MAX_PAYLOAD) {
-                discard(1) // not a real header: look for the next one
+                discard(1)
                 continue
             }
             val total = DotProtocol.HEADER_SIZE + length + DotProtocol.CRC_SIZE
@@ -86,7 +74,6 @@ class FrameDecoder {
         return messages
     }
 
-    /** Forgets buffered bytes, e.g. after a reconnect. */
     fun reset() {
         size = 0
         bufferStartOffset = nextOffset
@@ -95,7 +82,6 @@ class FrameDecoder {
         pendingFrameStartOffset = null
     }
 
-    /** Keeps the buffer bounded: when it would overflow, the oldest bytes go. */
     private fun append(chunk: ByteArray, chunkStartOffset: Long) {
         val from = maxOf(0, chunk.size - MAX_BUFFER)
         val count = chunk.size - from
@@ -133,7 +119,6 @@ class FrameDecoder {
                     overload = p.size > 8 && p[8].toInt() != 0,
                 ),
             )
-        // The reply to a battery read, and the push the Dot sends on its own.
         (type == DotProtocol.TYPE_READ || type == DotProtocol.TYPE_NOTIFY) && cmd == DotProtocol.CMD_BATTERY && p.size >= 2 ->
             ScaleMessage.Battery(ScaleBattery(percent = p[1].toInt() and 0xFF, bars = p[0].toInt() and 0xFF))
         type == DotProtocol.TYPE_READ && cmd == DotProtocol.CMD_MODEL ->
@@ -149,10 +134,8 @@ class FrameDecoder {
     private fun int32(p: ByteArray, at: Int) = (uint16(p, at) shl 16) or uint16(p, at + 2)
 
     private companion object {
-        /** More than one MTU-sized notification plus a partial frame. */
         const val MAX_BUFFER = 512
 
-        /** Weight payload with and without the trailing overload flag. */
         val WEIGHT_SIZES = 8..9
     }
 }

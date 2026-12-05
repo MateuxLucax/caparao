@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** The one reduced-motion read: animations off means the system's animator duration scale is 0. */
 @RunWith(AndroidJUnit4::class)
 class ReducedMotionTest {
     @get:Rule

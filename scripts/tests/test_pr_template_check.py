@@ -1,4 +1,3 @@
-"""Tests for scripts/ci/pr-template-check.py: the PR description must follow .github/pull_request_template.md."""
 from __future__ import annotations
 
 import importlib.util

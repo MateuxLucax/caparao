@@ -28,7 +28,6 @@ import dev.mateux.caparao.data.local.AnalyticsPrefs
 import dev.mateux.caparao.ui.widget.BrewWidgetRefresh
 import kotlinx.coroutines.flow.first
 
-/** Home-screen summary using the same weekly and caffeine calculations as the Analytics tab. */
 class AnalyticsWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) = refresh(context, manager, appWidgetIds)
 

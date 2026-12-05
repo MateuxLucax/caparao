@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.ui.theme.animationsOff
 
-/** The brew readout's smooth open ring, emptying as the wait runs out. */
 @Composable
 fun CountdownRing(progress: Float, color: Color, centerContent: @Composable () -> Unit = {}) {
     val still = animationsOff()

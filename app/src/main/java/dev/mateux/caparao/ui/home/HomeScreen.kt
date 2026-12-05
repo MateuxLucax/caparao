@@ -37,7 +37,6 @@ import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.ScaleReadout
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** The brew modes on top, then the live scale readout and its controls (Home wireframe); a mode opens once the scale is connected. */
 @Composable
 fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode) -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -48,7 +47,6 @@ fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode)
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         HomeModeSelector(connected, onBrew)
-        // Say why the modes are off; a failure already explains itself in the card below.
         if (!connected && state.scale !is ScaleState.Failed) {
             Text(stringResource(R.string.scale_needed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -75,7 +73,6 @@ private fun Readout(state: HomeUiState, connected: Boolean, modifier: Modifier) 
     )
 }
 
-/** Tare, start or pause, reset: round buttons with their names under them, the timer one bigger. */
 @Composable
 private fun Controls(state: HomeUiState, connected: Boolean, viewModel: HomeViewModel) {
     Row(
@@ -106,7 +103,6 @@ private fun RoundAction(@DrawableRes icon: Int, label: String, size: Dp, enabled
             FilledTonalIconButton(onClick, modifier = Modifier.size(size), enabled = enabled, shapes = IconButtonDefaults.shapes(), content = content)
         }
         Spacer(Modifier.height(Spacing.small))
-        // The button already carries the label for screen readers.
         Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

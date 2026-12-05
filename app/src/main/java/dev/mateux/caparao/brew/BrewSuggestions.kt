@@ -9,28 +9,21 @@ import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.Recipe
 
-/** What follows a saved rating (#468). */
 enum class RatingNext {
-    /** Nothing to say: the screen closes. */
     CLOSE,
 
-    /** A change to propose, or opposite signals to show: the Suggestion screen opens. */
     SUGGEST,
 
-    /** On target and balanced: the adjustment was marked tuned; a short confirmation, no screen. */
     TUNED,
 }
 
-/** Works out what a rated brew suggests for its coffee and recipe (#467, #468). */
 class BrewSuggestions(
     private val recipes: RecipeRepository,
     private val adjustments: BagRecipeAdjustmentRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** [current] is the stored adjustment, or an empty one that follows the recipe. */
     data class Found(val recipe: Recipe, val current: BagRecipeAdjustment, val suggestion: BrewAdjustmentSuggestion)
 
-    /** Null without a bag, or without a recipe that still exists. */
     suspend fun forBrew(brew: Brew): Found? {
         val bagId = brew.bagId ?: return null
         val recipe = brew.recipeId?.let { recipes.get(it) } ?: return null
@@ -38,7 +31,6 @@ class BrewSuggestions(
         return Found(recipe, current, suggestBrewAdjustment(recipe, brew, current, LOWEST_GRIND))
     }
 
-    /** Marks the adjustment tuned when the brew landed on target and balanced; otherwise only says what to show. */
     suspend fun afterRating(brew: Brew): RatingNext {
         val found = forBrew(brew) ?: return RatingNext.CLOSE
         return when (found.suggestion) {
@@ -54,7 +46,6 @@ class BrewSuggestions(
     }
 
     companion object {
-        /** The finest grinder number the adjustment screen allows (#462). */
         const val LOWEST_GRIND = 1
     }
 }

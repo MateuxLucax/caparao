@@ -50,7 +50,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         compose.onNode(brewsTab).assertIsDisplayed()
     }
 
-    /** Long presses do not enter a selection mode; tapping a brew still opens its detail. */
     @Test
     fun longPressDoesNotSelectAndTapOpensDetail() {
         val saved = listOf(Triple(238.0, 185_000L, 4), Triple(245.0, 200_000L, 3), Triple(250.0, 178_000L, 5))
@@ -76,12 +75,10 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
             )
         }
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
-        // A long press no longer starts a selection mode; it opens the detail like a tap.
         row(250.0).performTouchInput { longClick() }
         waitFor(R.string.delete)
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
-        // A tap still opens the detail.
         row(250.0).performClick()
         waitFor(R.string.delete)
         compose.onNodeWithText(text(R.string.brew_notes)).assertExists()
@@ -99,7 +96,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         )
     }
 
-    /** With every brew rated there is no "To rate" section; a rated row shows its taste, grind and stars. */
     @Test
     fun ratedBrewsHideTheToRateSection() {
         save("rated", 0, ratedAt = BREWED_AT, rating = 4)
@@ -113,7 +109,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         compose.onNodeWithText("${text(R.string.no_bag)} · V60", useUnmergedTree = true).assertExists()
     }
 
-    /** A brew not rated yet sits under "To rate"; its Rate button opens the rating screen. */
     @Test
     fun toRateSectionOpensTheRating() {
         save("rated", 1, ratedAt = BREWED_AT, rating = 5)
@@ -127,7 +122,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         waitFor(R.string.brew_taste_balanced)
     }
 
-    /** The filter row lists the open bags; picking one keeps its brews only, long names included. */
     @Test
     fun filtersTheListByCoffee() {
         seedCoffeeBags()
@@ -145,7 +139,6 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         compose.onNode(hasText("Caparaó natural") and isSelectable()).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.brew_rate)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText("Caparaó natural · Melitta", substring = true, useUnmergedTree = true).assertIsDisplayed()
-        // A bag without brews shows the one-line empty state, and All brings the list back.
         compose.onNode(hasText("Mantiqueira") and isSelectable()).performClick()
         waitFor(R.string.brews_filter_empty)
         click(R.string.filter_all)

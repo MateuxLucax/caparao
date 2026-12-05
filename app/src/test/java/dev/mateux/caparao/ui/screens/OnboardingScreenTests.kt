@@ -40,7 +40,6 @@ abstract class ScreenOnboardingTests(lang: String, theme: String) : ScreenTestSu
             click(tab.label)
             compose.waitForIdle()
         }
-        // Each tab must show its distinctive content.
         click(R.string.tab_home)
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.tare)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.tare)).assertIsDisplayed()
@@ -53,11 +52,9 @@ abstract class ScreenOnboardingTests(lang: String, theme: String) : ScreenTestSu
         click(R.string.tab_settings)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.section_diagnostics)), 5_000)
         compose.onNodeWithText(text(R.string.section_diagnostics)).performScrollTo().assertIsDisplayed()
-        // The built-in V60 recipe in the editor: its name, then its method on the card.
         tapBack()
         click(R.string.tab_recipes)
         compose.onAllNodesWithText("V60").onFirst().performClick()
-        // The recipe loads from the database off the main thread; wait until the form is there.
         waitFor(R.string.recipe_name)
         compose.waitForIdle()
     }

@@ -42,12 +42,10 @@ class WatchFormatTest {
     fun nextStepDueOnlyWhileBrewingWithAStepToFollow() {
         assertEquals(4_200L, WatchFormat.nextStepDueMs(brewing(WatchStepKind.POUR, index = 1, count = 5, dueInMs = 4_200L)))
 
-        // The last step's remaining time is its own, not a countdown to a next step.
         assertNull(WatchFormat.nextStepDueMs(brewing(WatchStepKind.WAIT, index = 4, count = 5, dueInMs = 4_200L)))
         assertNull(WatchFormat.nextStepDueMs(brewing(WatchStepKind.PRESS, index = 1, count = 2, dueInMs = 4_200L)))
         assertNull(WatchFormat.nextStepDueMs(brewing(WatchStepKind.STIR, index = 1, count = 2, dueInMs = 4_200L)))
 
-        // Nothing to count down outside a brew, without time left, or without a guide.
         assertNull(
             WatchFormat.nextStepDueMs(
                 brewing(WatchStepKind.POUR, index = 1, count = 5, dueInMs = 4_200L).copy(state = WatchState.SCALE),

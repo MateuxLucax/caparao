@@ -7,10 +7,6 @@ import androidx.test.uiautomator.Until
 import java.net.HttpURLConnection
 import java.net.URL
 
-// The app journeys that both :baselineprofile and :macrobenchmark drive (#312), compiled into each of them, so the
-// profile is collected on the same steps the benchmarks measure.
-
-/** The release applicationId; the benchmark variants do not add the debug suffix. */
 internal const val TARGET_PACKAGE = "dev.mateux.caparao"
 
 internal const val EXTRA_SCRIPTED_API = "scripted_api"
@@ -19,22 +15,16 @@ internal const val EXTRA_BENCHMARK_SEED_BREWS = "benchmark_seed_brews"
 
 internal const val TIMEOUT_MS = 10_000L
 
-/** The dose, weigh and prepare steps of a free filter brew, ending on the live screen while it tares. */
 internal fun MacrobenchmarkScope.openFilterBrewToLive() {
-    // Filter always opens on the free brew, whose planned dose enables Next; a recipe chip may sit off-screen.
-    // The mode shortcuts only start a brew once the scale connects (#182); the scripted source reports it shortly
-    // after launch, and a disabled mode button still shows its label as enabled for accessibility.
     device.awaitDesc("Scale connected")
     device.clickText("Filter")
     device.awaitEnabled("Next")
     device.clickText("Next")
-    // An open coffee bag inserts the coffee step before the beans (#291); don't depend on the device's data.
     if (device.awaitAnyText("Weigh the beans", "Which coffee?") == "Which coffee?") {
         device.clickText("Next")
         device.awaitText("Weigh the beans")
     }
     device.clickText("Next")
-    // One screen per preparation step (#569): Next through each title to Ready on the last one.
     listOf("Spritz the beans", "Grind the beans", "Dripper and server on the scale", "Rinse the filter", "Add the grounds").forEachIndexed { i, title ->
         device.awaitText(title)
         if (i < 4) device.clickText("Next")
@@ -43,16 +33,11 @@ internal fun MacrobenchmarkScope.openFilterBrewToLive() {
     device.awaitText("Taring…")
 }
 
-/** Posts the pour and waits for the first water to start the brew, so the measured frames cover the live screen. */
 internal fun MacrobenchmarkScope.pourToLive() {
     ScriptedScale.postPour()
     device.awaitText("Brewing")
 }
 
-/**
- * The Brews tab scrolled [swipes] times, then the first fully visible brew detail with its chart drawn in. The app must
- * be on Home with seeded brews.
- */
 internal fun MacrobenchmarkScope.openBrewsThenDetail(swipes: Int) {
     device.awaitText("Brews")
     device.clickText("Brews")
@@ -61,7 +46,6 @@ internal fun MacrobenchmarkScope.openBrewsThenDetail(swipes: Int) {
         device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 4, 100)
     }
     device.waitForIdle(2_000)
-    // The list can still carry momentum after a quick swipe; click only once it is still.
     Thread.sleep(1_000)
     device.clickTextContains("→")
     device.awaitText("Edit notes")
@@ -79,7 +63,6 @@ internal fun UiDevice.awaitDesc(desc: String) {
     check(wait(Until.hasObject(By.desc(desc)), TIMEOUT_MS)) { "\"$desc\" did not appear within ${TIMEOUT_MS}ms" }
 }
 
-/** The first of [texts] to appear, so an optional step (the coffee) doesn't make the journey order-dependent. */
 internal fun UiDevice.awaitAnyText(vararg texts: String): String {
     val deadline = System.currentTimeMillis() + TIMEOUT_MS
     while (System.currentTimeMillis() < deadline) {
@@ -95,14 +78,11 @@ internal fun UiDevice.awaitTextContains(text: String) {
 
 internal fun UiDevice.clickText(text: String) {
     val node = checkNotNull(wait(Until.findObject(By.text(text)), TIMEOUT_MS)) { "\"$text\" was not found" }
-    // Compose puts the click on the label's parent, so tap the node's bounds instead of the accessibility click.
     val bounds = node.visibleBounds
     click(bounds.centerX(), bounds.centerY())
 }
 
 internal fun UiDevice.clickTextContains(text: String) {
-    // A swipe can leave a clipped row under the top bar; click a fully visible one, by coordinates so a recycled
-    // accessibility node cannot go stale between the lookup and the tap.
     repeat(3) {
         val nodes = wait(Until.findObjects(By.textContains(text)), TIMEOUT_MS) ?: emptyList()
         val bounds = nodes.mapNotNull { node ->
@@ -117,12 +97,9 @@ internal fun UiDevice.clickTextContains(text: String) {
     throw AssertionError("no fully visible \"$text\" was found")
 }
 
-/** Drives the app's loopback scripted scale, the same API scripts/capture/capture-scenarios.py drives. */
 internal object ScriptedScale {
-    // localhost, not 127.0.0.1: the benchmark library's network security config only allows localhost cleartext.
     private const val SCENARIO_URL = "http://localhost:8765/scenario"
 
-    /** Ten seconds of a filter pour: the live readout, flow and guide animate while frames are measured. */
     private val POUR = """
         t_ms,weight_g,event
         0,0,connected
@@ -148,7 +125,6 @@ internal object ScriptedScale {
         10000,320,
     """.trimIndent()
 
-    /** The server is created with the activity; retry until it is listening (a WARM launch recreates it). */
     fun postPour() {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         var failure: Exception? = null

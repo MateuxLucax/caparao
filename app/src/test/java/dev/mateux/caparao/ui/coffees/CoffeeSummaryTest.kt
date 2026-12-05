@@ -36,7 +36,6 @@ class CoffeeSummaryTest {
                 brew(BrewTaste.BALANCED, "Caramel", "Chocolate"),
                 brew(BrewTaste.BITTER, "caramel", "Chocolate"),
                 brew(null, "Caramel", "Orange"),
-                // Saved before rating existed, or not rated yet: not counted.
                 brew(),
             ),
         )

@@ -70,10 +70,6 @@ import java.util.Locale
 import java.util.Date
 import java.text.DateFormat
 
-/**
- * One coffee bag (#290, C4): what is left, the brews that used it, finishing it, and editing or deleting it. Editing
- * opens the same editor as Add; deleting asks first (C5), and the brews keep the coffee's name.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoffeeBagDetailScreen(
@@ -223,7 +219,6 @@ fun CoffeeBagDetailScreen(
     }
 }
 
-/** Where and when it was roasted, and how long ago. */
 @Composable
 private fun Roast(bag: CoffeeBag) {
     val locale = LocalConfiguration.current.locales[0]
@@ -244,7 +239,6 @@ private fun Roast(bag: CoffeeBag) {
     }
 }
 
-/** How the coffee has been turning out (#469): average rating, brews, the taste it tends to, and the notes found. */
 @Composable
 private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
     Card(Modifier.fillMaxWidth().testTag("coffee-summary"), shape = MaterialTheme.shapes.large) {
@@ -282,7 +276,6 @@ private fun Stat(@StringRes label: Int, value: String) {
     LabeledValue(stringResource(label), value, Modifier.semantics(mergeDescendants = true) {}, valueStyle = MaterialTheme.typography.titleLarge.merge(Figure))
 }
 
-/** A recipe the bag was brewed with: what this coffee changes in it, or that it follows the recipe. Tapping it opens the adjustment. */
 @Composable
 private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -315,7 +308,6 @@ private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, 
     }
 }
 
-/** A brew that used the bag: its recipe, when, the dose and yield, the time, the taste and its rating. Tapping it opens the brew. */
 @Composable
 private fun BrewLine(brew: Brew, locale: Locale, onClick: () -> Unit) {
     val g = stringResource(R.string.unit_grams)

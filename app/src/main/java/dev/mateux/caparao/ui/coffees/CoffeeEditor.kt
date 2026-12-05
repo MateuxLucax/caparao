@@ -69,17 +69,11 @@ import dev.mateux.caparao.ui.theme.flex
 import java.io.File
 import kotlinx.coroutines.launch
 
-/** The tasting notes offered before any bag has its own (#289). */
 internal val defaultTastingNotes = listOf(
     R.string.tasting_caramel, R.string.tasting_chocolate, R.string.tasting_citrus,
     R.string.tasting_red_fruit, R.string.tasting_floral, R.string.tasting_nuts,
 )
 
-/**
- * Adds or edits a bag as a short stepped flow (#528): Start (adding only), Coffee, Origin, Bag, Tasting and Review,
- * with the brew flow's segmented progress and a shared-axis slide between steps. Editing opens on Coffee, another bag
- * of a coffee on Bag. Leaving with edits asks first, like the recipe editor (#181).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBagsViewModel, onClose: () -> Unit) {
@@ -112,7 +106,6 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
         photoPath = file.absolutePath
         camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.label-photo", file))
     }
-    // A tasting note typed but not added yet goes with the form, as it did before the steps.
     var tastingNote by rememberSaveable { mutableStateOf("") }
     val withTyped = form.withNote(tastingNote)
     val keepTyped = { if (withTyped !== form) viewModel.change(withTyped); tastingNote = "" }
@@ -126,7 +119,6 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     LaunchedEffect(filledMessage) {
         if (filledMessage != null) {
             viewModel.clearFilled()
-            // Clearing the count changes this effect's key; the screen's scope keeps the snackbar from being cancelled.
             scope.launch { snackbar.showSnackbar(filledMessage) }
         }
     }
@@ -225,7 +217,6 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     }
 }
 
-/** What a label line fills on its step, as the destination dialog names it. */
 private val LabelDestination.label: Int get() = when (this) {
     LabelDestination.COFFEE -> R.string.coffee_name
     LabelDestination.ROASTER -> R.string.coffee_roaster
@@ -237,7 +228,6 @@ private val LabelDestination.label: Int get() = when (this) {
     LabelDestination.TASTING_NOTE -> R.string.coffee_tasting_notes
 }
 
-/** A step's name on the progress bar. */
 internal val CoffeeStep.label: Int get() = when (this) {
     CoffeeStep.START, CoffeeStep.COFFEE -> R.string.coffee_section
     CoffeeStep.ORIGIN -> R.string.coffee_origin_section
@@ -246,10 +236,6 @@ internal val CoffeeStep.label: Int get() = when (this) {
     CoffeeStep.REVIEW -> R.string.coffee_step_review
 }
 
-/**
- * The five steps as segments, like the brew flow's progress: done ones tinted, the current one full. Once Coffee is
- * filled, a segment opens its step. TalkBack reads the step and the progress, and announces each change.
- */
 @Composable
 private fun StepProgress(step: CoffeeStep, enabled: Boolean, onStep: (CoffeeStep) -> Unit) {
     val still = animationsOff()
@@ -289,7 +275,6 @@ private fun StepProgress(step: CoffeeStep, enabled: Boolean, onStep: (CoffeeStep
     }
 }
 
-/** Skip on the optional steps, then Next (Done when the step was opened from Review); Save on Review. */
 @Composable
 private fun StepButtons(
     step: CoffeeStep,

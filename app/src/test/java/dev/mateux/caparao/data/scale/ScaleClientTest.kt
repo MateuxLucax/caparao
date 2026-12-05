@@ -26,7 +26,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScaleClientTest {
-    /** Records every call; scan and open answers are scripted per call, the last one repeating. */
     private class FakeTransport : BleTransport {
         var readiness = BleReadiness.READY
         var scans = mutableListOf<String?>("dot")
@@ -139,7 +138,6 @@ class ScaleClientTest {
         client.start()
         advanceTimeBy(35_001)
         assertEquals(ScaleState.Failed(ScaleError.NOT_FOUND, retrying = true), client.state.value)
-        // The wait doubles from 1 s and stays at 10 s.
         assertEquals(listOf(0L, 1_000L, 3_000L, 7_000L, 15_000L, 25_000L, 35_000L), transport.scanTimes)
     }
 
@@ -234,7 +232,7 @@ class ScaleClientTest {
         client.start()
         advanceTimeBy(701)
         client.stop()
-        advanceTimeBy(60_000) // the battery poll never ends, so wait a minute of virtual time
+        advanceTimeBy(60_000)
         assertEquals(ScaleState.Idle, client.state.value)
         assertEquals("close", transport.calls.last())
         assertEquals(1, transport.calls.count { it == "scan" })

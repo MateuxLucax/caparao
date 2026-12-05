@@ -8,12 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** The live weight at each reading, as the ViewModel shows it: the settled water so far. */
 private fun liveWater(readings: List<TimedReading>): List<Double> =
     readings.indices.map { i -> FrenchPressWater.of(readings.subList(0, i + 1), 0L, readings[i].atMs) ?: 0.0 }
 
 class FrenchPressWaterTest {
-    /** Readings at 10 Hz from [from] to [to] grams over [seconds], starting at [startMs]. */
     private fun ramp(startMs: Long, from: Double, to: Double, seconds: Double): List<TimedReading> {
         val steps = (seconds * 10).toInt()
         return (1..steps).map { i -> reading(startMs + i * 100L, from + (to - from) * i / steps) }
@@ -41,7 +39,6 @@ class FrenchPressWaterTest {
 
     @Test
     fun aBigSpoonInTheBloomThatComesOffIsNotWaterEither() {
-        // A 45 g spoon (twice the 22 g one) on the bloom for two seconds, then the pour to 154 g.
         val bloom = ramp(0, 0.0, 62.0, 8.0) + hold(8_000, 62.0, 2.0) + hold(10_000, 107.0, 2.0) +
             hold(12_000, 62.0, 2.0) + ramp(14_000, 62.0, 154.0, 20.0) + hold(34_000, 154.0, 4.0)
         assertEquals(154.0, water(bloom)!!, 0.3)

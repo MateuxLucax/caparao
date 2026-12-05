@@ -15,7 +15,6 @@ import dev.mateux.caparao.model.BagRecipeAdjustmentHistory
 import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import kotlinx.coroutines.flow.Flow
 
-/** One coffee bag's overrides for one recipe (#460). Deleting either parent removes the adjustment. */
 @Entity(
     tableName = "bag_recipe_adjustments",
     primaryKeys = ["bag_id", "recipe_id"],
@@ -34,7 +33,6 @@ data class BagRecipeAdjustmentEntity(
     val tuned: Boolean,
 )
 
-/** Previous and new adjustment values, retained only while the bag and recipe exist. */
 @Entity(
     tableName = "bag_recipe_adjustment_history",
     foreignKeys = [
@@ -61,7 +59,6 @@ data class BagRecipeAdjustmentHistoryEntity(
     @ColumnInfo(name = "old_tuned") val oldTuned: Boolean,
     @ColumnInfo(name = "new_tuned") val newTuned: Boolean,
     val reason: String,
-    /** No foreign key: the brew id is historical context even if the brew is deleted. */
     @ColumnInfo(name = "brew_id") val brewId: String?,
 )
 
@@ -88,7 +85,6 @@ interface BagRecipeAdjustmentDao {
     )
     fun observeHistory(bagId: String, recipeId: String): Flow<List<BagRecipeAdjustmentHistoryEntity>>
 
-    /** Store the adjustment and its before/after record atomically. No history is added for an unchanged value. */
     @Transaction
     suspend fun save(adjustment: BagRecipeAdjustmentEntity, changedAt: Long, reason: BagRecipeAdjustmentReason, brewId: String?) {
         val previous = get(adjustment.bagId, adjustment.recipeId)

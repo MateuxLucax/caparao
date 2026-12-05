@@ -1,6 +1,5 @@
 package dev.mateux.caparao.ui.components
 
-/** Parses seconds or m:ss, up to one hour. */
 fun parseClockText(text: String): Long? {
     val parts = text.trim().split(':')
     val seconds = when (parts.size) {

@@ -1,4 +1,3 @@
-"""Tests for safe, repeatable GitHub Release publication."""
 from __future__ import annotations
 
 import json

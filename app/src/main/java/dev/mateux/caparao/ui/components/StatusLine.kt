@@ -19,7 +19,6 @@ import dev.mateux.caparao.model.SyncError
 import dev.mateux.caparao.ui.format.message
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** A check or error icon (a spinner while [ok] is null and [busy]) next to [text], with an optional detail below. */
 @Composable
 fun StatusLine(ok: Boolean?, text: String, detail: String? = null, busy: Boolean = false) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
@@ -37,7 +36,6 @@ fun StatusLine(ok: Boolean?, text: String, detail: String? = null, busy: Boolean
     }
 }
 
-/** [error] as a status line: its message and the technical detail. */
 @Composable
 fun SyncErrorLine(error: SyncError) = StatusLine(false, stringResource(error.kind.message), error.detail)
 

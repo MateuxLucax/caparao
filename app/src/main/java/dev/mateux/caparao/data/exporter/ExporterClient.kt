@@ -10,27 +10,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Non-2xx response from the server; 3xx included, since redirects are never followed. */
 class HttpStatusException(val code: Int, message: String) : Exception(message)
 
-/**
- * Client of the [exporter's upload contract](https://github.com/MateuxLucax/timemore-dot-prometheus-exporter/blob/main/testdata/contract/README.md):
- * `POST {serverUrl}/api/v1/brews` with a Bearer token. The JSON wire format is built only in [body]. Throws
- * [HttpStatusException] for a non-2xx answer and IOException when the server can't be reached; sync/SyncErrors.kt maps both.
- */
 open class ExporterClient(
     private val connectTimeoutMs: Int = 15_000,
     private val readTimeoutMs: Int = 60_000,
 ) {
-    /** Sends one brew; returns on `201` (new) or `200` (replaced, #91). */
     open suspend fun upload(serverUrl: String, token: String, brew: Brew, samples: List<BrewSample>) = withContext(Dispatchers.IO) {
         request("POST", serverUrl, "/api/v1/brews", token, body(brew, samples).toString().toByteArray())
     }
 
-    /**
-     * "Test connection": `GET /healthz` (reachable, no token), then `GET /api/v1/brews` with the token, which needs
-     * auth and creates nothing. Throws like [upload].
-     */
     suspend fun check(serverUrl: String, token: String) = withContext(Dispatchers.IO) {
         request("GET", serverUrl, "/healthz", token = null, body = null)
         request("GET", serverUrl, "/api/v1/brews", token, body = null)
@@ -40,8 +29,6 @@ open class ExporterClient(
         val connection = URL(serverUrl.trim().trimEnd('/') + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
-            // A redirect is reported as an error (wrong URL, or http that should be https), and the token is never
-            // sent on to another location.
             connection.instanceFollowRedirects = false
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
@@ -57,7 +44,6 @@ open class ExporterClient(
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty().take(200)
                 throw HttpStatusException(code, "HTTP $code $detail".trim())
             }
-            // Drained so the connection can be reused; the content is not needed.
             connection.inputStream.use { it.skip(Long.MAX_VALUE) }
         } finally {
             connection.disconnect()
@@ -65,10 +51,6 @@ open class ExporterClient(
     }
 
     companion object {
-        /**
-         * The request body of [brew] and its curve, exactly the contract's fields. Values the contract would reject
-         * forever (a zero duration, negative or non-finite numbers) are clamped, since a `400` is never retried.
-         */
         fun body(brew: Brew, samples: List<BrewSample>): JSONObject = JSONObject()
             .put("id", brew.id.lowercase())
             .put("mode", brew.mode.toContractValue())
@@ -76,7 +58,6 @@ open class ExporterClient(
             .put("ended_at_ms", brew.startedAt + brew.durationMs.coerceAtLeast(1))
             .put("dose_g", brew.doseGrams)
             .put("yield_g", nonNegative(brew.yieldGrams))
-            // put(key, null) would drop the key; the contract wants it present and null for filter and French press.
             .put(
                 "time_to_first_drop_s",
                 when (brew.mode) {
@@ -88,8 +69,6 @@ open class ExporterClient(
             .put("flow_peak_gps", nonNegative(brew.flowPeakGramsPerSecond))
             .put("interrupted", brew.interrupted)
             .apply {
-                // Optional notes (#105): left out when unset, so a brew without them has only
-                // the original keys.
                 brew.recipeName?.let { put("recipe_name", it.take(80)) }
                 brew.coffee?.let { put("coffee", it.take(80)) }
                 brew.grind?.let { put("grind", it.take(40)) }
@@ -108,7 +87,6 @@ open class ExporterClient(
                 }
             })
 
-        /** The contract's limit on samples per brew. */
         private const val MAX_SAMPLES = 20_000
 
         private fun finite(value: Double) = if (value.isFinite()) value else 0.0

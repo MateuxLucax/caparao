@@ -4,20 +4,14 @@ import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewSample
 
-/** The numbers for a [Brew], computed from the readings of a finished brew. Pure. */
 data class BrewSummary(
     val durationMs: Long,
     val yieldGrams: Double,
-    /** Espresso only, from tare to first drop; null for filter or French press, or when the tare time is unknown. */
     val timeToFirstDropMs: Long?,
-    /** Yield over duration. */
     val flowAvgGramsPerSecond: Double,
-    /** Highest [FlowSmoother] value during the brew. */
     val flowPeakGramsPerSecond: Double,
-    /** Start to end inclusive, at most [MAX_SAMPLE_HZ], [BrewSample.atMs] relative to the start. */
     val curve: List<BrewSample>,
 ) {
-    /** The [Brew] to save; [startedAtEpochMs] is the wall-clock time of [BrewResult.startedAtMs]. */
     fun toBrew(id: String, mode: BrewMode, startedAtEpochMs: Long, doseGrams: Double, interrupted: Boolean) = Brew(
         id = id,
         mode = mode,
@@ -35,7 +29,6 @@ data class BrewSummary(
         const val MAX_SAMPLE_HZ = 10
         private const val MIN_SAMPLE_GAP_MS = 1_000L / MAX_SAMPLE_HZ
 
-        /** Builds the summary from [readings] (in order; those outside the brew are ignored) and the detector's [result]. */
         fun of(
             mode: BrewMode,
             readings: List<TimedReading>,
@@ -63,7 +56,6 @@ data class BrewSummary(
                 val last = curve.lastOrNull()
                 when {
                     last == null || sample.atMs - last.atMs >= MIN_SAMPLE_GAP_MS -> curve.add(sample)
-                    // Too close to the previous sample, but the end must be in: it takes the previous one's place.
                     r === lastInBrew && curve.size > 1 -> curve[curve.lastIndex] = sample
                 }
             }

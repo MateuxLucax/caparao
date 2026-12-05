@@ -10,20 +10,10 @@ import androidx.core.content.edit
 import androidx.work.WorkManager
 import dev.mateux.caparao.data.local.RatingReminderPrefs
 
-/**
- * One pending local rating reminder at a time; the newest saved brew replaces the older one (#465).
- *
- * The reminder is an inexact alarm that may fire in Doze (`setAndAllowWhileIdle`), not a WorkManager job: JobScheduler
- * gave no timing guarantee, so with the app in the background or swiped away it was postponed or dropped (#553). It
- * needs no exact-alarm permission. The pending reminder is kept in its own preferences file, outside `settings`, so a
- * reboot or an app update can schedule it again while it is still inside its delay.
- */
 class RatingReminderScheduler(
     context: Context,
     private val receiver: Class<out BroadcastReceiver>,
-    /** Wall-clock time; injected for tests. */
     private val now: () -> Long = System::currentTimeMillis,
-    /** Cancels the WorkManager job older versions queued; injected for tests, which run without WorkManager. */
     private val cancelLegacyWork: (Context) -> Unit = { WorkManager.getInstance(it).cancelUniqueWork(LEGACY_WORK_NAME) },
 ) {
     private val applicationContext = context.applicationContext
@@ -41,17 +31,11 @@ class RatingReminderScheduler(
         schedule(brewId, triggerAt)
     }
 
-    /** Cancels this brew's pending reminder and any reminder already shown for it. */
     fun cancelForBrew(brewId: String) {
         if (pendingBrewId() == brewId) cancelPending()
         cancelPostedRatingReminder(applicationContext, brewId)
     }
 
-    /**
-     * After a reboot or an app update, which drop the app's alarms: schedules the pending reminder again while it is
-     * still inside its delay, and forgets one whose time has passed. Also cancels the WorkManager job older versions
-     * queued, so it never posts a second reminder.
-     */
     fun restore() {
         cancelLegacyWork(applicationContext)
         val brewId = pendingBrewId() ?: return
@@ -59,10 +43,8 @@ class RatingReminderScheduler(
         if (triggerAt > now()) schedule(brewId, triggerAt) else forget()
     }
 
-    /** The brew the pending reminder is for; null when none is pending. */
     fun pendingBrewId(): String? = pending.getString(KEY_BREW_ID, null)
 
-    /** Forgets the pending reminder, as when its alarm fires. */
     internal fun forget() = pending.edit { remove(KEY_BREW_ID).remove(KEY_TRIGGER_AT) }
 
     private fun schedule(brewId: String, triggerAt: Long) {
@@ -74,7 +56,6 @@ class RatingReminderScheduler(
         forget()
     }
 
-    /** One request code and FLAG_UPDATE_CURRENT: a new reminder replaces the pending one, and cancel matches any. */
     private fun alarmIntent(brewId: String?): PendingIntent = PendingIntent.getBroadcast(
         applicationContext,
         NOTIFICATION_ID,
@@ -86,11 +67,8 @@ class RatingReminderScheduler(
     )
 
     companion object {
-        /** The reminder posts through this channel at default importance (#553); the old one was low and silent. */
         const val CHANNEL_ID = "rating-reminder"
-        /** The channel before #553, deleted: an existing channel's importance cannot be raised from code. */
         const val LEGACY_CHANNEL_ID = "rating-reminders"
-        /** The WorkManager job before #553, cancelled on restore. */
         const val LEGACY_WORK_NAME = "rating-reminder"
         const val NOTIFICATION_ID = 465
         const val EXTRA_NOTIFICATION_BREW_ID = "rating_reminder_notification_brew_id"
@@ -102,7 +80,6 @@ class RatingReminderScheduler(
     }
 }
 
-/** Dismisses the posted reminder only when it belongs to [brewId]. */
 internal fun cancelPostedRatingReminder(context: Context, brewId: String) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.activeNotifications

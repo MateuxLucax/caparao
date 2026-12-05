@@ -64,7 +64,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         notificationPermissionRequestResult = false
         espressoSummary()
 
-        // The rationale comes first; the system prompt fires only when the user allows it.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
         compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
@@ -238,8 +237,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         )
         compose.setContent { AppTheme { BrewRatingScreen(viewModel) { closed.value = true } } }
 
-        // The load resumes on the main looper, which Robolectric keeps paused: run it while waiting, or the wait can
-        // time out when the query finishes after Compose last went idle.
         compose.waitUntil(30_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             closed.value
@@ -323,7 +320,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
     private fun openRatingAndSave() {
         compose.onNodeWithText(text(R.string.brew_rate_now)).performScrollTo().performClick()
         waitFor(R.string.brew_how_was_it)
-        // The header names the brew in one line: coffee, recipe and when.
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural · ", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural · ", substring = true).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brew_taste_sour)).performScrollTo().performClick()
@@ -333,7 +329,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.onNode(hasSetTextAction() and hasText(text(R.string.brew_notes)))
             .performScrollTo()
             .performTextReplacement("Peach and honey")
-        // Save sits under the form, always in reach.
         compose.onNodeWithText(text(R.string.brew_save_rating)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.brew_how_was_it)).fetchSemanticsNodes().isEmpty() }
     }

@@ -57,7 +57,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The app on a device with a recorded session standing in for the scale: onboarding, then the tabs. */
 @OptIn(ExperimentalTestApi::class)
 class AppTest {
     @get:Rule
@@ -67,11 +66,6 @@ class AppTest {
     private val scope = MainScope()
     private val actions = AppActions(requestBluetoothPermissions = { true }, bluetoothPermissionGranted = { true }, enableBluetooth = {}, openAppSettings = {}, requestLocalNetwork = { true })
 
-    /**
-     * A connected scale playing the end of a press brew once, at 8×: about two seconds of live readings, the weight
-     * reaching 0.0 g only once the press is lifted. The readings end, so even a slow emulator lets Compose settle; Home
-     * itself goes still as soon as the weight holds (#583).
-     */
     private val scale = ReplayScaleSource(
         scope,
         context.assets.open("sessions/press-ramp.jsonl").bufferedReader().use { it.readLines() },
@@ -89,7 +83,6 @@ class AppTest {
     private val bags = CoffeeBagRepository(db.coffeeBags())
     private val adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())
 
-    /** Diagnostics Settings shows but never records: no capture files are written on the device. */
     private val capture = object : DiagnosticCapture {
         override val state = MutableStateFlow<CaptureWriterState>(CaptureWriterState.Idle)
         override val history = MutableStateFlow(CaptureHistory())
@@ -111,7 +104,6 @@ class AppTest {
             initializer { AnalyticsViewModel(brews, bags.bags, settings.analytics) }
             initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
             initializer { BrewsViewModel(brews, bags.bags, settings.sync.syncStatus) {} }
-            // No server is reached: Test connection fails, saving enqueues nothing.
             initializer { ServerViewModel(settings.server, settings.sync, { _, _ -> error("no server in tests") }, {}, {}) }
         },
         brew = { mode -> BrewViewModel(mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes, bags, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
@@ -154,7 +146,6 @@ class AppTest {
         compose.setContent { AppTheme { App(factory(scale), scale, onboardingDone = true, actions, "1.0-test") } }
 
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.scale_connected)), 5_000)
-        // Live readings reach Home until the press ends on an empty scale.
         compose.waitUntil(10_000) { scale.reading.value?.weightGrams == 0.0 }
         compose.onNodeWithContentDescription(text(R.string.tare)).assertIsEnabled()
         compose.onNodeWithText(text(R.string.mode_manual)).assertIsSelected()
@@ -163,7 +154,6 @@ class AppTest {
         compose.onNodeWithText(text(R.string.tab_brews)).performClick()
         compose.onNodeWithText(text(R.string.brews_empty_title)).assertExists()
 
-        // Settings opens from the top bar's icon; the server's controls sit in their own detail.
         compose.onNodeWithContentDescription(text(R.string.tab_settings)).performClick()
         compose.onNodeWithText(text(R.string.section_scale)).assertExists()
         compose.onNodeWithText("1.0-test", substring = true).assertExists()
@@ -186,9 +176,7 @@ class AppTest {
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertExists()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        // Weigh the beans: the press ended on an empty scale, so Next keeps the planned dose.
         compose.onNodeWithText(text(R.string.next)).performClick()
-        // The preparation opens on its first screen; Ready waits on the last one (#567).
         compose.onNodeWithText(text(R.string.prep_rdt_title)).assertExists()
         compose.onNodeWithText(text(R.string.next)).assertExists()
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()

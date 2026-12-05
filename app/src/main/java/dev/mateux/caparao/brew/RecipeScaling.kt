@@ -2,7 +2,6 @@ package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.Recipe
 
-/** Returns a per-brew copy scaled to [waterGrams], keeping its ratio and scheduled step times. */
 fun scaleRecipeToWater(recipe: Recipe, waterGrams: Double): Recipe {
     require(waterGrams > 0.0)
     require(recipe.targetRatio > 0.0)

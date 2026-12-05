@@ -9,11 +9,6 @@ import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 
-/**
- * The recipes a new install starts with, as ordinary editable rows (#102). They come
- * from the user's recipe guide: Lance Hedrick's V60 "One and Done" and "Big Brew", Tetsu Kasuya's 4:6 in ten pours, Não Sou Barista's Melitta 102 and
- * 103, and Pirados por Café's espresso on the Oster Xpert Perfect Brew. The names are the same in every language.
- */
 object BuiltInRecipes {
     const val ESPRESSO_ID = "6c0b6f5e-2f6a-4c55-9a39-0d1f6f5a0001"
     const val V60_ID = "6c0b6f5e-2f6a-4c55-9a39-0d1f6f5a0002"
@@ -23,7 +18,6 @@ object BuiltInRecipes {
     const val V60_FOUR_SIX_ID = "6c0b6f5e-2f6a-4c55-9a39-0d1f6f5a0006"
     const val FRENCH_PRESS_ID = "6c0b6f5e-2f6a-4c55-9a39-0d1f6f5a0007"
 
-    /** Built-ins already present before the French press mode was introduced in database version 5. */
     fun beforeFrenchPress(now: Long) = listOf(
         Recipe(
             id = ESPRESSO_ID, name = "Espresso Oster", mode = BrewMode.ESPRESSO, method = "Espresso",
@@ -107,7 +101,6 @@ object BuiltInRecipes {
         updatedAt = now,
     )
 
-    /** Current built-ins, including French press for fresh installs. */
     fun all(now: Long) = beforeFrenchPress(now).map { recipe ->
         if (recipe.id != V60_BIG_ID) {
             recipe
@@ -124,10 +117,8 @@ object BuiltInRecipes {
         }
     } + frenchPress(now)
 
-    /** Raw inserts: runs inside the migration and the create callback, before any DAO exists. */
     fun insert(db: SupportSQLiteDatabase, now: Long) = insert(db, all(now))
 
-    /** Inserts exactly [recipes]; callers upgrading an old database must not restore earlier built-ins the user deleted. */
     fun insert(db: SupportSQLiteDatabase, recipes: List<Recipe>) {
         for (recipe in recipes) {
             val row = recipe.toEntity()

@@ -6,7 +6,6 @@ import dev.mateux.caparao.model.SyncError
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A copy-pasted branch would show one error's text for another. */
 class MessagesTest {
     private fun <T> assertDistinct(values: List<T>) = assertEquals(values.size, values.toSet().size)
 

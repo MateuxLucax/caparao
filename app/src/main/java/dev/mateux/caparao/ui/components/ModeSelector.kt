@@ -34,15 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** The largest label size and the minimum rendered size for every supported system font scale. */
 internal val ModeLabelMaxSize = 13.sp
 internal val ModeLabelMinRenderedSize = 13.sp
 private val ModeLabelStep = 0.5.sp
 
-/**
- * The largest size at which every [labels] entry fits one line in [maxWidth], shared by the whole row so the buttons
- * keep one label size. Compact screens shrink the labels instead of wrapping them or bringing back a scroller.
- */
 @Composable
 internal fun rememberModeLabelSize(labels: List<String>, maxWidth: Dp, style: TextStyle): TextUnit {
     if (!maxWidth.value.isFinite()) return ModeLabelMaxSize
@@ -55,10 +50,6 @@ internal fun rememberModeLabelSize(labels: List<String>, maxWidth: Dp, style: Te
         )
 }
 
-/**
- * One mode in a selector row (#125): an icon above a short, single-line label, a full capsule when selected. The spoken
- * name stays the full method, so TalkBack never has to guess what "Press" or "Manual" mean.
- */
 @Composable
 internal fun ModeToggleButton(
     checked: Boolean,

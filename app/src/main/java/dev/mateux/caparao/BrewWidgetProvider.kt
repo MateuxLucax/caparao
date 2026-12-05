@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Home-screen view of the latest saved brew, refreshed after writes and by the system periodically. */
 class BrewWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         refresh(context, manager, appWidgetIds)
@@ -44,7 +43,6 @@ class BrewWidgetProvider : AppWidgetProvider() {
     private fun refresh(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         if (appWidgetIds.isEmpty()) return
         val pending = goAsync()
-        // Both the normal path and the watchdog below may reach the deadline, so finish the broadcast once.
         val finished = AtomicBoolean(false)
         val finish = { if (finished.compareAndSet(false, true)) pending.finish() }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -60,14 +58,6 @@ class BrewWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /**
-     * Finishes the broadcast even when the read hangs or throws: Android reports a `goAsync()` window longer than about
-     * 10 s as a background ANR (#326). A timeout keeps the previous widget content and logs no personal data.
-     *
-     * [BrewWidgetRefresh.run] bounds cancellable work, but cancellation is cooperative: the read starts by touching
-     * `AppContainer`, a synchronous lazy init, and a blocking read cannot be interrupted. The watchdog therefore calls
-     * [finish] at the deadline on its own, so the broadcast is released even when `run` is still waiting for the read.
-     */
     internal suspend fun <T> refreshBounded(read: suspend () -> T, publish: (T) -> Unit, finish: () -> Unit): Unit = coroutineScope {
         val watchdog = launch {
             delay(BrewWidgetRefresh.TIMEOUT_MS + FINISH_MARGIN_MS)
@@ -111,14 +101,11 @@ class BrewWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val TAG = "BrewWidget"
-        /** The breakpoints of the widget's layouts: icon only, compact, method and time, and the text action. */
         private val WIDTHS_DP = listOf(100f, 150f, 293f, 380f)
 
-        /** The watchdog fires just after the cooperative timeout, still well inside the ~10 s broadcast window. */
         private const val FINISH_MARGIN_MS = 250L
         private const val ACTION_REFRESH = "dev.mateux.caparao.widget.REFRESH"
         private val CONFIGURATION_ACTIONS = setOf(Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_CONFIGURATION_CHANGED)
-        /** Request a best-effort refresh after a committed save or delete. */
         fun requestRefresh(context: Context) {
             val component = ComponentName(context, BrewWidgetProvider::class.java)
             if (AppWidgetManager.getInstance(context).getAppWidgetIds(component).isEmpty()) return

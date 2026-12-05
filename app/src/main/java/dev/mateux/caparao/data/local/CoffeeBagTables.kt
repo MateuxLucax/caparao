@@ -12,7 +12,6 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-/** A coffee bag row. Column names are the schema (app/schemas); change them only with a migration. */
 @Entity(tableName = "coffee_bags")
 data class CoffeeBagEntity(
     @PrimaryKey val id: String,
@@ -48,13 +47,11 @@ data class CoffeeUseEntryEntity(
 
 data class CoffeeUseEntry(@ColumnInfo(name = "id") val id: String, val grams: Int, @ColumnInfo(name = "created_at") val createdAt: Long)
 
-/** A bag with what its linked brews add up to (#288). */
 data class CoffeeBagUsage(
     @androidx.room.Embedded val bag: CoffeeBagEntity,
     @ColumnInfo(name = "used_grams") val usedGrams: Double,
     @ColumnInfo(name = "brew_count") val brewCount: Int,
     @ColumnInfo(name = "last_brew_at") val lastBrewAt: Long?,
-    /** Brews with a rating only; null when none has one. */
     @ColumnInfo(name = "average_rating") val averageRating: Double?,
 )
 
@@ -101,7 +98,6 @@ interface CoffeeBagDao {
         if (finishSource) finish(sourceBagId)
     }
 
-    /** Open bags first, newest first. */
     @Query(USAGE_QUERY + " GROUP BY coffee_bags.id ORDER BY coffee_bags.finished, coffee_bags.created_at DESC")
     fun observeAll(): Flow<List<CoffeeBagUsage>>
 
@@ -114,7 +110,6 @@ interface CoffeeBagDao {
     @Query("DELETE FROM coffee_bags WHERE id = :id")
     suspend fun deleteBag(id: String)
 
-    /** The brews keep their coffee name; only their link to the bag goes. */
     @Transaction
     suspend fun delete(id: String) {
         unlinkBrews(id)
@@ -122,7 +117,6 @@ interface CoffeeBagDao {
     }
 }
 
-/** Stores an ordered tasting profile (a bag's or a brew's notes) as JSON in one local database column. */
 class TastingNotesConverter {
     @androidx.room.TypeConverter
     fun encode(notes: List<String>): String = org.json.JSONArray(notes).toString()

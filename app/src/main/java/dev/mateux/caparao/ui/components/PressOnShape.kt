@@ -21,13 +21,8 @@ import dev.mateux.caparao.ui.theme.animationsOff
 
 const val STEEP_TURN_MS = 24_000
 
-/**
- * The press on a slowly turning morphing shape, shared by the steep, the deadline and serving (#302). [index] picks the
- * shape, [scale] reads the caller's breath or pulse and [plunger] lowers the mesh; the shape holds still with animations off.
- */
 @Composable
 fun PressOnShape(index: Int, scale: () -> Float, coffee: Color, shapeTag: String, modifier: Modifier = Modifier, plunger: Float = 0f) {
-    // The turn and the scale are read in the layer only, so they redraw the shape without recomposing the screen.
     val turn = if (animationsOff()) null else {
         val transition = rememberInfiniteTransition(label = "pressShapeTurn")
         transition.animateFloat(0f, 360f, infiniteRepeatable(tween(STEEP_TURN_MS, easing = LinearEasing)), label = "turn")

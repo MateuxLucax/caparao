@@ -45,7 +45,6 @@ class DotProtocolTest {
     fun crcOverASubrangeIgnoresTheRest() =
         assertEquals(0x64D1, DotProtocol.crc16(bytes("A5 5A 03 0D 00 00 64 D1"), 0, 6))
 
-    /** Frame without its two CRC bytes. */
     private fun assertBody(expected: String, actual: ByteArray) =
         assertArrayEquals(bytes(expected), actual.copyOf(actual.size - 2))
 }

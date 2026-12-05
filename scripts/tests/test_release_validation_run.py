@@ -1,4 +1,3 @@
-"""Tests for selecting the exact successful PR validation run."""
 from __future__ import annotations
 
 import importlib.util

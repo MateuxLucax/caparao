@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# End-to-end test on the local emulator (#166): a pinned real exporter
-# (scripts/exporter.sh) runs on this machine, the app records a replayed
-# espresso and French press and uploads them, then this script checks what
-# SQLite holds (list + curves). Never touches a phone: it picks the running
-# emulator (or ANDROID_SERIAL). Needs Go and a running emulator.
-#
-#   scripts/e2e.sh                       against the pinned exporter
-#   E2E_LOG_DIR=/tmp/e2e-logs            publishes sanitized server and instrumentation logs
-#
-# Prometheus remote-write coverage lives in the exporter's integration
-# suite; this script validates the app-facing API and persistence only.
-#
-# Failure diagnostics are filtered to AndroidRuntime:E (all other tags silent), bounded, and scrubbed of device
-# serials, model names, addresses and tokens by scripts/ci/e2e-diagnostics.py before they are uploaded (#146).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,7 +8,6 @@ port="${E2E_PORT:-8099}"
 export ANDROID_SERIAL="${ANDROID_SERIAL:-$("$adb" devices | awk '/^emulator-/ { print $1; exit }')}"
 [ -n "$ANDROID_SERIAL" ] || { echo "no emulator running (or set ANDROID_SERIAL)" >&2; exit 1; }
 
-# A throwaway token for this run only. The CI wrapper can provide it so it can redact the complete artifact set.
 token="${E2E_AUTH_TOKEN:-$(openssl rand -hex 16)}"
 unset E2E_AUTH_TOKEN
 log_dir="${E2E_LOG_DIR:-}"
@@ -69,12 +54,10 @@ curl -fs "http://127.0.0.1:$port/healthz" >/dev/null || { echo "exporter did not
 ./gradlew --console=plain -q assembleDebug assembleDebugAndroidTest
 "$adb" install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
-# The exporter is on this machine, which the emulator reaches at 10.0.2.2: a local network address on Android 17.
 "$adb" shell pm grant "$app" android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null || true
 
 : > "$tmp/instrumentation.log"
 for test in anEspressoReachesTheServer aFrenchPressShortcutStaysOpenThroughTheSteepAndSavesAfterDone; do
-  # Each journey configures a different startup replay, so build a fresh process-owned AppContainer for each.
   "$adb" shell am force-stop "$app" || true
   if result=$("$adb" shell am instrument -w -e server_url "http://10.0.2.2:$port" -e token "$token" \
     -e class "dev.mateux.caparao.EndToEndTest#$test" "$app.test/androidx.test.runner.AndroidJUnitRunner"); then

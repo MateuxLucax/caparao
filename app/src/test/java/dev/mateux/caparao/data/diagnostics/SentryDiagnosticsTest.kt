@@ -30,7 +30,6 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.IOException
 
-/** #333: consent, scrubbing and quota behavior of the Sentry implementation. */
 @RunWith(RobolectricTestRunner::class)
 class SentryDiagnosticsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

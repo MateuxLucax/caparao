@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Static launcher shortcuts (#116). The ids and actions are stable: LauncherShortcut and LauncherShortcutTest keep
-     them in step. Debug builds override this file only to change targetPackage (src/debug/res/xml/shortcuts.xml). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="espresso"

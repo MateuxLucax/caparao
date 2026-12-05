@@ -18,7 +18,6 @@ class OnboardingViewModelTest {
 
     private val scale = FakeScaleSource()
     private var done = false
-    // Lazy: viewModelScope must be created after the rule sets the main dispatcher.
     private val viewModel by lazy { OnboardingViewModel(scale) { done = true } }
 
     @Test

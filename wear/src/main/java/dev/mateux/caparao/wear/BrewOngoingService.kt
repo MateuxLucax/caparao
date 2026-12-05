@@ -21,11 +21,6 @@ import dev.mateux.caparao.watch.WatchPaths
 import dev.mateux.caparao.watch.WatchSnapshot
 import dev.mateux.caparao.watch.WatchState
 
-/**
- * An Ongoing Activity while a brew is ready or running: the watch face shows its icon and raising the wrist comes back
- * to [WatchActivity] (#107). It keeps listening to the phone so it ends with the brew, or
- * when the phone goes quiet.
- */
 class BrewOngoingService : Service() {
     private val messages by lazy { Wearable.getMessageClient(this) }
     private val handler = Handler(Looper.getMainLooper())
@@ -82,7 +77,6 @@ class BrewOngoingService : Service() {
 
         fun isBrewing(state: WatchState) = state == WatchState.READY || state == WatchState.BREWING
 
-        /** From the visible [WatchActivity] only: a foreground service cannot start from the background. */
         fun start(context: Context) {
             runCatching { context.startForegroundService(Intent(context, BrewOngoingService::class.java)) }
         }

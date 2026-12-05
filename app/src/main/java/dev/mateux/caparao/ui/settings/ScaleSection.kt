@@ -19,7 +19,6 @@ import dev.mateux.caparao.ui.components.CopyLogButton
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.ScaleStatusRow
 
-/** The connection with what went wrong, Reconnect and the debug log. */
 @Composable
 internal fun ScaleSection(viewModel: ScaleStatusViewModel, actions: AppActions) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

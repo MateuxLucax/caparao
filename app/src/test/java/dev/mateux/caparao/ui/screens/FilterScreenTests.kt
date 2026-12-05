@@ -83,7 +83,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
     }
 
-    /** The saved summary closes through Back; it has no X (#185, Summary row). */
     @Test
     fun filter() {
         val scale = open("synthetic-filter-lift", 0)
@@ -92,14 +91,12 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.waitForIdle()
         click(R.string.free_brew)
         click(R.string.next)
-        // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         click(R.string.next)
         click(R.string.prepare_ready)
         playUntilShown(scale, R.string.taring, 2_000)
         compose.waitForIdle()
         playUntilShown(scale, R.string.filter_ready, 7_000)
         compose.waitForIdle()
-        // Pours from 20 s, then the dripper lifts at 90 s and pauses the brew.
         play(scale, 60_000)
         compose.waitForIdle()
         play(scale, 90_000)
@@ -110,19 +107,15 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
         compose.waitForIdle()
-        // By action, not touch: the saved summary can still shift while the flow transition settles.
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
-        // The list loads the brew from the database off the main thread, so wait for its row before taking it.
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
-        // The dose is what the scale showed on the weigh step, so take the only brew in the list.
         compose.onAllNodes(hasText(" ${text(R.string.unit_grams)} →", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
         waitFor(R.string.delete)
         compose.waitForIdle()
     }
 
-    /** Filter prepares on one screen per step, rinse included, and nothing tares the dripper and server before Ready (#569). */
     @Test
     fun filterPrepareStepWaitsForReady() {
         settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
@@ -142,11 +135,9 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         ).assertIsDisplayed()
         compose.onNodeWithTag("filter-picture").assertIsDisplayed()
         compose.onNodeWithTag("prep-dose").assertIsDisplayed()
-        // The single source of the filter screen order: the dripper and server are on the scale before the filter is rinsed (#457).
         listOf("rdt", "grind", "dripper", "rinse", "grounds").forEachIndexed { index, tag ->
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
             if (tag == "rinse") {
-                // TalkBack reads the ring as one: nothing poured yet of the 50 g target.
                 compose.onNodeWithTag("rinse-ring").assertIsDisplayed()
                     .assertContentDescriptionEquals(context.getString(R.string.prep_rinse_poured, "0", "50"))
                 compose.onNodeWithTag("rinse-target").assertTextContains(DEFAULT_RINSE_GRAMS.toInt().toString(), substring = true)
@@ -163,7 +154,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         playUntilShown(scale, R.string.taring, 2_000)
     }
 
-    /** Filter opens free with manual controls even when the last brew used a recipe. */
     @Test
     fun filterFreeBrewKeepsItsManualControls() {
         settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
@@ -177,10 +167,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithContentDescription(text(R.string.ratio_more)).assertIsDisplayed()
     }
 
-    /**
-     * The guided filter brew (wireframes 3a–3e) on the synthetic filter session, following a recipe shaped like it:
-     * bloom to 50 g, a wait, then pours to 100, 150 and 200 g at 0:35, 0:50 and 1:00 from the first water (20 s in).
-     */
     @Test
     fun filterGuide() {
         val recipe = Recipe(
@@ -199,7 +185,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         settings.brew.setLastRecipeId(BrewMode.FILTER, recipe.id)
         val scale = open("synthetic-filter-lift", 0)
         click(R.string.mode_filter)
-        // The recipe loads off the main thread: Next only takes the dose once its chip is selected.
         compose.waitUntilAtLeastOneExists(hasText(recipe.name), 5_000)
         compose.onNode(hasText(recipe.name) and isSelectable()).performScrollTo().performClick()
         compose.waitForIdle()
@@ -215,8 +200,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithContentDescription(
             context.getString(R.string.milestone_and_step, text(R.string.milestone_brew), text(R.string.step_bloom)),
         ).assertIsDisplayed()
-        // The brew segments fill as their step opens (shown at once with animations off): earlier ones full, later ones empty.
-        // Recipe, Beans, five preparation screens (#569), then the brew steps from the bloom at 7.
         compose.onNodeWithTag("milestone-fill-6", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("milestone-fill-7", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("milestone-fill-8", useUnmergedTree = true).assertDoesNotExist()
@@ -241,18 +224,15 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         play(scale, 89_500)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_drawdown)), 5_000)
         compose.waitForIdle()
-        // The lift comes after the last pour (200 g) and the drawdown has begun, so it ends the brew at once, with no Done (#277).
         play(scale, 90_000)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
         compose.waitForIdle()
-        // The summary opens before the save is written: close it and wait for the brew in the list, so the save finishes.
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
     }
 
-    /** The guided cup and weight use the shared target bands in filter and French press; lateness stays muted text. */
     @Test
     fun guidedCupAndWeightFollowStepRatioBandsInBothModes() {
         val target = 100.0
@@ -323,7 +303,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         }
     }
 
-    /** The press art on each stage with animations off: still frames that carry all the information (#226). */
     @Test
     fun filterDrawdownShowsThreeDrainTimeStatesAndOmitsTheBarWithoutARange() {
         val recipe = Recipe(
@@ -391,7 +370,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithTag("drain-time-progress").assertDoesNotExist()
     }
 
-    /** After a pause the readout shows its held numbers at once, with the ring colour coming back from the paused one. */
     @Test
     fun scaleReadoutResumesFromPauseWithItsNumbers() {
         var paused by mutableStateOf(true)
@@ -410,7 +388,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithText(Format.grams(142.0, locale), substring = true).assertIsDisplayed()
     }
 
-    /** Live flow stays current with animations disabled, and the optional target only adds its ideal band. */
     @Test
     fun guidedFlowChartHasAnOptionalTargetAndUpdatesLive() {
         fun state(mode: BrewMode, target: Double?, flow: Double) = BrewUiState(
@@ -444,7 +421,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithText(context.getString(R.string.guide_flow, Format.flow(4.0, locale))).assertIsDisplayed()
     }
 
-    /** The cached chart paints its curve, and its moving last point follows the animated flow in the draw phase (#321). */
     @Test
     fun guidedFlowChartDrawsItsCurveAndFollowsTheFlow() {
         val flow = mutableStateOf(2f)

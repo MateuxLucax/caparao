@@ -170,7 +170,6 @@ class RecipeEditorViewModelTest {
         assertFalse(vm.state.value.dirty)
         vm.edit { it.copy(name = "Kalita") }
         assertTrue(vm.state.value.dirty)
-        // Typing the name back out leaves the form as it opened, so nothing is lost by leaving.
         vm.edit { it.copy(name = "") }
         assertFalse(vm.state.value.dirty)
     }
@@ -184,7 +183,6 @@ class RecipeEditorViewModelTest {
         assertTrue(vm.state.value.dirty)
     }
 
-    /** The timeline marks each step's start and ends at the ideal time when that is later (#470). */
     @Test
     fun timelineMarksStepStartsAndTheIdealEnd() {
         val form = RecipeForm.new(BrewMode.FILTER).copy(
@@ -195,7 +193,6 @@ class RecipeEditorViewModelTest {
         assertEquals(listOf(0L, 30_000L), timelineMarks(form.copy(maxTime = "")))
     }
 
-    /** A moved step takes the start of the place it lands on, so the list stays in time order (#471). */
     @Test
     fun movingAStepKeepsTheStartTimesInPlace() {
         val vm = editor(Target.New(BrewMode.FILTER))
@@ -211,7 +208,6 @@ class RecipeEditorViewModelTest {
         assertEquals(StepKind.BLOOM, vm.state.value.form!!.steps.first().kind)
     }
 
-    /** A new step starts 30 s after the last one and pours at the last pour's flow (#471). */
     @Test
     fun aNewStepTakesItsDefaultsFromTheStepsBefore() {
         val vm = editor(Target.New(BrewMode.FILTER))

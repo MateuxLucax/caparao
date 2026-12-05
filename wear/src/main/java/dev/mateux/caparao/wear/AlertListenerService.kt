@@ -12,34 +12,23 @@ import com.google.android.gms.wearable.WearableListenerService
 import dev.mateux.caparao.watch.WatchAlert
 import dev.mateux.caparao.watch.WatchPaths
 
-/** A heads-up's title and text, as string resources. */
 internal data class HeadsUp(val title: Int, val text: Int)
 
-/** The heads-up for [alert], or null when it has none. Only the brew's final moments get one, and each once per brew. */
 internal fun headsUpFor(alert: WatchAlert): HeadsUp? = when (alert) {
     WatchAlert.ALL_DONE -> HeadsUp(R.string.finish_filter_title, R.string.finish_filter_text)
     WatchAlert.FRENCH_PRESS_DEADLINE -> HeadsUp(R.string.finish_press_title, R.string.finish_press_text)
     else -> null
 }
 
-/**
- * Vibrates for the guide moments the phone sends (#103). A listener service, so the wrist feels
- * them with the screen off or another app open, not only while the watch app is visible.
- */
 class AlertListenerService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WatchPaths.ALERT) return
         val alert = WatchAlert.decode(event.data) ?: return
-        // Vibrator, not VibratorManager: the watch's minSdk is 30.
         val vibrator = getSystemService(Vibrator::class.java) ?: return
         vibrator.vibrate(VibrationEffect.createWaveform(alert.pattern, -1))
         headsUpFor(alert)?.let(::notifyFinish)
     }
 
-    /**
-     * A heads-up the wrist can read without opening the app, naming what to do next: the filter's last pour is done
-     * (drawdown follows), or the French press steep is over (remove the press, then press and serve).
-     */
     private fun notifyFinish(heads: HeadsUp) {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.finish_channel), NotificationManager.IMPORTANCE_HIGH))

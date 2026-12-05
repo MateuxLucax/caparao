@@ -34,7 +34,7 @@ import java.time.ZoneId
 class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     @Test fun weeklySummaryUsesPhoneZoneAndPerBagCaffeine() {
         val zone = ZoneId.of("America/Sao_Paulo")
-        val monday = Instant.parse("2026-11-16T03:00:00Z") // Monday midnight locally.
+        val monday = Instant.parse("2026-11-16T03:00:00Z")
         fun brew(id: String, at: Instant, dose: Double, bag: String?) = Brew(
             id, BrewMode.FILTER, at.toEpochMilli(), 60_000, dose, 250.0, null, 1.0, 2.0, false, bagId = bag,
         )
@@ -73,7 +73,6 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.onNodeWithContentDescription("Caffeine through the day").assertDoesNotExist()
     }
 
-    /** On a phone-sized screen Analytics fits, so a drag has nothing to scroll and the bar stays (#570). */
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     @Test fun navigationBarStaysWhenAnalyticsHasNothingToScroll() {
         open("press-ramp", 38_300)
@@ -158,7 +157,6 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_caffeine)), 5_000)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_caffeine))).performTextReplacement("20")
         click(R.string.save)
-        // Saving writes to Room off the UI thread; waitForIdle alone does not cover it.
         compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).get("robusta")?.caffeineMgPerGram } == 20 }
         assertEquals(20, runBlocking { CoffeeBagRepository(db.coffeeBags()).get("robusta")!!.caffeineMgPerGram })
     }

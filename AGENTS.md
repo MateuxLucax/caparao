@@ -1,7 +1,7 @@
 # Caparaó
 
 This file records project rules that should survive code and workflow changes. Use the [README](README.md) for what the app
-does; use scripts, code and KDoc for development, release and implementation details; use GitHub Issues for
+does; use scripts and code for development, release and implementation details; use GitHub Issues for
 decisions and work tracking.
 
 ## Public repository and privacy
@@ -25,6 +25,11 @@ decisions and work tracking.
 - Keep app strings in English and Brazilian Portuguese together. Write direct, calm, plain copy in sentence case; use
   familiar coffee terms and Android's permission names. Keep labels short, distinguish sending from syncing, and be
   clear about where data is stored when it matters. Follow the README's app-copy guidance for detailed patterns.
+
+## Code
+
+- Write no comments or KDoc in Kotlin, XML or scripts; say it with names and tests. `scripts/ci/comment-check.py` fails
+  the script tests when one appears.
 
 ## Architecture and data
 

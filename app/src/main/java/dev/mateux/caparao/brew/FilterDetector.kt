@@ -2,48 +2,25 @@ package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewPhase
 
-/** Thresholds for [FilterDetector]. Weights in grams, times in milliseconds. */
 internal data class FilterConfig(
     val tare: TareConfig = TareConfig(),
-    /** The first water: this weight on two consecutive readings. */
     val firstWaterGrams: Double = 1.0,
-    /** A drop from the settled water weight this large, in grams... */
     val liftDropGrams: Double = 30.0,
-    /** ...or this fraction of it (and at least [liftMinDropGrams], so noise early in the pour never counts)... */
     val liftDropFraction: Double = 0.12,
     val liftMinDropGrams: Double = 5.0,
-    /** A new filter weight must stay above the previous water level without a large fall for this long. */
     val settledWeightHoldMs: Long = 1_000,
-    /** A fall larger than this keeps a candidate provisional until it returns or a lift is confirmed. */
     val settledWeightToleranceGrams: Double = 1.0,
-    /** Rises faster than this stay provisional longer; rate alone never rejects a rise. */
     val maxWaterRiseGramsPerSecond: Double = 25.0,
-    /** A fast rise must stay above the previous water level this long before it is confirmed. */
     val fastRiseHoldMs: Long = 2_000,
-    /** Filter recipe targets must be held this long before the guide advances. */
     val stepTargetHoldMs: Long = 1_000,
-    /** A lifted dripper can stay off the scale this long before the brew ends at the lift. */
     val pauseTimeoutMs: Long = 30_000,
-    /** Weight must return this close to the pre-lift water level to resume. */
     val pauseReturnToleranceGrams: Double = 3.0,
-    /** ...and no more than this above it, so a hand pressing on the dripper cannot open the resume window. */
     val pauseReturnAboveGrams: Double = 10.0,
-    /** The returned weight must hold before the timer resumes. */
     val pauseResumeHoldMs: Long = 1_000,
-    /**
-     * Weight above the band for this long is a pour, not a hand: the brew resumes from the moment the dripper came
-     * back on the scale. A hand spike lasts about 1.4 s in the real capture.
-     */
     val pauseSustainedAboveMs: Long = 3_000,
-    /** Provisional handling settle window after a dripper return; tuned in #200. */
     val resumeSettleWindowMs: Long = 2_000,
 )
 
-/**
- * Free-pour filter detection. The screen opens with dripper and server on the scale, so it tares straight away; the
- * first water starts the brew, and the user tapping done ends it. A detected lift pauses at once and ends at the lift
- * after the timeout; sessions that ignore lifts keep the running water maximum.
- */
 class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
     private val config = CONFIG
     override var phase: BrewPhase = BrewPhase.TARING
@@ -60,7 +37,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
     private var previous: TimedReading? = null
     var startedAtMs: Long? = null
         private set
-    /** Last confirmed water weight. Brief peaks that return to this level are ignored. */
     private var maxGrams = 0.0
     private var candidateStartedAtMs: Long? = null
     private var candidateMaxGrams = 0.0
@@ -70,21 +46,16 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
     private var candidateRequiresFastRiseHold = false
     private var decreaseStartedAtMs: Long? = null
     private var decreaseMinGrams = 0.0
-    /** Set while the weight is down from the max: when the drop began. */
     private var dropBeganAtMs: Long? = null
     private var dropYieldGrams = 0.0
-    /** Physical start of the current pause; the live timer freezes here. */
     private var pauseStartedAtMs: Long? = null
         private set
     private var resumeCandidateAtMs: Long? = null
-    /** Since the weight first came back on the scale during this pause (at or above the band's bottom). */
     private var backOnScaleAtMs: Long? = null
-    /** Since the weight went above the band during this pause. */
     private var aboveBandSinceMs: Long? = null
     private var resumeSettleUntilMs: Long? = null
     private var pausedDurationMs = 0L
 
-    /** When the brew last resumed from a pause; the ViewModel dates the timer's resume to it. */
     var lastResumedAtMs: Long? = null
         private set
 
@@ -112,7 +83,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
 
     override fun interrupt(atMs: Long) = end(atMs, interrupted = true)
 
-    /** Stopped while paused: the brew ends at the lift, even if the scale is still reading a lower weight. */
     private fun end(atMs: Long, interrupted: Boolean) {
         val began = dropBeganAtMs
         when {
@@ -167,7 +137,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
             return
         }
 
-        // Without lift detection, the live weight follows the running maximum.
         val grams = reading.reading.weightGrams
         maxGrams = maxOf(maxGrams, grams)
     }
@@ -194,7 +163,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
         if (lifted) {
             clearDecreaseCandidate()
             if (candidateStartedAtMs != null && candidateReturnedAtMs == null && grams <= maxGrams) {
-                // Keep a returning peak briefly so a lift crossing the old water level keeps its last pour.
                 candidateReturnedAtMs = reading.atMs
             }
             val began = dropBeganAtMs ?: (prev?.atMs ?: reading.atMs).also {
@@ -211,7 +179,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
         dropYieldGrams = maxGrams
         if (grams <= maxGrams) {
             if (candidateRequiresFastRiseHold) {
-                // A fast rise that returns to settled water was handling, even if a later drop is a real lift.
                 clearCandidate()
             }
             if (candidateStartedAtMs != null && candidateReturnedAtMs == null) candidateReturnedAtMs = reading.atMs
@@ -234,7 +201,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
 
         val grams = reading.reading.weightGrams
         if (grams < maxGrams - config.pauseReturnToleranceGrams) {
-            // Still lifted: nothing counts until the dripper is back on the scale.
             backOnScaleAtMs = null
             aboveBandSinceMs = null
             resumeCandidateAtMs = null
@@ -243,18 +209,15 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
         val backAt = backOnScaleAtMs ?: reading.atMs.also { backOnScaleAtMs = it }
 
         if (grams > maxGrams + config.pauseReturnAboveGrams) {
-            // A hand on the dripper, or a pour straight after the dripper went back: only a sustained pour resumes.
             resumeCandidateAtMs = null
             val since = aboveBandSinceMs ?: reading.atMs.also { aboveBandSinceMs = it }
             if (reading.atMs - since >= config.pauseSustainedAboveMs) {
-                // The pour is water: the level it has reached counts from the resume, not only after a settle window.
                 maxGrams = maxOf(maxGrams, grams)
                 resumeFromPause(resumedAtMs = backAt, settleFromMs = null)
             }
             return
         }
 
-        // In the band: the water is back where it was, and it must hold before the timer resumes.
         aboveBandSinceMs = null
         val candidate = resumeCandidateAtMs
         if (candidate == null) {
@@ -291,7 +254,6 @@ class FilterDetector(private val detectLifts: Boolean = true) : BrewDetector {
         }
 
         if (grams < candidateLastGrams - config.settledWeightToleranceGrams) {
-            // Keep the peak while a weight drops: it may be a lift before the pour settling window completes.
             candidateFell = true
             candidateLastGrams = grams
             return

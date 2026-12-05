@@ -10,15 +10,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Replays the weight/time curves of user-reviewed Prometheus brews (#79) after explicit synthetic detector setup.
- *
- * These are partial regression curves, not BLE recordings: the fixture starts at the first saved water/drop sample and
- * has no cup placement, tare or pre-start readings. Each test therefore initializes an armed/tared detector before
- * feeding the untouched curve; that setup is test initialization and does not claim to validate cup, tare or start
- * detection. Prometheus summaries are detector outputs, so assertions only cover sample processing and internal
- * consistency, never the accuracy of an observed start/end or yield.
- */
 class PrometheusCurveRegressionTest {
     private data class Provenance(
         val brewId: String,
@@ -41,7 +32,6 @@ class PrometheusCurveRegressionTest {
         val lastReadingAtMs: Long,
     )
 
-    /** The reviewed cases selected in #122, with the metadata embedded in each public fixture. */
     private val reviewed = mapOf(
         "p9-filter" to Provenance(
             brewId = "70cbedf1-3111-4fa9-9aeb-6c0ffe37613d",
@@ -106,10 +96,6 @@ class PrometheusCurveRegressionTest {
 
     private fun reading(atMs: Long, grams: Double) = TimedReading(atMs, ScaleReading(grams, 0.0, 0, false))
 
-    /**
-     * Synthetic harness state only: an espresso detector armed past cup detection and confirmed tared. The retained
-     * curve begins at the first drop, so this is the minimum state needed to feed it.
-     */
     private fun armedEspresso(): EspressoDetector {
         val detector = EspressoDetector()
         detector.armNow(0)
@@ -119,10 +105,6 @@ class PrometheusCurveRegressionTest {
         return detector
     }
 
-    /**
-     * Synthetic harness state only: zero readings complete the filter detector's tare, so the retained curve begins
-     * from a tared, READY scale. Cup/handling before the saved interval is not replayed.
-     */
     private fun taredFilter(): FilterDetector {
         val detector = FilterDetector()
         var atMs = 0L
@@ -134,7 +116,6 @@ class PrometheusCurveRegressionTest {
         return detector
     }
 
-    /** Feeds every retained point, in order, then stops at the saved end; the fixture itself is never modified. */
     private fun replay(case: String): Replay {
         val curve = curve(case)
         val detector: BrewDetector = if (curve.mode == "espresso") armedEspresso() else taredFilter()
@@ -160,7 +141,6 @@ class PrometheusCurveRegressionTest {
         return Replay(curve, result, summary, readings.last().atMs)
     }
 
-    /** Every retained sample must survive into the saved curve; the Prometheus cadence is slower than 10 Hz. */
     private fun assertSummaryKeepsEverySample(replay: Replay) {
         val points = replay.curve.points
         assertEquals(points.size, replay.summary.curve.size)
@@ -172,12 +152,10 @@ class PrometheusCurveRegressionTest {
 
     @Test
     fun reviewedFixturesKeepEveryOriginalSampleAndProvenance() {
-        // The original defect thinned these to one point per second; all six files must keep every saved sample.
         for (case in reviewed.keys) {
             val curve = curve(case)
             assertEquals(reviewed.getValue(case).points, curve.points.size)
             assertTrue(curve.points.size > 100)
-            // The reviewed cadence is about 0.15 s; a 1 s resample would break this too.
             val gaps = curve.points.zipWithNext { a, b -> b.first - a.first }.sorted()
             val medianGap = gaps[gaps.size / 2]
             assertTrue("$case keeps the original ~150 ms sampling, median ${medianGap}ms", medianGap < 250)
@@ -188,13 +166,11 @@ class PrometheusCurveRegressionTest {
     fun confirmedEspressoCurvesStayBrewingThroughThePreinfusionRampAndKeepEverySample() {
         for (case in listOf("p13-espresso-preinfusion", "p18-espresso")) {
             val replay = replay(case)
-            // Stopped at the last saved sample: the normal curves never end themselves.
             assertEquals(replay.lastReadingAtMs, replay.result.endedAtMs)
             assertEquals(replay.curve.peakGrams, replay.result.yieldGrams, 0.01)
             assertSummaryKeepsEverySample(replay)
         }
 
-        // P13's slow initial rise is legitimate preinfusion: it stays in the curve and does not end the shot early.
         val p13 = replay("p13-espresso-preinfusion")
         assertEquals(0.3, p13.summary.curve.first().weightGrams, 0.0)
         assertTrue(p13.summary.curve.take(20).last().weightGrams < 6.0)
@@ -205,14 +181,11 @@ class PrometheusCurveRegressionTest {
     fun confirmedFilterCurvesStayBrewingThroughMultiPourWaitsAndKeepEverySample() {
         for (case in listOf("p9-filter", "p11-filter-three-pour", "p14-filter-five-pour")) {
             val replay = replay(case)
-            // A pour pause is not an end: the detector stops only where the fixture's saved interval stops, and the
-            // server is still on the scale, so the last stable weight is the poured water.
             assertEquals(replay.lastReadingAtMs, replay.result.endedAtMs)
             assertEquals(replay.curve.points.last().second, replay.result.yieldGrams, 0.01)
             assertSummaryKeepsEverySample(replay)
         }
 
-        // P11 and P14 keep long pour waits in the input without treating them as a lift/end.
         for (case in listOf("p11-filter-three-pour", "p14-filter-five-pour")) {
             val replay = replay(case)
             val longest = longestQuietWindowMs(replay.curve.points)
@@ -228,7 +201,6 @@ class PrometheusCurveRegressionTest {
         assertTrue("P16 contains the removed-filter tail", firstNegative > 0)
         val beforeRemoval = points[firstNegative - 1]
 
-        // The brief 267.2 g handling peak returns to the 255.5 g water level before the filter is lifted.
         assertEquals(255.5, replay.result.yieldGrams, 0.3)
         assertTrue(replay.result.yieldGrams >= beforeRemoval.second)
         assertEquals("brew ends when the weight falls away", HARNESS_MS + beforeRemoval.first, replay.result.endedAtMs)
@@ -238,7 +210,6 @@ class PrometheusCurveRegressionTest {
         assertEquals(beforeRemoval.second, replay.summary.curve.last().weightGrams, 0.0)
     }
 
-    /** Longest stretch of the retained curve whose weight stays within 1 g, i.e. a pour wait or the drawdown. */
     private fun longestQuietWindowMs(points: List<Pair<Long, Double>>): Long {
         var longest = 0L
         for (start in points.indices) {
@@ -258,7 +229,6 @@ class PrometheusCurveRegressionTest {
     }
 
     private companion object {
-        /** Clock offset of the first retained sample, clear of the synthetic harness readings. */
         const val HARNESS_MS = 10_000L
         const val HARNESS_ZERO_HOLD_MS = 600L
         const val HARNESS_STEP_MS = 100L

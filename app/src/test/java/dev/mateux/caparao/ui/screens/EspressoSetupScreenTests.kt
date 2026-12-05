@@ -32,10 +32,6 @@ import dev.mateux.caparao.model.BrewMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
 
-    /**
-     * The cup lands at 8 s but the scale never reads zero: taring times out after the retry and shows the error. Retry
-     * with the scale zeroing again tares, and the guide carries on to the first drop.
-     */
     @Test
     fun espressoTareTimesOut() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -56,11 +52,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
 
     }
 
-    /**
-     * The same espresso path with animations on (#194): the cup lands, the tare rolls the weight to zero and the first
-     * drop falls. The milestone, weight, timer and flow stay on screen through each stage. The ring's open state is
-     * covered by ScaleReadoutRingTest, since the Canvas has no semantics to query here.
-     */
     @Test
     fun espressoTareRetryNeedsAConnectedScale() {
         val scale = open("synthetic-espresso-guide", 0)
@@ -80,7 +71,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         compose.onNodeWithText(text(R.string.retry)).assertIsEnabled()
     }
 
-    /** #182 D1: the dose stays editable with a quiet Connecting line while no scale is connected. */
     @Test
     fun doseWithoutAScaleShowsConnecting() {
         val scale = open("synthetic-espresso", 0)
@@ -88,14 +78,12 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
         click(R.string.free_brew)
         compose.waitForIdle()
-        // Home opens a brew only with a scale, so the scale drops once the dose is on screen (#182).
         scale.state.value = ScaleState.Idle
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.scale_connecting)).assertIsDisplayed()
         compose.onAllNodes(hasText(text(R.string.error_not_found))).assertCountEquals(0)
     }
 
-    /** #182 B1 and B2: Next waits with Connecting and is disabled; when the scale connects the weighing opens by itself. */
     @Test
     fun nextWithoutAScaleWaitsThenContinuesWhenItConnects() {
         val scale = open("synthetic-espresso", 0)
@@ -103,7 +91,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
         click(R.string.free_brew)
         compose.waitForIdle()
-        // Home opens a brew only with a scale, so the scale drops once the dose is on screen (#182).
         scale.state.value = ScaleState.Idle
         compose.waitForIdle()
         click(R.string.next)
@@ -117,7 +104,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         compose.onAllNodes(hasText(text(R.string.scale_connecting))).assertCountEquals(0)
     }
 
-    /** #182 B3: after ten seconds without a scale the card says so, with Retry; a scale that connects later still continues. */
     @Test
     fun aScaleThatNeverConnectsShowsNotFoundAndStillContinuesWhenItConnects() {
         val scale = open("synthetic-espresso", 0)
@@ -125,7 +111,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
         click(R.string.free_brew)
         compose.waitForIdle()
-        // Home opens a brew only with a scale, so the scale drops once the dose is on screen (#182).
         scale.state.value = ScaleState.Idle
         compose.waitForIdle()
         click(R.string.next)
@@ -148,7 +133,6 @@ class EspressoSetupEnLightTest : ScreenEspressoSetupTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class EspressoSetupPtBrDarkTest : ScreenEspressoSetupTests("pt-BR", "dark")
 
-/** The espresso and filter preparation at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
 class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
@@ -169,7 +153,6 @@ class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
         compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
     }
 
-    /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
     @Test
     fun filterPreparationFits() {
         settings.brew.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)

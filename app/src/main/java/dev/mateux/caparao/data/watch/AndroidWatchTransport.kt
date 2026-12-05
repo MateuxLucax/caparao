@@ -13,10 +13,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-/**
- * [WatchTransport] on the Wearable Data Layer. The capability and message listeners are registered only while their
- * flow is collected, so the watch link's `stop()` removes both of them (#324).
- */
 class AndroidWatchTransport(context: Context) : WatchTransport {
     private val appContext = context.applicationContext
     private val messages = Wearable.getMessageClient(appContext)
@@ -24,7 +20,6 @@ class AndroidWatchTransport(context: Context) : WatchTransport {
     private val remote = RemoteActivityHelper(appContext)
 
     override val watches: Flow<List<String>> = callbackFlow {
-        // Registered before the first lookup, so a watch that connects right now is followed too.
         val listener = CapabilityClient.OnCapabilityChangedListener { info ->
             trySend(info.nodes.filter { it.isNearby }.map { it.id })
         }

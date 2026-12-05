@@ -95,13 +95,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The app on the JVM (Robolectric) with a recorded session standing in for the scale: onboarding, then the tabs. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-// A phone-sized screen: Robolectric's default (320x470 px) leaves the guide's buttons off screen.
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class AppScreensTest {
-    /** Outermost, so the database closes after the activity and its ViewModels are gone (#581). */
     @get:Rule(order = 0)
     val database = ScreenDatabase()
 
@@ -112,7 +109,6 @@ abstract class AppScreensTest {
     private val scope = MainScope()
     private val actions = AppActions(requestBluetoothPermissions = { true }, bluetoothPermissionGranted = { true }, enableBluetooth = {}, openAppSettings = {}, requestLocalNetwork = { true })
 
-    /** The press-ramp recording from the moment there is weight on the scale. */
     private val scale = ReplayScaleSource(
         scope,
         context.assets.open("sessions/press-ramp.jsonl").bufferedReader().use { it.readLines() },
@@ -127,13 +123,11 @@ abstract class AppScreensTest {
     private val coffeeBags = CoffeeBagRepository(db.coffeeBags())
     private val settings = SettingsStore(context.getSharedPreferences("app-test", Context.MODE_PRIVATE))
 
-    /** Whether the fake resolver treats the server as local, and an optional gate for the checking state. */
     private var localServer = false
     private var localServerGate: CompletableDeferred<Unit>? = null
     private val checked = mutableListOf<Pair<String, String>>()
     private val diagnostics = CaptureWriter(context.cacheDir.resolve("app-screen-tests-${System.nanoTime()}"), scope)
 
-    /** The brew screen's clock, moved by [pour] and [hold] so a whole shot runs without waiting in real time. */
     private var now = 0L
 
     private fun factory(
@@ -141,7 +135,6 @@ abstract class AppScreensTest {
         clock: () -> Long = SystemClock::elapsedRealtime,
         onboardingDone: () -> Unit = {},
     ): AppViewModels {
-        // These Compose tests host App directly, so mirror MainActivity.onResume().
         scale.start()
         return AppViewModels(
             factory = viewModelFactory {
@@ -153,7 +146,6 @@ abstract class AppScreensTest {
                 initializer { RecipesViewModel(recipes) }
                 initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
                 initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus) {} }
-                // No server is reached: Test connection fails, saving enqueues nothing.
                 initializer {
                     ServerViewModel(
                         settings.server,
@@ -180,7 +172,6 @@ abstract class AppScreensTest {
         scope.cancel()
     }
 
-    /** [seconds] of readings at 10 Hz moving from [from] to [to] grams; the brew clock moves with them. */
     private fun pour(scale: FakeScaleSource, from: Double, to: Double, seconds: Double) {
         val steps = (seconds * 10).toInt()
         repeat(steps) { i ->
@@ -193,12 +184,11 @@ abstract class AppScreensTest {
 
     private fun hold(scale: FakeScaleSource, weight: Double, seconds: Double) = pour(scale, weight, weight, seconds)
 
-    /** The cup, the tare, the first drops: an espresso running with [scale] driven by hand. */
     private fun runEspressoToTheFirstDrops(scale: FakeScaleSource) {
-        pour(scale, 0.0, 150.0, 0.5) // the cup goes on
-        hold(scale, 150.0, 1.5) // it settles, the app tares
-        hold(scale, 0.0, 1.0) // the scale zeroed
-        hold(scale, 0.0, 3.0) // pump on, no drops yet
+        pour(scale, 0.0, 150.0, 0.5)
+        hold(scale, 150.0, 1.5)
+        hold(scale, 0.0, 1.0)
+        hold(scale, 0.0, 3.0)
         pour(scale, 0.0, 36.0, 5.0)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.stop)), 5_000)
     }
@@ -312,7 +302,6 @@ abstract class AppScreensTest {
 
     @Test
     fun espressoOpensTheDoseStepAndBackCloses() {
-        // A connected scale that sends nothing: the replay would brew and save before Close on the JVM's fast clock.
         val idle = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
         compose.setContent { AppTheme { App(factory(idle), idle, onboardingDone = true, actions, "1.0-test") } }
         compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.scale_connected)), 5_000)
@@ -320,11 +309,9 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertExists()
         compose.onNodeWithText(text(R.string.next)).performClick()
-        // Weigh the beans: the scale shows nothing yet, so Next keeps the planned dose.
         compose.onNodeWithTag("weigh-step-next").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
         compose.onNodeWithTag("prep-next").assertIsEnabled()
-        // Closed before the cup went on: nothing started, so straight back home without a summary.
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
     }
@@ -368,7 +355,6 @@ abstract class AppScreensTest {
         replay.stop()
     }
 
-    /** The first line of an espresso brew without a bag or a recipe on the Brews tab. */
     private val brewRow get() = "${text(R.string.no_bag)} · ${text(R.string.mode_espresso)}"
 
     @Test
@@ -385,10 +371,8 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.delete)), 5_000)
         compose.onNodeWithText(text(R.string.delete)).performClick()
         compose.onNodeWithText(text(R.string.delete_brew_title)).assertExists()
-        // The dialog's Delete, after the top bar's.
         compose.onAllNodesWithText(text(R.string.delete)).onLast().performClick()
 
-        // Back on the Brews tab it was opened from, now empty.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brews_empty_title)), 5_000)
         assertTrue(runBlocking { brews.get("b1") } == null)
     }
@@ -404,12 +388,10 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(brewRow), 5_000)
         compose.onNodeWithText(brewRow).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
-        // Edit the notes, then leave: the ViewModel must not outlive the screen with the form still open.
         compose.onNodeWithText(text(R.string.edit_notes)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.save)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
 
-        // Opened again: a fresh entry ViewModel, so the notes form is closed.
         compose.waitForIdle()
         compose.onNodeWithText(brewRow).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
@@ -432,7 +414,6 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Ethiopia"), 5_000)
         compose.onNodeWithText("Ethiopia").performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
-        // A brew over the bag: the bag waits behind it and keeps its ViewModel.
         compose.onNode(hasText(text(R.string.mode_espresso), substring = true) and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
@@ -442,10 +423,6 @@ abstract class AppScreensTest {
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).assertExists()
     }
 
-    /**
-     * A rotation disposes and rebuilds the content while the activity keeps its ViewModels; the restoration tester does
-     * the same, so a brew in progress must come back on the same ViewModel, still listening to the scale.
-     */
     @Test
     fun aStateRestorationKeepsTheRunningBrewAndItsViewModel() {
         val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
@@ -470,18 +447,12 @@ abstract class AppScreensTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
 
-        // Still brewing on the same ViewModel, not a fresh dose step.
         compose.onNodeWithText(text(R.string.stop)).assertExists()
 
-        // Still listening: a reading after the restore reaches the detector.
         pour(scale, 36.0, 36.5, 0.5)
         compose.onNodeWithText(text(R.string.stop)).assertExists()
     }
 
-    /**
-     * Rotation and process death restore the whole typed stack: a coffee bag with a saved brew's detail on top keeps
-     * both entries and the detail's ViewModel state, and back walks the stack one entry at a time (#352).
-     */
     @Test
     fun aStateRestorationKeepsAMultiEntryStackAndItsDetailViewModel() {
         runBlocking {
@@ -508,7 +479,6 @@ abstract class AppScreensTest {
         val dose = "${Format.grams(18.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}"
         compose.onNodeWithText(dose, substring = true).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
-        // Leave the notes form open: it lives in the detail's entry ViewModel, so only a retained store restores it.
         compose.onNodeWithText(text(R.string.edit_notes)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.save)), 5_000)
 
@@ -516,7 +486,6 @@ abstract class AppScreensTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(text(R.string.save)).assertExists()
-        // Back pops only the detail, revealing the bag it was opened from, then the tabs.
         androidx.test.espresso.Espresso.pressBack()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
         androidx.test.espresso.Espresso.pressBack()
@@ -525,7 +494,6 @@ abstract class AppScreensTest {
         }
     }
 
-    /** The riskiest typed key survives restore: [RecipeEditorViewModel.Target] is a nested sealed type (#352). */
     @Test
     fun aRecipeEditorSurvivesStateRestorationWithItsTypedKey() {
         val idle = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
@@ -547,7 +515,6 @@ abstract class AppScreensTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
 
-        // Still the new-espresso editor, not the recipe list.
         compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_name))).assertExists()
         compose.onNodeWithText(text(R.string.no_recipes_title)).assertDoesNotExist()
     }
@@ -568,7 +535,6 @@ abstract class AppScreensTest {
         assertTrue(checked.isEmpty())
         assertFalse(settings.server.serverConfigured)
 
-        // A local name saves, with no warning.
         localServer = true
         compose.onNode(hasSetTextAction() and hasText(text(R.string.server_url))).performScrollTo().performTextReplacement("http://nas:8080")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
@@ -592,12 +558,10 @@ abstract class AppScreensTest {
             }
         }
 
-        // The dose step of a free brew, before anything is weighed or started.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.ratio_caption)), 5_000)
         compose.onNodeWithText(text(R.string.next)).assertExists()
         assertEquals(1, consumed)
 
-        // Closed: back on the tabs, and the consumed shortcut does not open the brew again.
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
         compose.onNodeWithText(text(R.string.ratio_caption)).assertDoesNotExist()
@@ -646,7 +610,6 @@ abstract class AppScreensTest {
             }
         }
 
-        // Room emits the recipe list before the view model applies its preselected recipe.
         val selectedFrenchPressRecipe = hasText("French press") and isSelectable() and isSelected()
         compose.waitUntilAtLeastOneExists(selectedFrenchPressRecipe, 5_000)
         compose.onNode(selectedFrenchPressRecipe).assertIsSelected()
@@ -717,21 +680,16 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.prepare_ready)).performClick()
         runEspressoToTheFirstDrops(scale)
 
-        // The widget suggests Filter after this Espresso, but a running brew is never interrupted.
         shortcut.value = LauncherShortcut.FILTER
         compose.waitForIdle()
 
         compose.onNodeWithText(text(R.string.tab_brews)).assertDoesNotExist()
-        // The X keeps the stop dialog; Back in Live asks to restart instead (#287).
         compose.onNodeWithContentDescription(text(R.string.close_brew)).performClick()
         compose.onNodeWithText(text(R.string.stop_brew_title)).assertExists()
         compose.onNodeWithText(text(R.string.keep_brewing)).performClick()
 
-        // The readings after the shortcut still reach the detector: the shot is saved and listed.
         hold(scale, 36.0, 6.0)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_saved)), 5_000)
-        // The curve on the Done screen pushes Done below the fold.
-        // By action, not touch: the saved summary can still shift while the flow transition settles.
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
         compose.waitForIdle()
@@ -739,7 +697,6 @@ abstract class AppScreensTest {
         compose.waitUntilDoesNotExist(hasText(text(R.string.brews_empty_title)), 5_000)
     }
 
-    /** A shot's Done screen with animations on: the numbers count up to their saved values and the curve is drawn (#198). */
     @Test
     fun theDoneScreenCountsTheShotUpAndDrawsItsCurve() {
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -789,11 +746,9 @@ abstract class AppScreensTest {
         shortcut.value = LauncherShortcut.ESPRESSO
         compose.waitForIdle()
 
-        // Same screen and state, not reset to the dose.
         compose.onNodeWithText(text(R.string.weigh_beans_title)).assertExists()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertDoesNotExist()
 
-        // The same ViewModel still listens: the rest of the flow runs to the first drops.
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
         walkPreparationToReady()
@@ -822,7 +777,6 @@ abstract class AppScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertExists()
 
-        // The ViewModel was not ended: the shot still runs from the dose to the first drops.
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.onNodeWithText(text(R.string.next)).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
@@ -853,7 +807,6 @@ abstract class AppScreensTest {
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.ratio_caption)).assertExists()
 
-        // Nothing had started, so Brews leaves the open Filter dose.
         shortcut.value = LauncherShortcut.BREWS
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.brews_empty_title)), 5_000)
         compose.waitForIdle()
@@ -876,7 +829,6 @@ abstract class AppScreensTest {
         compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_dose))).performTextReplacement("18")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_ratio))).performTextReplacement("2,4")
         compose.onNodeWithText(text(R.string.save)).performClick()
-        // Back on the list, which now shows it.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Morning shot", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -890,7 +842,6 @@ abstract class AppScreensTest {
         compose.onNodeWithText("${Format.grams(18.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}").assertExists()
     }
 
-    /** Next through the espresso preparation screens to Ready on the last one (#567); nothing to walk on a checklist. */
     private fun walkPreparationToReady() {
         while (compose.onAllNodes(hasTestTag("prep-next")).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithTag("prep-next").performClick()

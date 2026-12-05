@@ -13,7 +13,6 @@ class BagRecipeAdjustmentOverridesTest {
 
     @Test
     fun tunedAloneCountsSoTheDetailKeepsItsMark() {
-        // #468 saves exactly this for an on-target balanced brew: tuned, with no value overrides.
         assertTrue(BagRecipeAdjustment("bag", "recipe", tuned = true).overrides)
     }
 

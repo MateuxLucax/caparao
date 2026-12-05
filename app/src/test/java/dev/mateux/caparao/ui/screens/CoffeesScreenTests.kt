@@ -80,15 +80,10 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         assertEquals(1, estimatedDaysLeft(30.0, emptyList(), now, listOf(10 to now - day, 10 to now - day, 10 to now)))
     }
 
-    /**
-     * Back rows with the coffee step (#291): Beans goes back to Coffee with its pick kept, Coffee goes back to Dose, and the
-     * X closes the brew from Coffee.
-     */
     @Test
     fun coffeeBackRowsKeepThePickAndTheXClosesFromCoffee() {
         seedCoffeeBags()
         espressoDose()
-        // The bags load off the main thread; Next goes to Coffee only once they are in.
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.milestone_coffee)), 5_000)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
@@ -101,10 +96,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         tapBack()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.coffee_step_title))).fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
-        // The dose step again: its recipe chips and Next (the espresso recipe shows its summary, not the free ratio).
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
         compose.onNodeWithText(text(R.string.next)).assertIsDisplayed()
-        // Next from the dose goes to Coffee again, with the same bag still picked.
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
         compose.onNode(hasText("Mantiqueira") and isSelected()).assertExists()
@@ -118,7 +111,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeStepBeforeTheBeansInFilter() = coffeeStepBeforeTheBeans("synthetic-filter-lift") { click(R.string.mode_filter) }
 
-    /** The home selector names the press by its content description; its text is the short "Press". */
     @Test
     fun coffeeStepBeforeTheBeansInFrenchPress() = coffeeStepBeforeTheBeans("synthetic-french-press") {
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
@@ -150,10 +142,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).assertTextContains("")
     }
 
-    /**
-     * Adding a coffee as steps (#528): Start offers the label or the form by hand; Coffee needs name and roaster;
-     * Origin, Bag and Tasting can be skipped; Bag starts from the usual 250 g; Review shows each part and saves.
-     */
     @Test
     fun coffeeBagAddScreen() {
         open("press-ramp", 38_300)
@@ -201,7 +189,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("Mantiqueira", substring = true).assertIsDisplayed()
     }
 
-    /** The quick add (#528): name and roaster, Save now, and the bag weighs the usual 250 g. */
     @Test
     fun aCoffeeSavesFromItsFirstStep() {
         open("press-ramp", 38_300)
@@ -220,7 +207,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         assertEquals(250.0, saved.weightGrams, 0.0)
     }
 
-    /** A new bag starts from the weight of the same roaster's last bag, and says so (#528). */
     @Test
     fun theBagStepStartsFromTheRoastersLastBag() {
         val now = System.currentTimeMillis()
@@ -296,7 +282,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         } finally { photo.delete() }
     }
 
-    /** Reading the label moves on to Coffee and says how many fields it filled, long enough to read (#528). */
     @Test
     fun readingTheLabelSaysHowManyFieldsItFilled() {
         val editor = keep {
@@ -339,7 +324,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         val photo = java.io.File.createTempFile("label", ".jpg")
         try {
             runBlocking { editor.readLabel(photo, emptyList(), emptyList(), LocalDate.of(2026, 11, 16)) }
-            // Coffee is full, so the line waits for a step it fits.
             compose.onNodeWithTag("coffee-label-Blueberry").assertDoesNotExist()
             compose.onNodeWithTag("coffee-segment-origin").performClick()
             waitFor(R.string.coffee_step_origin_title)
@@ -491,7 +475,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     
-    /** The summary card (#469): average and count always; the tendency and the notes found once brews have a taste. */
     @Test
     fun coffeeBagSummary() {
         val now = System.currentTimeMillis()
@@ -521,7 +504,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
             )
         }
         compose.onNodeWithText(notes(2)).assertExists()
-        // Two brews with a taste are too few for a tendency.
         compose.onNodeWithText(text(R.string.coffee_tends_bitter)).assertDoesNotExist()
         compose.onAllNodesWithText("Melitta 102", substring = true).assertCountEquals(2)
         tasted("t3", "Caramel")
@@ -529,10 +511,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(notes(3)).assertExists()
     }
 
-    /**
-     * A bag's detail (C4): what is left, roast and brews. A brew opens and Back returns here; finishing and reopening
-     * move the bag between the states; Edit opens the same sheet, filled.
-     */
     @Test
     fun coffeeBagDetail() {
         openCoffeeBag()
@@ -600,10 +578,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
     }
 
-    /**
-     * The adjustments per recipe (#462): a recipe the bag was brewed with follows the recipe until it is adjusted; the
-     * adjustment is edited, shows on the detail with its history, and goes back to the recipe after a confirmation.
-     */
     @Test
     fun coffeeBagAdjustmentIsEditedListedAndCleared() {
         val day = 86_400_000L
@@ -622,7 +596,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.adjustments_title)
         compose.onNodeWithText(text(R.string.adjustment_none)).assertIsDisplayed()
 
-        // Edit: one step finer and one degree cooler; Save is off until something changes.
         compose.onNodeWithText("Espresso Oster").performClick()
         waitFor(R.string.adjustment_title)
         val finer = text(R.string.adjustment_less, text(R.string.recipe_grind))
@@ -633,12 +606,10 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithContentDescription(text(R.string.adjustment_less, text(R.string.recipe_temp_short)), useUnmergedTree = true).performClick()
         click(R.string.save)
 
-        // Listed on the detail, beside the recipe's own grind.
         waitFor(R.string.adjustments_title)
         val celsius = text(R.string.unit_celsius)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind_recipe, "9", "10") + " · 91 $celsius"), 5_000)
 
-        // History, then back to the recipe after the confirmation.
         compose.onNodeWithText("Espresso Oster").performClick()
         waitFor(R.string.adjustment_history)
         compose.onNodeWithText(text(R.string.adjustment_manual)).assertIsDisplayed()
@@ -651,7 +622,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_none)), 5_000)
     }
 
-    /** A grinder with many settings: the grind is typed instead of stepped (#568). */
     @Test
     fun coffeeBagAdjustmentGrindIsTyped() {
         runBlocking {
@@ -676,7 +646,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind_recipe, "80", "10"), substring = true), 5_000)
     }
 
-    /** A bag with no brews says so (C4). */
     @Test
     fun coffeeBagDetailWithoutBrews() {
         openCoffeeBag(withBrew = false)
@@ -712,7 +681,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.adjustment_grind, "18")), 5_000)
     }
 
-    /** The coffee bag's Delete asks first; Cancel keeps the bag, Delete removes it and keeps the brews' names (#181, C5). */
     @Test
     fun coffeeBagDeleteAsksFirst() {
         openCoffeeBag()
@@ -728,7 +696,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Caparaó natural", substring = true).fetchSemanticsNodes().isEmpty() }
     }
 
-    /** The full-screen editor asks before system back or its close button discards edits (#181). */
     @Test
     fun coffeeEditorAsksBeforeDiscarding() {
         openCoffeeBag()
@@ -747,7 +714,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.edit)).assertIsDisplayed()
     }
 
-    /** Back and a clean sheet: Back with other edits asks first; a clean sheet closes without asking. */
     @Test
     fun coffeeEditorBackAsksOnlyWithEdits() {
         openCoffeeBag()
@@ -763,10 +729,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.discard_changes_title)
     }
 
-    /**
-     * The Coffees tab (C2): open bags first, with what is left and what their brews say. The finished bag sits under
-     * its button, hidden until it is expanded, and hides again.
-     */
     @Test
     fun coffeesTabCollapsesFinishedBags() {
         val day = 86_400_000L
@@ -783,12 +745,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        // An open bag with grams left, and a nearly used one.
         compose.onNodeWithText(context.getString(R.string.coffee_left, "232", "250")).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.coffee_left, "12", "250")).assertIsDisplayed()
-        // Both bags have one linked brew each.
         compose.onAllNodesWithText(context.resources.getQuantityString(R.plurals.coffee_brew_count, 1, 1), substring = true).assertCountEquals(2)
-        // Collapsed: the finished bag is out of sight, behind its button with the count.
         compose.onNodeWithText("Bourbon amarelo", substring = true).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.coffees_finished_count, 1)).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Bourbon amarelo", substring = true), 5_000)
@@ -816,7 +775,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
     }
 
-    /** The home-screen widget: saved and empty at the declared 180x176 dp minimum, rendered and asserted. */
     @Test
     fun coffees() {
         val day = 86_400_000L
@@ -840,11 +798,9 @@ class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
 
-/** A coffee bag's summary at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
 class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
-    /** The summary card at 320 dp (#469): the three stats wrap instead of clipping, in pt-BR. */
     @Test
     fun coffeeSummaryFits() {
         val now = System.currentTimeMillis()
@@ -868,7 +824,6 @@ class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural", substring = true).performClick()
         waitFor(R.string.coffee_summary_rating)
-        // The tendency is the widest stat in pt-BR; it must stay fully inside the screen.
         val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
         tendency.assertIsDisplayed()
         compose.waitForIdle()
@@ -876,7 +831,6 @@ class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
         val bounds = tendency.fetchSemanticsNode().boundsInRoot
         assertTrue("tendency clipped at 320dp: right=${bounds.right} > $rootWidth", bounds.right <= rootWidth + 0.5f)
         compose.onNodeWithText(text(R.string.coffee_summary_rating)).assertIsDisplayed()
-        // The notes line proves the card renders at 320 dp, next to the wrapped stats.
         compose.onNodeWithText(
             context.getString(R.string.coffee_notes_found, context.getString(R.string.coffee_note_count, "Caramel", 3, 3)),
         ).assertIsDisplayed()

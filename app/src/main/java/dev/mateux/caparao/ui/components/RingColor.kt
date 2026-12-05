@@ -18,27 +18,16 @@ import dev.mateux.caparao.ui.theme.Motion
 import kotlin.math.max
 import kotlin.math.min
 
-/** The ratio number keeps the ring's hue, so it has to stay readable on the surface. */
 private const val MIN_TEXT_CONTRAST = 4.5f
 
-/** What the ring and the ratio number wear for a [band]: [stroke] is the arc, [text] reads on the surface. */
 internal data class RingColors(val stroke: Color, val text: Color)
 
-/**
- * Light green short of the band, primary on it, a darker green past it; the dark theme already has a light primary,
- * so it reads muted → primary → lighter (#188, #192).
- */
 internal fun ColorScheme.ringStroke(band: RatioBand, dark: Boolean): Color = when (band) {
     RatioBand.BELOW -> primaryContainer
     RatioBand.AT -> primary
-    // The light theme has no token darker than onPrimaryContainer, and that one sits next to primary (#192).
     RatioBand.ABOVE -> lerp(primary, if (dark) Color.White else Color.Black, 0.35f)
 }
 
-/**
- * [this] mixed toward black or white until it reads as text on [background], keeping the hue; a light green ring still
- * gives a legible ratio number (#192).
- */
 internal fun Color.readableOn(background: Color): Color {
     if (contrast(this, background) >= MIN_TEXT_CONTRAST) return this
     val toward = if (background.luminance() > 0.5f) Color.Black else Color.White
@@ -50,17 +39,12 @@ internal fun Color.readableOn(background: Color): Color {
     return readable
 }
 
-/** WCAG 2 contrast ratio, from 1 (the same colour) to 21 (black on white). */
 internal fun contrast(first: Color, second: Color): Float {
     val a = first.luminance()
     val b = second.luminance()
     return (max(a, b) + 0.05f) / (min(a, b) + 0.05f)
 }
 
-/**
- * The ring and the ratio number, easing between bands as the brew moves. With animations off they just are, like the
- * rest of the app (#192).
- */
 @Composable
 internal fun rememberRingColors(band: RatioBand): RingColors {
     val dark = isSystemInDarkTheme()

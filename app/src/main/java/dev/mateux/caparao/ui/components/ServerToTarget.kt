@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.ui.components.CupArt.drawServer
 
-/** Filter pours fill the server with the step's color; the color is the only target cue (#208). */
 @Composable
 fun ServerToTarget(fill: Float, water: Color) {
     val colors = MaterialTheme.colorScheme

@@ -9,12 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * What ML Kit returned for the maintainer's five bag photos in #555 (U1–U5 in `BagLabelFixturesTest`): lines in
- * ML Kit's order with their pixel heights, OCR mistakes kept ("lkg", "Perhlsensorial", "8amokaclube"). Company IDs,
- * addresses and phone numbers are placeholders. Front labels carry the coffee's name; the back sticker carries the
- * weight, the roast date and the roaster.
- */
 class BagLabelOcrFixturesTest {
     private val today = LocalDate.of(2026, 11, 16)
     private val notes = listOf("Caramelo", "Chocolate", "Cítrico", "Frutas vermelhas", "Floral", "Castanhas")
@@ -31,7 +25,6 @@ class BagLabelOcrFixturesTest {
         assertEquals("roaster", roaster, this.roaster)
     }
 
-    /** The OCR spellings of field names printed on every bag, which must not be offered as values. */
     private val misreadFieldNames = listOf("Variedad", "Perhlsensorial", "Proceso", "Perfl Sens", "Fracrancia", "Processo", "Produtor")
 
     private fun BagLabelReading.assertNoNoise() {
@@ -42,7 +35,6 @@ class BagLabelOcrFixturesTest {
     }
 
     @Test fun u1RodomunhoFront() = read(rodomunhoFront).run {
-        // "○ 250g ○ 1kg" came back as "o 250g o lkg": a size choice, not this bag's weight.
         check(null, null, listOf("Frutas vermelhas"), null)
         assertEquals(listOf("Fazenda", "Rodonmunho"), candidates.take(2))
         assertTrue(candidates.contains("Paraíso"))
@@ -56,7 +48,6 @@ class BagLabelOcrFixturesTest {
     }
 
     @Test fun u3JatobaFront() = read(jatobaFront).run {
-        // The sizes broke into "o 250g" and "o lkg"; neither is the weight. A lone "MOKa" logo is not enough for a roaster.
         check(null, null, emptyList(), null)
         assertTrue(candidates.contains("Topázio"))
         assertFalse(candidates.contains("O Lkg"))

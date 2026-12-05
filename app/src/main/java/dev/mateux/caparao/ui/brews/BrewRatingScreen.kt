@@ -56,7 +56,6 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
-/** "How was it?" (#464): rated once the coffee can be tasted. The brew's numbers, the taste, the bag's notes found, stars and notes. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {}, onClose: () -> Unit) {
@@ -76,7 +75,6 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                 },
             )
         },
-        // Save stays in reach while the form scrolls under it.
         bottomBar = {
             if (!state.loading && state.brew != null) {
                 Button(
@@ -152,7 +150,6 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
     }
 }
 
-// A titled group of the form, with an optional line saying what to do.
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -161,7 +158,6 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
     }
 }
 
-// One of the three tastes: a big segment of a connected group. Tapping the chosen one clears it.
 @Composable
 private fun TasteButton(label: String, selected: Boolean, index: Int, count: Int, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -179,7 +175,6 @@ private fun TasteButton(label: String, selected: Boolean, index: Int, count: Int
     }
 }
 
-// What was brewed, to remember the cup by: the time, the water or yield, and the grind when it was noted.
 @Composable
 private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
     val g = stringResource(R.string.unit_grams)

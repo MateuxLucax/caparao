@@ -57,7 +57,6 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.coroutines.launch
 
-/** Connection state with its icon on the left and, when connected, the battery on the right (Home wireframe). */
 @Composable
 fun ScaleStatusRow(state: ScaleState, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +81,6 @@ fun ScaleStatusRow(state: ScaleState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The connection as one top-bar icon (primary once connected, error on failure, muted otherwise), named for screen readers. */
 @Composable
 fun ScaleStatusIcon(state: ScaleState, modifier: Modifier = Modifier) {
     val (icon, tint) = when (state) {
@@ -94,7 +92,6 @@ fun ScaleStatusIcon(state: ScaleState, modifier: Modifier = Modifier) {
     Icon(painterResource(icon), stringResource(state.label), modifier, tint = tint)
 }
 
-/** The scale's reported battery, shown only after its first answer while connected. */
 @Composable
 fun ScaleBatteryStatus(state: ScaleState, modifier: Modifier = Modifier) {
     val battery = (state as? ScaleState.Connected)?.battery ?: return
@@ -115,7 +112,6 @@ fun ScaleBatteryStatus(state: ScaleState, modifier: Modifier = Modifier) {
     }
 }
 
-/** What went wrong, what to do, and the button that does it. [onRetry] restarts the connection. */
 @Composable
 fun ScaleErrorCard(error: ScaleError, retrying: Boolean, actions: AppActions, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
@@ -132,10 +128,8 @@ fun ScaleErrorCard(error: ScaleError, retrying: Boolean, actions: AppActions, on
     }
 }
 
-/** The logo with rings pulsing out of it while [searching]; still once connected. */
 @Composable
 fun SearchingLogo(searching: Boolean, modifier: Modifier = Modifier) {
-    // With animations off, one ring held halfway out: still says "searching" without the loop.
     val pulse = if (animationsOff()) 0.5f else {
         val transition = rememberInfiniteTransition(label = "search")
         transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "pulse").value
@@ -156,7 +150,6 @@ fun SearchingLogo(searching: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** The connection log, to paste into an issue. It never holds the scale's address (ScaleClient). */
 @Composable
 fun CopyLogButton(log: List<String>) {
     if (log.isEmpty()) return
