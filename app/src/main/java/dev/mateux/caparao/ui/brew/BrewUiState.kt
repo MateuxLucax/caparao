@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.brew.prepSteps
 import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.model.BrewPhase
@@ -17,12 +18,6 @@ import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.brew.StepState
-
-/** What saving this brew's changes would change in the coffee's adjustment; a null field stays as it is (#568). */
-data class SavePrompt(val grind: Change<Int>?, val temp: Change<Int>?, val dose: Change<Double>?) {
-    /** [from] is null when the recipe has no value for it. */
-    data class Change<T : Any>(val from: T?, val to: T)
-}
 
 /** The rinse target the filter preparation starts from: 50 g, fixed for now (#569). */
 const val DEFAULT_RINSE_GRAMS = 50.0
@@ -51,6 +46,7 @@ data class BrewUiState(
     val flowGramsPerSecond: Double = 0.0,
     /** Since the first drop or first water; 0 before. */
     val elapsedMs: Long = 0,
+    val rollToMs: Long? = null,
     /** Filter drain time, provided by the session so the alert and guide share one calculation. */
     val drainWindow: Window? = null,
     /** Time until an unattended filter pause ends at the lift; null outside a pause. */
