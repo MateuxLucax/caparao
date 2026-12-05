@@ -27,7 +27,7 @@ class TranslationsTest {
         // Units, mode names shared by both languages and the like may match; most strings must not.
         val same = english.filter { (key, text) -> portuguese[key] == text }.keys
         val allowed = setOf(
-            "unit_grams", "unit_grams_per_second", "mode_espresso", "battery_percent", "permissions_title", "label_dose", "ratio_value",
+            "unit_grams", "unit_grams_per_second", "mode_espresso", "battery_percent", "label_dose", "ratio_value",
             "recipe_dose", "adjustment_change_dose", "step_bloom", "mode_manual", "recipe_summary_espresso", "recipe_summary_espresso_no_window", "espresso_window", "unit_ml",
             "prepare_dose",
             // Preparation tool names Brazilian baristas use as they are (#571).
