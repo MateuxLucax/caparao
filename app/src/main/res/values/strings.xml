@@ -362,7 +362,7 @@
     <string name="section_diagnostics">Diagnostics</string>
     <string name="diagnostics_on">Send diagnostics</string>
     <string name="diagnostics_text">When on, crashes and app events are sent. A brew capture also sends the recording with your phone model, Android version and app version. Brew notes, your server token and the scale address are never sent.</string>
-    <string name="diagnostics_off_text">Diagnostics are off. Nothing is sent.</string>
+    <string name="diagnostics_off_text">Nothing is sent.</string>
     <string name="capture_title">Brew capture</string>
     <string name="capture_every_brew">Capture every brew</string>
     <string name="capture_every_brew_text">Records each brew and sends it when the brew ends.</string>

@@ -356,7 +356,7 @@
     <string name="section_diagnostics">Diagnóstico</string>
     <string name="diagnostics_on">Enviar diagnósticos</string>
     <string name="diagnostics_text">Quando ativados, falhas e eventos do app são enviados. Uma captura de preparo também envia a gravação com o modelo do celular, a versão do Android e a versão do app. Notas do preparo, o token do seu servidor e o endereço da balança nunca são enviados.</string>
-    <string name="diagnostics_off_text">Os diagnósticos estão desativados. Nada é enviado.</string>
+    <string name="diagnostics_off_text">Nada é enviado.</string>
     <string name="capture_title">Captura de preparo</string>
     <string name="capture_every_brew">Capturar todos os preparos</string>
     <string name="capture_every_brew_text">Grava cada preparo e envia quando ele termina.</string>
