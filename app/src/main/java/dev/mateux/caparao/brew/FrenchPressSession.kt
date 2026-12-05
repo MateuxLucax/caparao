@@ -1,6 +1,7 @@
 package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 

@@ -67,7 +67,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.mateux.caparao.R
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.brew.BrewScreen
