@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
@@ -435,23 +436,24 @@ private fun Tabs(
     val touchExploration = LocalContext.current.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
     LaunchedEffect(touchExploration) { if (touchExploration) bottomBarVisible = true }
     val reducedMotion = animationsOff()
-    val onScroll = rememberUpdatedState<(Float) -> Unit> { delta ->
-        if (!touchExploration) when {
-            delta < -0.5f -> bottomBarVisible = false
-            delta > 0.5f -> bottomBarVisible = true
-        }
-    }
-    // Hide only on scroll the content consumed, so a screen that fits keeps its bar on a drag (#570).
-    // Show on any downward drag: hiding the bar grows the viewport and can leave nothing to scroll back.
+    var bottomBarHeight by remember { mutableFloatStateOf(0f) }
     val scrollConnection = remember(tab, touchExploration) {
         object : NestedScrollConnection {
+            private var scrolledSinceShown = 0f
+
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (tab != Tab.HOME && available.y > 0f) onScroll.value(available.y)
+                if (tab != Tab.HOME && !touchExploration && available.y > 0.5f) {
+                    scrolledSinceShown = 0f
+                    bottomBarVisible = true
+                }
                 return Offset.Zero
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (tab != Tab.HOME && consumed.y < 0f) onScroll.value(consumed.y)
+                if (tab != Tab.HOME && !touchExploration && consumed.y < 0f) {
+                    scrolledSinceShown -= consumed.y
+                    if (bottomBarHeight > 0f && scrolledSinceShown >= bottomBarHeight) bottomBarVisible = false
+                }
                 return Offset.Zero
             }
         }
@@ -493,7 +495,7 @@ private fun Tabs(
                 exit = slideOutVertically(Motion.standardOrSnap<IntOffset>(reducedMotion)) { it } +
                     shrinkVertically(Motion.standardOrSnap<IntSize>(reducedMotion)),
             ) {
-                ShortNavigationBar {
+                ShortNavigationBar(Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() }) {
                     Tab.entries.forEach { entry ->
                         ShortNavigationBarItem(
                             selected = tab == entry,
