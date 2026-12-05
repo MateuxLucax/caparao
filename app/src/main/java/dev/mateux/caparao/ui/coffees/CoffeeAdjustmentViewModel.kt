@@ -2,7 +2,6 @@ package dev.mateux.caparao.ui.coffees
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.mateux.caparao.brew.bagRecipeAdjustment
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
@@ -113,9 +112,5 @@ class CoffeeAdjustmentViewModel(
             adjustments.save(adjustment, clock())
             _state.update { it.copy(closed = true) }
         }
-    }
-
-    companion object {
-        val TARGET = object : CreationExtras.Key<Target> {}
     }
 }

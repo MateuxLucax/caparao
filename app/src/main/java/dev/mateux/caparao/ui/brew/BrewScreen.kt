@@ -3,6 +3,7 @@ package dev.mateux.caparao.ui.brew
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -60,7 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import dev.mateux.caparao.R
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.BrewChart
@@ -305,7 +306,7 @@ fun BrewScreen(
                         },
                         actions = prepActions,
                     )
-                    BrewStep.LIVE -> LiveStep(state, viewModel, guided) { confirmStop = true }
+                    BrewStep.LIVE -> LiveStep(rolledBack(state, viewModel::rollDone), viewModel, guided) { confirmStop = true }
                     BrewStep.SUMMARY -> SummaryStep(
                         state,
                         remindToRate = remindToRate,
@@ -324,6 +325,27 @@ private const val PAUSED_RING_ALPHA = 0.45f
 
 /** How long the espresso screen waits for the cup before it offers "Tare now". */
 private const val TARE_LINK_DELAY_MS = 5_000L
+
+@Composable
+private fun rolledBack(state: BrewUiState, onDone: () -> Unit): BrewUiState {
+    val target = state.rollToMs
+    val still = animationsOff()
+    val shown = remember { Animatable(0f) }
+    var rolling by remember { mutableStateOf(false) }
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        if (!still) {
+            shown.snapTo(state.elapsedMs.toFloat())
+            rolling = true
+            shown.animateTo(target.toFloat(), tween(ROLL_MS, easing = Motion.EmphasizedDecelerate))
+        }
+        rolling = false
+        onDone()
+    }
+    return if (rolling) state.copy(elapsedMs = shown.value.toLong()) else state
+}
+
+private const val ROLL_MS = 600
 
 @Composable
 private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boolean, onConfirmStop: () -> Unit) {

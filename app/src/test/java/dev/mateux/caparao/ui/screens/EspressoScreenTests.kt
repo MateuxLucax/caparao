@@ -34,7 +34,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.cancel
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.BrewPrefs
 import dev.mateux.caparao.ui.format.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -82,7 +82,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
     /** The espresso summary keeps its numbers and reminder, with rating entry deferred to its own screen (#464). */
     @Test
     fun savedSummaryShowsReminderInsteadOfRatingForm() {
-        settings.remindToRate = true
+        settings.ratingReminder.remindToRate = true
         espressoSummary()
         compose.onNodeWithText(text(R.string.brew_saved)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brew_coffee)).assertDoesNotExist()
@@ -90,9 +90,9 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.recipe_notes)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.brew_rate_now)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brew_remind_to_rate)).assertIsDisplayed()
-        assertTrue(settings.remindToRate)
+        assertTrue(settings.ratingReminder.remindToRate)
         compose.onNode(isToggleable() and isOn()).performClick()
-        assertFalse(settings.remindToRate)
+        assertFalse(settings.ratingReminder.remindToRate)
         tapBack()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_brews)), 5_000)
         compose.onNodeWithText(text(R.string.discard_brew_title)).assertDoesNotExist()
@@ -217,7 +217,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
     /** Espresso with a recipe: a target, so its values are shown and nothing changes the dose or ratio (#189). */
     @Test
     fun espressoFreeBrewCalculatesWater() {
-        settings.setLastRecipeId(BrewMode.ESPRESSO, SettingsStore.FREE_BREW)
+        settings.brew.setLastRecipeId(BrewMode.ESPRESSO, BrewPrefs.FREE_BREW)
         open("idle-5min", 0)
         click(R.string.mode_espresso)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
@@ -247,7 +247,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithTag("prep-espresso-wdt").assertIsOn().performClick()
         compose.onNodeWithTag("prep-espresso-wdt").assertIsOff()
         compose.onNodeWithTag("prep-filter-rinse").performScrollTo().assertIsOn()
-        assertEquals(setOf("WDT"), settings.hiddenPrepSteps(dev.mateux.caparao.model.BrewMode.ESPRESSO))
+        assertEquals(setOf("WDT"), settings.brew.hiddenPrepSteps(dev.mateux.caparao.model.BrewMode.ESPRESSO))
         Espresso.pressBack()
         val oneOff = context.resources.getQuantityString(R.plurals.settings_prep_steps_off, 1, 1)
         compose.waitUntilAtLeastOneExists(hasText(oneOff), 5_000)

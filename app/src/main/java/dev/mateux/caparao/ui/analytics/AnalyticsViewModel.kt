@@ -3,7 +3,7 @@ package dev.mateux.caparao.ui.analytics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.data.local.BrewRepository
-import dev.mateux.caparao.data.local.SettingsStore
+import dev.mateux.caparao.data.local.AnalyticsPrefs
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.CoffeeBag
 import java.time.Instant
@@ -27,12 +27,12 @@ data class CaffeineEstimate(
     val points: List<CaffeinePoint> = emptyList(), val brewHours: List<Double> = emptyList(),
 )
 
-class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.flow.Flow<List<CoffeeBag>>, private val settings: SettingsStore) : ViewModel() {
-    val state: StateFlow<AnalyticsState> = combine(repository.brews, bags) { brews, coffeeBags -> summarize(brews, coffeeBags, bedtimeMinutes = settings.bedtimeMinutes) }
+class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.flow.Flow<List<CoffeeBag>>, private val prefs: AnalyticsPrefs) : ViewModel() {
+    val state: StateFlow<AnalyticsState> = combine(repository.brews, bags) { brews, coffeeBags -> summarize(brews, coffeeBags, bedtimeMinutes = prefs.bedtimeMinutes) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsState())
 
     companion object {
-        fun summarize(brews: List<Brew>, bags: List<CoffeeBag>, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault(), bedtimeMinutes: Int = SettingsStore.DEFAULT_BEDTIME_MINUTES): AnalyticsState {
+        fun summarize(brews: List<Brew>, bags: List<CoffeeBag>, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault(), bedtimeMinutes: Int = AnalyticsPrefs.DEFAULT_BEDTIME_MINUTES): AnalyticsState {
             val today = now.atZone(zone).toLocalDate()
             val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val byId = bags.associateBy(CoffeeBag::id)

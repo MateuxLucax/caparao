@@ -2,6 +2,7 @@ package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -48,7 +49,7 @@ class GuideMilestonesTest {
         assertEquals(5, milestoneIndex(filter, GuideStage.DONE))
         assertEquals(
             4,
-            milestoneIndex(filter, guideStage(BrewMode.FILTER, BrewStep.LIVE, dev.mateux.caparao.brew.BrewPhase.PAUSED)),
+            milestoneIndex(filter, guideStage(BrewMode.FILTER, BrewStep.LIVE, BrewPhase.PAUSED)),
         )
         guideStages(BrewMode.FILTER).forEach { stage ->
             assertEquals("$stage belongs to one filter milestone", 1, filter.count { stage in it.stages })
@@ -74,7 +75,7 @@ class GuideMilestonesTest {
 
     @Test
     fun frenchPressServesOnlyOnceTheStepsAreDone() {
-        val brewing = dev.mateux.caparao.brew.BrewPhase.BREWING
+        val brewing = BrewPhase.BREWING
         assertEquals(GuideStage.BREWING_FRENCH_PRESS, guideStage(BrewMode.FRENCH_PRESS, BrewStep.LIVE, brewing))
         assertEquals(GuideStage.SERVE, guideStage(BrewMode.FRENCH_PRESS, BrewStep.LIVE, brewing, serving = true))
         assertEquals(GuideStage.BREWING_FILTER, guideStage(BrewMode.FILTER, BrewStep.LIVE, brewing, serving = true))
@@ -86,12 +87,12 @@ class GuideMilestonesTest {
             listOf(GuideStage.DOSE, GuideStage.COFFEE, GuideStage.BEANS, GuideStage.PREPARE_FILTER, GuideStage.TARE, GuideStage.POUR, GuideStage.BREWING_FILTER, GuideStage.DONE),
             guideStages(BrewMode.FILTER),
         )
-        assertEquals(GuideStage.PREPARE_FILTER, guideStage(BrewMode.FILTER, BrewStep.PREPARE_PORTAFILTER, dev.mateux.caparao.brew.BrewPhase.WAITING_FOR_CUP))
+        assertEquals(GuideStage.PREPARE_FILTER, guideStage(BrewMode.FILTER, BrewStep.PREPARE_PORTAFILTER, BrewPhase.WAITING_FOR_CUP))
         assertEquals(
             listOf(GuideStage.DOSE, GuideStage.COFFEE, GuideStage.BEANS, GuideStage.PREPARE_FRENCH_PRESS, GuideStage.TARE, GuideStage.POUR, GuideStage.BREWING_FRENCH_PRESS, GuideStage.SERVE, GuideStage.DONE),
             guideStages(BrewMode.FRENCH_PRESS),
         )
-        assertEquals(GuideStage.PREPARE_FRENCH_PRESS, guideStage(BrewMode.FRENCH_PRESS, BrewStep.PREPARE_PORTAFILTER, dev.mateux.caparao.brew.BrewPhase.WAITING_FOR_CUP))
-        assertEquals(GuideStage.PREPARE_PORTAFILTER, guideStage(BrewMode.ESPRESSO, BrewStep.PREPARE_PORTAFILTER, dev.mateux.caparao.brew.BrewPhase.WAITING_FOR_CUP))
+        assertEquals(GuideStage.PREPARE_FRENCH_PRESS, guideStage(BrewMode.FRENCH_PRESS, BrewStep.PREPARE_PORTAFILTER, BrewPhase.WAITING_FOR_CUP))
+        assertEquals(GuideStage.PREPARE_PORTAFILTER, guideStage(BrewMode.ESPRESSO, BrewStep.PREPARE_PORTAFILTER, BrewPhase.WAITING_FOR_CUP))
     }
 }

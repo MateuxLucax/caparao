@@ -4,6 +4,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.luminance
+import dev.mateux.caparao.ui.AppViewModels
 import dev.mateux.caparao.ui.components.PressArt
 import android.view.View
 import android.view.ViewGroup
@@ -37,7 +38,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -88,7 +88,7 @@ import dev.mateux.caparao.ui.App
 import dev.mateux.caparao.ui.analytics.AnalyticsViewModel
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.brew.BrewPhase
+import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.BrewViewModel
@@ -96,7 +96,7 @@ import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brews.BrewDetailViewModel
 import dev.mateux.caparao.ui.brews.BrewRatingViewModel
 import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestions
+import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.home.HomeViewModel
@@ -104,7 +104,7 @@ import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.TargetRatioViewModel
+import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
 import dev.mateux.caparao.ui.components.ringStroke
 import dev.mateux.caparao.brew.ratioBand
@@ -326,39 +326,40 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         onboardingDone: Boolean = true,
     ): SessionScale {
         val scale = SessionScale(context.assets.open("sessions/$session.jsonl").bufferedReader().use { it.readLines() })
-        val factory = viewModelFactory {
-            initializer { HomeViewModel(scale) }
-            initializer { OnboardingViewModel(scale) {} }
-            initializer { ScaleStatusViewModel(scale) }
-            initializer { TargetRatioViewModel(settings) }
-            initializer { CaptureViewModel(diagnostics, settings, available = diagnosticsAvailable) }
-            initializer { RecipesViewModel(recipes) }
-            initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings) }
-            initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeEditorViewModel(SavedStateHandle(), requireNotNull(this[CoffeeEditorViewModel.TARGET])) }
-                initializer { CoffeeBagDetailViewModel(requireNotNull(this[CoffeeBagDetailViewModel.BAG_ID]), CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { CoffeeAdjustmentViewModel(requireNotNull(this[CoffeeAdjustmentViewModel.TARGET]), CoffeeBagRepository(db.coffeeBags()), recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-            initializer { RecipeEditorViewModel(requireNotNull(this[RecipeEditorViewModel.TARGET]), recipes) }
-            initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.syncStatus) {} }
-            initializer {
-                ServerViewModel(
-                    settings,
-                    { url, token -> serverChecks += url to token; error("no server in screen tests") },
-                    {}, {},
-                    localNetwork = { localServerGate?.await(); localServer },
-                )
-            }
-            initializer {
-                BrewViewModel(
-                    requireNotNull(this[BrewViewModel.MODE]), scale, brews, settings, recipes,
-                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs }, coffeeBags = CoffeeBagRepository(db.coffeeBags()),
-                    adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
-                )
-            }
-            initializer { BrewDetailViewModel(requireNotNull(this[BrewDetailViewModel.BREW_ID]), brews) }
-            initializer { BrewRatingViewModel(requireNotNull(this[BrewRatingViewModel.BREW_ID]), brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) }
-            initializer { BrewSuggestionViewModel(requireNotNull(this[BrewSuggestionViewModel.BREW_ID]), brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-        }
+        val factory = AppViewModels(
+            factory = viewModelFactory {
+                initializer { HomeViewModel(scale) }
+                initializer { OnboardingViewModel(scale) {} }
+                initializer { ScaleStatusViewModel(scale) }
+                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
+                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
+                initializer { RecipesViewModel(recipes) }
+                initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.analytics) }
+                initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
+                initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.sync.syncStatus) {} }
+                initializer {
+                    ServerViewModel(
+                        settings.server,
+                        settings.sync,
+                        { url, token -> serverChecks += url to token; error("no server in screen tests") },
+                        {}, {},
+                        localNetwork = { localServerGate?.await(); localServer },
+                    )
+                }
+            },
+            brew = { mode -> BrewViewModel(
+                    mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes,
+                    CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
+                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
+                ) },
+            brewDetail = { id -> BrewDetailViewModel(id, brews) },
+            brewRating = { id -> BrewRatingViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) },
+            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeBag = { id -> CoffeeBagDetailViewModel(id, CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
+            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, CoffeeBagRepository(db.coffeeBags()), recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
+            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        )
         scale.start()
         compose.setContent {
             AppTheme {
@@ -386,7 +387,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     protected fun openDiagnosticsCard(optedIn: Boolean = true, available: Boolean = true) {
-        settings.remoteDiagnostics = optedIn
+        settings.diagnostics.remoteDiagnostics = optedIn
         diagnosticsAvailable = available
         open("idle-5min", 0)
         click(R.string.tab_settings)

@@ -1,26 +1,27 @@
 package dev.mateux.caparao.ui.coffees
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.mateux.caparao.data.local.CoffeeBagRepository
+import dev.mateux.caparao.brew.BagLabelReader
+import dev.mateux.caparao.data.label.LabelModelUnavailableException
+import dev.mateux.caparao.data.label.LabelRecognizer
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
+import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.BagLabelReader
 import dev.mateux.caparao.ui.components.RecipeForm
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** A bag as typed in the form; [id] is null for a new one. */
@@ -262,7 +263,6 @@ class CoffeeEditorViewModel(
         savedState["labelHasRead"] = value.hasRead
         savedState["labelAssigned"] = Json.encodeToString(value.assigned)
     }
-    companion object { val TARGET = object : CreationExtras.Key<BagForm> {} }
 }
 
 enum class LabelDestination { COFFEE, ROASTER, COUNTRY, REGION, FARM, VARIETY, PROCESS, TASTING_NOTE }

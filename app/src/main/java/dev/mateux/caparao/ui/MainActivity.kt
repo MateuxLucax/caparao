@@ -94,9 +94,9 @@ class MainActivity : ComponentActivity() {
             val ratingBrewId by requestedRating.collectAsStateWithLifecycle()
             AppTheme {
                 App(
-                    container.viewModelFactory,
+                    container.viewModels,
                     container.scale,
-                    container.settings.onboardingDone,
+                    container.settings.onboarding.onboardingDone,
                     actions,
                     BuildConfig.VERSION_NAME,
                     shortcut = shortcut,
