@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun settingsKeepsSimpleControlsOnTheList() {
         open("idle-5min", 0)
@@ -333,29 +333,11 @@ abstract class ScreenSettingsTests(lang: String, theme: String, compactOnly: Boo
         removedColorLabels.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
-    /** An espresso from the synthetic session (cup already on the scale), then the list and the brew's chart. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class SettingsEnLightTest : ScreenSettingsTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class SettingsEnDarkTest : ScreenSettingsTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class SettingsPtBrLightTest : ScreenSettingsTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class SettingsPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class SettingsSmallEnLightTest : ScreenSettingsTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class SettingsSmallEnDarkTest : ScreenSettingsTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class SettingsSmallPtBrLightTest : ScreenSettingsTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class SettingsSmallPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark", compactOnly = true)

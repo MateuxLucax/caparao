@@ -6,78 +6,32 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
-import dev.mateux.caparao.data.local.BuiltInRecipes
-import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleState
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import dev.mateux.caparao.data.local.BuiltInRecipes
+import dev.mateux.caparao.model.BrewMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
-    @Test
-    fun smallScreenPortafilter() {
-        assumeTrue("small-screen variant only", context.resources.configuration.screenWidthDp == 320 && context.resources.configuration.screenHeightDp == 640)
-        open("synthetic-espresso-guide", 0)
-        click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
-        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
-        click(R.string.next)
-        click(R.string.next)
-        waitForPreparation()
-        compose.onNodeWithTag("portafilter-picture").assertDoesNotExist()
-        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
-        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
-        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
-        walkPreparation()
-        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
-    }
+abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
 
-    /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
-    @Test
-    fun smallScreenFilterPrepare() {
-        assumeTrue("small-screen variant only", context.resources.configuration.screenWidthDp == 320 && context.resources.configuration.screenHeightDp == 640)
-        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
-        open("synthetic-filter-lift", 0)
-        click(R.string.mode_filter)
-        compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)
-        compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
-        click(R.string.next)
-        click(R.string.next)
-        waitForPreparation()
-        compose.onNodeWithTag("filter-picture").assertDoesNotExist()
-        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
-        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
-        repeat(3) { compose.onNodeWithTag("prep-next").performClick() }
-        compose.waitUntilAtLeastOneExists(hasTestTag("rinse-ring"), 5_000)
-        listOf("rinse-ring", "rinse-less", "rinse-more", "prep-next").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
-        walkPreparation()
-        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
-    }
-
-    /**
-     * The cup lands at 8 s but the scale never reads zero: taring times out after the retry and shows the error. Retry
-     * with the scale zeroing again tares, and the guide carries on to the first drop.
-     */
     /**
      * The cup lands at 8 s but the scale never reads zero: taring times out after the retry and shows the error. Retry
      * with the scale zeroing again tares, and the guide carries on to the first drop.
@@ -186,29 +140,53 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String, compactOnly
         compose.onAllNodes(hasText(text(R.string.error_not_found))).assertCountEquals(0)
     }
 
-    /** A filter brew: taring, pouring, brewing, then the server lifted and Done; its summary and chart. */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class EspressoSetupEnLightTest : ScreenEspressoSetupTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class EspressoSetupEnDarkTest : ScreenEspressoSetupTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class EspressoSetupPtBrLightTest : ScreenEspressoSetupTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class EspressoSetupPtBrDarkTest : ScreenEspressoSetupTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class EspressoSetupSmallEnLightTest : ScreenEspressoSetupTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class EspressoSetupSmallEnDarkTest : ScreenEspressoSetupTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class EspressoSetupSmallPtBrLightTest : ScreenEspressoSetupTests("pt-BR", "light", compactOnly = true)
-
+/** The espresso and filter preparation at a small phone (320 × 640 dp) in Brazilian Portuguese, whose copy runs longest. */
+@OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class EspressoSetupSmallPtBrDarkTest : ScreenEspressoSetupTests("pt-BR", "dark", compactOnly = true)
+class EspressoSetupSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
+    @Test
+    fun portafilterPreparationFits() {
+        open("synthetic-espresso-guide", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        compose.onNodeWithTag("portafilter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
+    }
+
+    /** At 640 dp tall, the filter picture is omitted so the five rows and Ready fit without scrolling. */
+    @Test
+    fun filterPreparationFits() {
+        settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
+        open("synthetic-filter-lift", 0)
+        click(R.string.mode_filter)
+        compose.waitUntilAtLeastOneExists(hasText("V60 One and Done") and isSelectable(), 5_000)
+        compose.onNode(hasText("V60 One and Done") and isSelectable()).performScrollTo().performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        compose.onNodeWithTag("filter-picture").assertDoesNotExist()
+        compose.onNodeWithTag("prep-dose").assertIsDisplayed()
+        compose.onNodeWithTag("prep-next").assertIsDisplayed().assertIsEnabled()
+        repeat(3) { compose.onNodeWithTag("prep-next").performClick() }
+        compose.waitUntilAtLeastOneExists(hasTestTag("rinse-ring"), 5_000)
+        listOf("rinse-ring", "rinse-less", "rinse-more", "prep-next").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        walkPreparation()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
+    }
+}

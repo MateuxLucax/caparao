@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenBrewsTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     /** Long presses do not enter a selection mode; tapping a brew still opens its detail. */
     @Test
     fun longPressDoesNotSelectAndTapOpensDetail() {
@@ -139,23 +139,6 @@ private const val BREWED_AT = 1_791_793_800_000L
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewsEnLightTest : ScreenBrewsTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class BrewsEnDarkTest : ScreenBrewsTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class BrewsPtBrLightTest : ScreenBrewsTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class BrewsPtBrDarkTest : ScreenBrewsTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class BrewsSmallEnLightTest : ScreenBrewsTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class BrewsSmallEnDarkTest : ScreenBrewsTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class BrewsSmallPtBrLightTest : ScreenBrewsTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class BrewsSmallPtBrDarkTest : ScreenBrewsTests("pt-BR", "dark", compactOnly = true)

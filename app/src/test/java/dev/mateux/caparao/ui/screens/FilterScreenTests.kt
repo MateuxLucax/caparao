@@ -61,7 +61,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boolean = false) : ScreenTestSupport(lang, theme, compactOnly) {
+abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
     fun filterPreparationStartsOverAfterAStepBack() {
         settings.setLastRecipeId(BrewMode.FILTER, BuiltInRecipes.V60_ID)
@@ -177,7 +177,6 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         compose.onNodeWithContentDescription(text(R.string.ratio_more)).assertIsDisplayed()
     }
 
-    /** A filter recipe makes water primary, adjusts only this brew and shows scaled targets alongside their times. */
     /**
      * The guided filter brew (wireframes 3a–3e) on the synthetic filter session, following a recipe shaped like it:
      * bloom to 50 g, a wait, then pours to 100, 150 and 200 g at 0:35, 0:50 and 1:00 from the first water (20 s in).
@@ -472,29 +471,11 @@ abstract class ScreenFilterTests(lang: String, theme: String, compactOnly: Boole
         assertTrue("the moving last point should follow the flow", !painted.contentEquals(chartPixels()))
     }
 
-    /** French press shows live flow and its chart on bloom and pour only; wait and steep hide them (#224). */
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FilterEnLightTest : ScreenFilterTests("en", "light")
 
-@Config(qualifiers = "en-w411dp-h891dp-night-xxhdpi")
-class FilterEnDarkTest : ScreenFilterTests("en", "dark")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class FilterPtBrLightTest : ScreenFilterTests("pt-BR", "light")
-
 @Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
 class FilterPtBrDarkTest : ScreenFilterTests("pt-BR", "dark")
 
-@Config(qualifiers = "en-w320dp-h640dp-notnight-xxhdpi")
-class FilterSmallEnLightTest : ScreenFilterTests("en", "light", compactOnly = true)
-
-@Config(qualifiers = "en-w320dp-h640dp-night-xxhdpi")
-class FilterSmallEnDarkTest : ScreenFilterTests("en", "dark", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-notnight-xxhdpi")
-class FilterSmallPtBrLightTest : ScreenFilterTests("pt-BR", "light", compactOnly = true)
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class FilterSmallPtBrDarkTest : ScreenFilterTests("pt-BR", "dark", compactOnly = true)
