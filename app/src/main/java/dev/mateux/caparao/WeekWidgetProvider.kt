@@ -19,7 +19,6 @@ import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.ui.MainActivity
 import dev.mateux.caparao.ui.widget.WeekStats

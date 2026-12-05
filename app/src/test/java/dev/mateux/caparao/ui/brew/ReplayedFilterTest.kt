@@ -1,7 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.prepSteps
-import dev.mateux.caparao.brew.PrepStep
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SettingsStore

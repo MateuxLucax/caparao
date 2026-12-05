@@ -8,7 +8,6 @@ import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.model.BagLabelReader
-import dev.mateux.caparao.model.LabelLine
 import dev.mateux.caparao.ui.components.RecipeForm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -2,7 +2,6 @@ package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.StepKind
 
 /** French press run state: the steep continues without the scale and finishes when the user taps Done. */

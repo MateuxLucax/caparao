@@ -1,7 +1,6 @@
 package dev.mateux.caparao.data.scale
 
 import android.os.SystemClock
-import dev.mateux.caparao.model.ScaleBattery
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleReading
 import dev.mateux.caparao.model.ScaleState
