@@ -67,8 +67,7 @@ class PtBrSmokeTest : ScreenTestSupport("pt-BR", "dark") {
     fun portafilterPreparationFits() {
         open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
-        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        pickRecipe("Espresso Oster")
         click(R.string.next)
         click(R.string.next)
         waitForPreparation()
@@ -118,10 +117,7 @@ class PtBrSmokeTest : ScreenTestSupport("pt-BR", "dark") {
                 )
             }
         }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        openCoffee("Caparaó natural")
         waitFor(R.string.coffee_summary_rating)
         val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
         tendency.assertIsDisplayed()

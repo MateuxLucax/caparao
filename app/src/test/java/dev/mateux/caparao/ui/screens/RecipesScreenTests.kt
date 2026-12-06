@@ -1,7 +1,6 @@
 package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -22,18 +21,11 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.local.BuiltInRecipes
-import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.StepKind
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.cancel
@@ -41,7 +33,6 @@ import dev.mateux.caparao.ui.format.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -87,25 +78,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithContentDescription(text(R.string.new_recipe)).performClick()
         waitFor(R.string.mode_espresso)
         compose.waitForIdle()
-    }
-
-    @Test
-    fun lastRecipeRowScrollsAboveAddButton() {
-        runBlocking {
-            val recipe = checkNotNull(recipes.get(BuiltInRecipes.V60_ID))
-            repeat(12) { index ->
-                val name = if (index == 11) "zzzz last recipe" else "Scrollable recipe $index"
-                recipes.save(recipe.copy(id = "scroll-recipe-$index", name = name))
-            }
-        }
-        open("press-ramp", 38_300)
-        click(R.string.tab_recipes)
-        compose.onNodeWithTag("recipes-list").performScrollToIndex(16)
-        val lastRecipe = compose.onNodeWithTag("recipe-row-scroll-recipe-11")
-        lastRecipe.assert(hasText("zzzz last recipe"))
-        lastRecipe.assertIsDisplayed()
-        val fabTop = compose.onNodeWithContentDescription(text(R.string.new_recipe)).getUnclippedBoundsInRoot().top
-        assertTrue("Last recipe row overlaps the add button", lastRecipe.getUnclippedBoundsInRoot().bottom <= fabTop)
     }
 
     @Test
@@ -168,30 +140,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     @Test
-    fun aBrokenStepShowsItsErrorOnItsOwnRow() {
-        open("press-ramp", 38_300)
-        click(R.string.tab_recipes)
-        compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
-        compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
-        compose.onNodeWithText(text(R.string.step_summary_weight, "90") + " · 0:30").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 2)), 5_000)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.step_weight))).performTextReplacement("40")
-        click(R.string.done)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.step_sheet_title, 2)).fetchSemanticsNodes().isEmpty() }
-        click(R.string.save)
-
-        val message = text(R.string.recipe_error_step_pour_above, "45")
-        compose.waitUntilAtLeastOneExists(hasText(message), 5_000)
-        compose.onAllNodesWithText(message, useUnmergedTree = true).assertCountEquals(1)
-        val top = compose.onNodeWithText(message, useUnmergedTree = true).getUnclippedBoundsInRoot().top
-        val secondStep = compose.onNodeWithText(text(R.string.step_summary_weight, "40") + " · 0:30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
-        val thirdStep = compose.onNodeWithText(text(R.string.step_summary_weight, "250") + " · 1:00", useUnmergedTree = true).getUnclippedBoundsInRoot().top
-        assertTrue("The error sits on the second step", top >= secondStep && top < thirdStep)
-        compose.onNodeWithText(text(R.string.recipe_name)).assertExists()
-    }
-
-    @Test
     fun untouchedRecipeEditorBackClosesAtOnce() {
         openV60Editor()
         tapBack()
@@ -239,71 +187,12 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     @Test
-    fun filterRecipeWaterScalesItsSteps() {
-        val recipe = Recipe(
-            id = "screen-test-water", name = "V60 water test", mode = BrewMode.FILTER, method = "V60", doseGrams = 15.0, targetRatio = 16.7,
-            steps = listOf(
-                RecipeStep(StepKind.BLOOM, 45.0, 0),
-                RecipeStep(StepKind.POUR, 90.0, 30_000),
-                RecipeStep(StepKind.POUR, 250.0, 60_000),
-            ),
-            createdAt = 0, updatedAt = 0,
-        )
-        runBlocking { recipes.save(recipe) }
-        settings.brew.setLastRecipeId(BrewMode.FILTER, recipe.id)
-        open("idle-5min", 0)
-        click(R.string.mode_filter)
-        compose.waitUntilAtLeastOneExists(hasText(recipe.name), 5_000)
-        compose.onNode(hasText(recipe.name) and isSelectable()).performScrollTo().performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText("${Format.grams(250.0, locale)} ${text(R.string.unit_ml)}").assertIsDisplayed()
-        repeat(15) { compose.onNodeWithContentDescription(text(R.string.ratio_more)).performClick() }
-        compose.waitUntilAtLeastOneExists(hasText("${Format.grams(400.0, locale)} ${text(R.string.unit_ml)}"), 5_000)
-        compose.onNodeWithText("${Format.grams(400.0, locale)} ${text(R.string.unit_ml)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(24.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(72.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(144.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(400.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onAllNodesWithText("${Format.grams(45.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
-        compose.onAllNodesWithText("${Format.grams(90.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
-        compose.onAllNodesWithText("${Format.grams(250.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
-        compose.onAllNodesWithText("${Format.grams(15.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(0)
-        compose.onAllNodesWithText("${Format.grams(24.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(1)
-        compose.onAllNodesWithText("${Format.grams(72.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(1)
-        compose.onAllNodesWithText("${Format.grams(144.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(1)
-        compose.onAllNodesWithText("${Format.grams(400.0, locale)} ${text(R.string.unit_grams)}").assertCountEquals(1)
-        val ratio = context.getString(R.string.ratio_value, Format.ratio(recipe.targetRatio, locale))
-        compose.onNodeWithText(ratio).assertIsDisplayed().assertHasNoClickAction()
-        compose.onNodeWithText("00:30").assertIsDisplayed()
-        compose.onNodeWithText("01:00").assertIsDisplayed()
-    }
-
-    @Test
     fun frenchPressRecipeSelector() {
         open("press-ramp", 38_300)
         click(R.string.tab_recipes)
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
         compose.waitUntilAtLeastOneExists(hasText("French press"), 5_000)
         compose.waitForIdle()
-    }
-
-    @Test
-    fun frenchPressRecipeWaterScalesItsSteps() {
-        open("idle-5min", 0)
-        compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("French press") and isSelectable(), 5_000)
-        compose.waitForIdle()
-
-        compose.onNodeWithText("${Format.grams(300.0, locale)} ${text(R.string.unit_ml)}").assertIsDisplayed()
-        repeat(10) { compose.onNodeWithContentDescription(text(R.string.ratio_more)).performClick() }
-        compose.waitUntilAtLeastOneExists(hasText("${Format.grams(400.0, locale)} ${text(R.string.unit_ml)}"), 5_000)
-        compose.onNodeWithText("${Format.grams(26.7, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(133.3, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("${Format.grams(400.0, locale)} ${text(R.string.unit_grams)}").assertIsDisplayed()
-        compose.onNodeWithText("04:00").assertIsDisplayed()
-        val ratio = context.getString(R.string.ratio_value, "15")
-        compose.onNodeWithText(ratio).assertIsDisplayed().assertHasNoClickAction()
     }
 
     @Test

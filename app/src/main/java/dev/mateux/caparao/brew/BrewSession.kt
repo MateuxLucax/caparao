@@ -29,10 +29,6 @@ interface BrewSession {
     fun onScaleLost(atMs: Long)
     fun onClock(atMs: Long): BrewClockState
     fun finish(): BrewSessionResult?
-
-    companion object {
-        const val FRENCH_PRESS_ALERT_INTERVAL_MS = FrenchPressSession.ALERT_INTERVAL_MS
-    }
 }
 
 internal class DetectorBrewSession(

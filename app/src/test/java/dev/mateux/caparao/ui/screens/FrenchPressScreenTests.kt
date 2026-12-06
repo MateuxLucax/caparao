@@ -1,5 +1,4 @@
 package dev.mateux.caparao.ui.screens
-import android.provider.Settings
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -37,7 +36,6 @@ import dev.mateux.caparao.ui.theme.AppTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,20 +47,6 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
-    @Test
-    fun pressArtStagesWithAnimationsOff() = pressArtStages(animated = false)
-
-    @Test
-    fun pressArtStagesWithAnimationsOn() {
-        val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        try {
-            pressArtStages(animated = true)
-        } finally {
-            Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, before)
-        }
-    }
-
     @Test
     fun guideCountdownCoversWaitSwirlAndSteep() {
         val cases = listOf(

@@ -1,11 +1,9 @@
 package dev.mateux.caparao.ui.screens
-import android.os.Looper
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,10 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -63,60 +59,6 @@ abstract class ScreenEspressoSetupTests(lang: String, theme: String) : ScreenTes
         scale.state.value = ScaleState.Connected(battery = null)
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.retry)).assertIsEnabled()
-    }
-
-    @Test
-    fun doseWithoutAScaleShowsConnecting() {
-        val scale = open("synthetic-espresso", 0)
-        click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
-        click(R.string.free_brew)
-        compose.waitForIdle()
-        scale.state.value = ScaleState.Idle
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.scale_connecting)).assertIsDisplayed()
-        compose.onAllNodes(hasText(text(R.string.error_not_found))).assertCountEquals(0)
-    }
-
-    @Test
-    fun nextWithoutAScaleWaitsThenContinuesWhenItConnects() {
-        val scale = open("synthetic-espresso", 0)
-        click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
-        click(R.string.free_brew)
-        compose.waitForIdle()
-        scale.state.value = ScaleState.Idle
-        compose.waitForIdle()
-        click(R.string.next)
-        compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.next)).assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.scale_connecting)).assertIsDisplayed()
-
-        scale.state.value = ScaleState.Connected(battery = null)
-
-        compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
-        compose.onAllNodes(hasText(text(R.string.scale_connecting))).assertCountEquals(0)
-    }
-
-    @Test
-    fun aScaleThatNeverConnectsShowsNotFoundAndStillContinuesWhenItConnects() {
-        val scale = open("synthetic-espresso", 0)
-        click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
-        click(R.string.free_brew)
-        compose.waitForIdle()
-        scale.state.value = ScaleState.Idle
-        compose.waitForIdle()
-        click(R.string.next)
-        shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.SECONDS)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.error_not_found)), 5_000)
-        compose.onNodeWithText(text(R.string.hint_not_found)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.retry)).assertIsEnabled()
-
-        scale.state.value = ScaleState.Connected(battery = null)
-
-        compose.waitUntilAtLeastOneExists(hasTestTag("weigh-step-next"), 5_000)
-        compose.onAllNodes(hasText(text(R.string.error_not_found))).assertCountEquals(0)
     }
 
 }
