@@ -19,7 +19,7 @@ class BrewWidgetProvider : RefreshingWidgetProvider(ACTION_REFRESH) {
                 read = { container.brews.latest() },
                 publish = { latest ->
                     ids.forEach { id ->
-                        manager.updateAppWidget(id, RemoteViews(WIDTHS_DP.associate { SizeF(it, 119f) to viewsForWidth(context, id, latest, it) }))
+                        manager.updateAppWidget(id, sizedViews(context, id, latest))
                     }
                 },
             )
@@ -46,12 +46,16 @@ class BrewWidgetProvider : RefreshingWidgetProvider(ACTION_REFRESH) {
             )
         }
 
+    internal fun sizedViews(context: Context, appWidgetId: Int, latest: Brew?): RemoteViews =
+        RemoteViews(WIDTHS_DP.associate { SizeF(it, MIN_HEIGHT_DP) to viewsForWidth(context, appWidgetId, latest, it) })
+
     internal fun viewsForWidth(context: Context, appWidgetId: Int, latest: Brew?, widthDp: Float): RemoteViews =
         views(context, appWidgetId, latest, wide = widthDp >= 380f, small = widthDp < 150f, widthDp = widthDp, fullMeta = widthDp >= 250f)
 
     companion object {
         private const val TAG = "BrewWidget"
         private val WIDTHS_DP = listOf(100f, 150f, 293f, 380f)
+        private const val MIN_HEIGHT_DP = 40f
 
         private const val ACTION_REFRESH = "dev.mateux.caparao.widget.REFRESH"
 

@@ -1,7 +1,9 @@
 package dev.mateux.caparao
 
 import android.content.Context
+import android.util.SizeF
 import android.view.View
+import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import dev.mateux.caparao.model.Brew
@@ -29,6 +31,17 @@ class BrewWidgetLayoutTest {
         assertEquals(View.GONE, threeCell.findViewById<View>(R.id.widget_action_label).visibility)
         assertEquals("Filter · 15 g → 250 g · 59 min ago", threeCell.findViewById<TextView>(R.id.widget_meta).text)
         assertEquals(View.VISIBLE, fourCell.findViewById<View>(R.id.widget_action_label).visibility)
+    }
+
+    @Test fun aOneRowWidgetGetsTheLayoutForItsWidth() {
+        val pick = RemoteViews::class.java.getDeclaredMethod("getRemoteViewsToApply", Context::class.java, SizeF::class.java).apply { isAccessible = true }
+        val views = BrewWidgetProvider().sizedViews(context, 1, brew)
+        fun layoutAt(width: Float, height: Float) = (pick.invoke(views, context, SizeF(width, height)) as RemoteViews).layoutId
+        listOf(50f, 80f, 110f).forEach { height ->
+            assertEquals("2 x 1 at $height dp", R.layout.widget_brew, layoutAt(190f, height))
+            assertEquals("4 x 1 at $height dp", R.layout.widget_brew, layoutAt(400f, height))
+            assertEquals("1 x 1 at $height dp", R.layout.widget_brew_small, layoutAt(100f, height))
+        }
     }
 
     @Test fun emptyShowsTheEmptyTitleAndAStartAction() {
