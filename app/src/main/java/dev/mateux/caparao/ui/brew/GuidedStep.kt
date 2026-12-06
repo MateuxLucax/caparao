@@ -68,6 +68,7 @@ import dev.mateux.caparao.ui.components.FlowPoint
 import dev.mateux.caparao.ui.components.CountdownRing
 import dev.mateux.caparao.ui.components.PressOnShape
 import dev.mateux.caparao.ui.components.ServerToTarget
+import dev.mateux.caparao.brew.FrenchPressSession
 
 private val Tabular = TextStyle(fontFeatureSettings = "tnum")
 
@@ -243,7 +244,7 @@ private fun FrenchPressReady(state: BrewUiState) {
     } else {
         val deadlineMs = state.recipe?.steps?.lastOrNull()?.targetAtMs ?: state.elapsedMs
         val delayMs = (state.elapsedMs - deadlineMs).coerceAtLeast(0L)
-        val repeats = (delayMs / BrewViewModel.FRENCH_PRESS_ALERT_INTERVAL_MS).toInt()
+        val repeats = (delayMs / FrenchPressSession.ALERT_INTERVAL_MS).toInt()
         val still = animationsOff()
         val pulse = remember { Animatable(if (still) 1f else 0.6f) }
         LaunchedEffect(repeats, still) {

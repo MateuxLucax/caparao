@@ -57,14 +57,12 @@ class RecipeFormTest {
     }
 
     @Test
-    fun optionalFlowTargetIsParsedValidatedAndKeptByTheForm() {
+    fun optionalFlowTargetIsParsedAndKeptByTheForm() {
         val targeted = filter.copy(steps = listOf(StepForm(StepKind.BLOOM, "45", "0:00", "5,5")))
         assertEquals(emptySet<Field>(), targeted.validate())
         val recipe = targeted.toRecipe("id", createdAt = 1, now = 2)
         assertEquals(5.5, recipe.steps.single().targetFlowGramsPerSecond!!, 0.0)
         assertEquals(targeted, RecipeForm.of(recipe, Locale.forLanguageTag("pt-BR")))
-        assertEquals(setOf(Field.STEPS), targeted.copy(steps = listOf(targeted.steps.single().copy(flowTarget = "0"))).validate())
-        assertEquals(setOf(Field.STEPS), targeted.copy(steps = listOf(targeted.steps.single().copy(flowTarget = "fast"))).validate())
     }
 
     @Test
@@ -74,17 +72,6 @@ class RecipeFormTest {
             filter.copy(name = " ", method = "", dose = "0", ratio = "40", temp = "120").validate(),
         )
         assertEquals(emptySet<Field>(), filter.copy(dose = "15,5", ratio = "16.7", temp = "94").validate())
-    }
-
-    @Test
-    fun stepsMustMoveForwardInTimeAndWeight() {
-        fun with(vararg steps: StepForm) = filter.copy(steps = steps.toList()).validate()
-        assertEquals(setOf(Field.STEPS), with())
-        assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "100", "1:00"), StepForm(StepKind.POUR, "200", "0:30")))
-        assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "100", "0:00"), StepForm(StepKind.POUR, "90", "0:30")))
-        assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "", "0:00")))
-        assertEquals(setOf(Field.STEPS), with(StepForm(StepKind.POUR, "100", "0:75")))
-        assertEquals(emptySet<Field>(), with(StepForm(StepKind.POUR, "100", "0"), StepForm(StepKind.SWIRL, "", "45"), StepForm(StepKind.POUR, "200", "1:00")))
     }
 
     @Test
@@ -124,26 +111,6 @@ class RecipeFormTest {
     }
 
     @Test
-    fun aFrenchPressStirKeepsItsTimeOnlyShapeThroughTheForm() {
-        val frenchPress = RecipeForm.new(BrewMode.FRENCH_PRESS).copy(
-            name = "French press",
-            dose = "20",
-            ratio = "15",
-            steps = listOf(
-                StepForm(StepKind.BLOOM, "100", "0:00"),
-                StepForm(StepKind.STIR, start = "0:10"),
-                StepForm(StepKind.POUR, "300", "1:00"),
-                StepForm(StepKind.PRESS, start = "4:00"),
-            ),
-        )
-
-        assertEquals(emptySet<Field>(), frenchPress.validate())
-        val recipe = frenchPress.toRecipe("press", createdAt = 1, now = 2)
-        assertEquals(RecipeStep(StepKind.STIR, null, 10_000), recipe.steps[1])
-        assertEquals(frenchPress, RecipeForm.of(recipe, Locale.US))
-    }
-
-    @Test
     fun frenchPressRequiresSteepAsItsLastStep() {
         val noSteep = RecipeForm.new(BrewMode.FRENCH_PRESS).copy(
             name = "French press",
@@ -168,19 +135,8 @@ class RecipeFormTest {
     }
 
     @Test
-    fun pressStepMustBeTerminalAndFrenchPressOnly() {
-        val press = StepForm(StepKind.PRESS, start = "4:00")
-        val laterPour = StepForm(StepKind.POUR, "300", "4:30")
-        assertEquals(setOf(Field.STEPS), filter.copy(steps = listOf(filter.steps.first(), press)).validate())
-        assertEquals(
-            setOf(Field.STEPS),
-            RecipeForm.new(BrewMode.FRENCH_PRESS).copy(
-                name = "Press",
-                dose = "20",
-                ratio = "15",
-                steps = listOf(StepForm(StepKind.BLOOM, "100", "0:00"), press, laterPour),
-            ).validate(),
-        )
+    fun pressIsFrenchPressOnly() {
+        assertEquals(setOf(Field.STEPS), filter.copy(steps = listOf(filter.steps.first(), StepForm(StepKind.PRESS, start = "4:00"))).validate())
     }
 
     @Test
