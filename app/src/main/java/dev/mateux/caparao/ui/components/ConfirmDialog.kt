@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.mateux.caparao.R
@@ -31,4 +32,17 @@ fun ConfirmDialog(
         confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) { Text(stringResource(confirmLabel)) } },
         dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(dismissLabel)) } },
     )
+}
+
+@Composable
+fun ConfirmDialog(
+    shown: MutableState<Boolean>,
+    @StringRes title: Int,
+    @StringRes confirmLabel: Int,
+    @StringRes text: Int? = null,
+    destructive: Boolean = false,
+    @StringRes dismissLabel: Int = R.string.cancel,
+    onConfirm: () -> Unit,
+) {
+    if (shown.value) ConfirmDialog(title, confirmLabel, { shown.value = false; onConfirm() }, { shown.value = false }, text, destructive, dismissLabel)
 }
