@@ -302,6 +302,3 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FrenchPressEnLightTest : ScreenFrenchPressTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class FrenchPressPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark")
-

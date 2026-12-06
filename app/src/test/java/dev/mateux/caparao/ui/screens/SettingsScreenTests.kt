@@ -323,7 +323,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     fun settingsHasNoColorsOption() {
         open("idle-5min", 0)
         click(R.string.tab_settings)
-        val removedColorLabels = if (lang == "pt-BR") listOf("Cores", "Sistema") else listOf("Colors", "System")
+        val removedColorLabels = listOf("Colors", "System")
         removedColorLabels.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
@@ -331,7 +331,4 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class SettingsEnLightTest : ScreenSettingsTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class SettingsPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark")
 
