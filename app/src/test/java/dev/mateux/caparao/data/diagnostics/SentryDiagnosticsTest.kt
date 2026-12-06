@@ -67,7 +67,7 @@ class SentryDiagnosticsTest {
     )
 
     @Test
-    fun startsOnlyWithConsentAndDsn() {
+    fun theSdkRunsOnlyWithConsentAndADsnAndConsentOffClearsItsCache() {
         val off = diagnostics()
         off.resetForTest()
         assertFalse("off by default", off.isActiveForTest())
@@ -83,27 +83,14 @@ class SentryDiagnosticsTest {
         val on = diagnostics()
         assertTrue("opt-in plus DSN starts the SDK", on.isActiveForTest())
         assertTrue(on.isSdkEnabledForTest())
-        on.resetForTest()
-        assertFalse(on.isSdkEnabledForTest())
-    }
-
-    @Test
-    fun turningConsentOffClosesTheSdkAndEmptiesItsCache() {
-        settings.diagnostics.remoteDiagnostics = true
-        val sut = diagnostics()
-        assertTrue(sut.isActiveForTest())
-
-        val probe = File(sut.cacheDirForTest(), "probe").apply {
+        val probe = File(on.cacheDirForTest(), "probe").apply {
             parentFile?.mkdirs()
             writeText("pending")
         }
-        assertTrue(probe.exists())
-
         settings.diagnostics.remoteDiagnostics = false
-        sut.refreshConsent()
-
-        assertFalse(sut.isActiveForTest())
-        assertFalse(sut.isSdkEnabledForTest())
+        on.refreshConsent()
+        assertFalse(on.isActiveForTest())
+        assertFalse(on.isSdkEnabledForTest())
         assertFalse("the on-disk cache is gone", probe.exists())
     }
 
@@ -118,7 +105,7 @@ class SentryDiagnosticsTest {
     }
 
     @Test
-    fun uploadFailuresCarryNeitherTokenHostNorResponseDetail() {
+    fun errorsCarryNeitherTokenHostsNorResponseDetail() {
         settings.diagnostics.remoteDiagnostics = true
         val token = "server-token"
         val note = "lemon candy"
@@ -142,20 +129,12 @@ class SentryDiagnosticsTest {
                 assertFalse("$forbidden must not leave the phone: $json", json.contains(forbidden))
             }
         }
-    }
-
-    @Test
-    fun urlsAndHostsAreScrubbedFromOtherErrors() {
-        settings.diagnostics.remoteDiagnostics = true
-        val json = diagnostics().serializeErrorForTest(
+        val other = diagnostics().serializeErrorForTest(
             IOException("cannot reach http://coffee.example.com:8099/api and 192.168.1.10:8099 and cafe.example.org."),
             DiagnosticErrorContext.SCALE,
         )!!
-
-        assertTrue(json, json.contains("<server>"))
-        assertFalse(json, json.contains("coffee.example.com"))
-        assertFalse(json, json.contains("192.168.1.10"))
-        assertFalse(json, json.contains("cafe.example.org"))
+        assertTrue(other, other.contains("<server>"))
+        listOf("coffee.example.com", "192.168.1.10", "cafe.example.org").forEach { assertFalse(other, other.contains(it)) }
     }
 
     @Test
