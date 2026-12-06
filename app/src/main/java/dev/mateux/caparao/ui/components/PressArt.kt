@@ -46,8 +46,7 @@ object PressArt {
         val top = box.top + (box.height - VIEW_HEIGHT * scale) / 2f
         translate(left, top) {
             scale(scale, pivot = Offset.Zero) {
-                val beaker = beakerPath()
-                drawPath(handlePath(), metal, style = Stroke(width = 4.5f, cap = StrokeCap.Round))
+                drawPath(handle, metal, style = Stroke(width = 4.5f, cap = StrokeCap.Round))
                 drawPath(beaker, glass)
                 val fillFraction = fill.coerceIn(0f, 1.1f)
                 if (fillFraction > 0f) {
@@ -77,29 +76,13 @@ object PressArt {
         }
     }
 
-    private fun beakerPath(): Path = Path().apply {
-        addRoundRect(
-            RoundRect(
-                GLASS_LEFT,
-                GLASS_TOP,
-                GLASS_RIGHT,
-                GLASS_BOTTOM,
-                CornerRadius.Zero,
-                CornerRadius.Zero,
-                CornerRadius(GLASS_CORNER),
-                CornerRadius(GLASS_CORNER),
-            ),
-        )
+    private val beaker by lazy {
+        Path().apply {
+            addRoundRect(RoundRect(GLASS_LEFT, GLASS_TOP, GLASS_RIGHT, GLASS_BOTTOM, CornerRadius.Zero, CornerRadius.Zero, CornerRadius(GLASS_CORNER), CornerRadius(GLASS_CORNER)))
+        }
     }
 
-    private fun handlePath(): Path = Path().apply {
-        moveTo(GLASS_RIGHT - 2f, HANDLE_TOP)
-        lineTo(HANDLE_RIGHT - 4f, HANDLE_TOP)
-        quadraticTo(HANDLE_RIGHT, HANDLE_TOP, HANDLE_RIGHT, HANDLE_TOP + 4f)
-        lineTo(HANDLE_RIGHT, HANDLE_BOTTOM - 4f)
-        quadraticTo(HANDLE_RIGHT, HANDLE_BOTTOM, HANDLE_RIGHT - 4f, HANDLE_BOTTOM)
-        lineTo(GLASS_RIGHT - 2f, HANDLE_BOTTOM)
-    }
+    private val handle by lazy { pathOf("M${GLASS_RIGHT - 2f} $HANDLE_TOP L${HANDLE_RIGHT - 4f} $HANDLE_TOP Q$HANDLE_RIGHT $HANDLE_TOP $HANDLE_RIGHT ${HANDLE_TOP + 4f} L$HANDLE_RIGHT ${HANDLE_BOTTOM - 4f} Q$HANDLE_RIGHT $HANDLE_BOTTOM ${HANDLE_RIGHT - 4f} $HANDLE_BOTTOM L${GLASS_RIGHT - 2f} $HANDLE_BOTTOM") }
 
     private const val VIEW_WIDTH = 80f
     private const val VIEW_HEIGHT = 90f
