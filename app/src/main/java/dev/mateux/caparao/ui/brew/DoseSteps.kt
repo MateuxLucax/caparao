@@ -163,17 +163,25 @@ fun DoseStep(
         }
     }
     if (editingSteep) {
-        SteepDialog(
+        NumberDialog(
+            label = R.string.steep_time_field,
             initial = formatClockText(state.steepMs),
+            filter = { it.filter { c -> c.isDigit() || c == ':' }.take(5) },
+            parse = { parseClockText(it)?.takeIf { ms -> ms in BrewLimits.STEEP_MS } },
+            keyboard = KeyboardType.Number,
+            tag = "press-steep-input",
             onDone = { ms -> onSteep(ms); editingSteep = false },
             onDismiss = { editingSteep = false },
         )
     }
     editing?.let { field ->
         val initial = if (field == Editing.DOSE) state.dose else state.plannedWater
-        GramsDialog(
+        NumberDialog(
             label = if (field == Editing.DOSE) R.string.dose_field else R.string.water_field,
             initial = initial?.let { Format.grams(it, locale) } ?: "",
+            filter = { it.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(6) },
+            parse = { it.replace(',', '.').toDoubleOrNull()?.takeIf { g -> g > 0 && g < 2000 } },
+            keyboard = KeyboardType.Decimal,
             onDone = { grams ->
                 if (filterRecipe != null) {
                     if (field == Editing.DOSE) onFilterDose(grams) else onFilterWater(grams)
@@ -415,39 +423,28 @@ private fun SteepField(steepMs: Long, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SteepDialog(initial: String, onDone: (Long) -> Unit, onDismiss: () -> Unit) {
+private fun <T : Any> NumberDialog(
+    label: Int,
+    initial: String,
+    filter: (String) -> String,
+    parse: (String) -> T?,
+    keyboard: KeyboardType,
+    onDone: (T) -> Unit,
+    onDismiss: () -> Unit,
+    tag: String? = null,
+) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    val typed = parseClockText(text)?.takeIf { it in BrewLimits.STEEP_MS }
+    val typed = parse(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it.filter { c -> c.isDigit() || c == ':' }.take(5) },
-                label = { Text(stringResource(R.string.steep_time_field)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.testTag("press-steep-input"),
-            )
-        },
-        confirmButton = { TextButton(onClick = { typed?.let(onDone) }, enabled = typed != null) { Text(stringResource(R.string.done)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun GramsDialog(label: Int, initial: String, onDone: (Double) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(initial) }
-    val typed = text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it < 2000 }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.filter { c -> c.isDigit() || c == ',' || c == '.' }.take(6) },
+                onValueChange = { text = filter(it) },
                 label = { Text(stringResource(label)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                modifier = tag?.let { Modifier.testTag(it) } ?: Modifier,
             )
         },
         confirmButton = { TextButton(onClick = { typed?.let(onDone) }, enabled = typed != null) { Text(stringResource(R.string.done)) } },
