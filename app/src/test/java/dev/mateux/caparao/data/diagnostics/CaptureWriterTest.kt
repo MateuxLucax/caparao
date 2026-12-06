@@ -210,108 +210,49 @@ class CaptureWriterTest {
     }
 
     @Test
-    fun fragmentedFramesKeepOriginalChunksAndUnsupportedRepliesAreDroppedWithoutStoppingCapture() = runTest {
-        val directory = tempDir()
-        val recorder = recorder(directory, { 1_000_000_000L }, this)
-        assertTrue(recorder.start())
-        val split = zeroWeight.size / 2
-        recorder.notification(zeroWeight.copyOfRange(0, split), DiagnosticFrameClassification(emptyList(), true))
-        recorder.notification(zeroWeight.copyOfRange(split, zeroWeight.size), DiagnosticFrameClassification(listOf(DiagnosticFrameType.WEIGHT), false))
-        val ready = recorder.stop() as CaptureWriterState.Ready
-        val rx = ready.file.readLines().drop(1).map(::JSONObject).filter { it.optString("dir") == "rx" }
-        assertEquals(listOf(hex(zeroWeight.copyOfRange(0, split)), hex(zeroWeight.copyOfRange(split, zeroWeight.size))), rx.map { it.getString("hex") })
-
-        val unsupported = listOf(
-            DiagnosticFrameType.MODEL to bytes("A5 5A 02 13 00 03 41 42 43 00 00"),
-            DiagnosticFrameType.UNKNOWN to bytes("A5 5A 77 77 00 03 DE AD BE 00 00"),
+    fun chunkBoundariesKeepSupportedBytesDropUnsupportedFramesAndKeepOrder() = runTest {
+        val model = bytes("A5 5A 02 13 00 03 41 42 43 00 00")
+        val unknown = bytes("A5 5A 77 77 00 03 DE AD BE 00 00")
+        val w = zeroWeight
+        val command = bytes("A5 5A 03 0D 00 00 64 D1")
+        data class Case(val steps: List<Any>, val rx: List<ByteArray>, val dropped: ByteArray?, val notes: List<String>? = null)
+        val cases = listOf(
+            Case(listOf(w.copyOfRange(0, 8), w.copyOfRange(8, w.size)), listOf(w.copyOfRange(0, 8), w.copyOfRange(8, w.size)), null),
+            Case(listOf(model, w), listOf(w), model),
+            Case(listOf(unknown, w), listOf(w), unknown),
+            Case(listOf(model + w.copyOfRange(0, 7), w.copyOfRange(7, w.size)), listOf(w.copyOfRange(0, 7), w.copyOfRange(7, w.size)), model),
+            Case(listOf(w.copyOfRange(0, 1), w.copyOfRange(1, w.size) + model), listOf(w.copyOfRange(0, 1), w.copyOfRange(1, w.size)), model),
+            Case(
+                listOf(model.copyOfRange(0, 2), DiagnosticEvent.AppForeground, model.copyOfRange(2, model.size), command),
+                emptyList(),
+                model,
+                listOf("session_started", "app_foreground", "command", "brew_result_ready", "session_end"),
+            ),
         )
-        unsupported.forEachIndexed { index, (type, reply) ->
-            val filtered = recorder(File(directory, "unsupported-$index"), { 1_000_000_000L }, this)
-            assertTrue(filtered.start())
-            filtered.notification(reply, DiagnosticFrameClassification(listOf(type), false))
-            notifyWeight(filtered, zeroWeight)
-            filtered.event(DiagnosticEvent.BrewResultReady)
-            val result = filtered.stop() as CaptureWriterState.Ready
-            assertTrue(result.complete)
-            assertFalse(result.file.readText().contains(hex(reply)))
-            assertTrue(result.file.readText().contains(hex(zeroWeight)))
-            filtered.clear()
+        cases.forEachIndexed { index, case ->
+            val directory = tempDir()
+            val recorder = recorder(directory, { 1_000_000_000L }, this)
+            val decoder = FrameDecoder()
+            assertTrue(recorder.start())
+            case.steps.forEach { step ->
+                when {
+                    step === command -> recorder.command(command)
+                    step is ByteArray -> recordDecodedNotification(decoder, recorder, step)
+                    step is DiagnosticEvent -> recorder.event(step)
+                }
+            }
+            recorder.event(DiagnosticEvent.BrewResultReady)
+            val result = recorder.stop() as CaptureWriterState.Ready
+            val rows = result.file.readLines().drop(1).map(::JSONObject)
+            assertTrue("case $index", result.complete)
+            assertEquals("case $index", case.rx.map(::hex), rows.filter { it.optString("dir") == "rx" }.map { it.getString("hex") })
+            case.dropped?.let { assertFalse("case $index", result.file.readText().contains(hex(it))) }
+            case.notes?.let { assertEquals("case $index", it, rows.map { row -> row.getString("note") }) }
+            assertTrue("case $index", rows.zipWithNext().all { (left, right) -> left.getLong("seq") < right.getLong("seq") })
+            assertTrue("case $index", rows.zipWithNext().all { (left, right) -> left.getLong("t_ms") <= right.getLong("t_ms") })
+            recorder.clear()
+            directory.deleteRecursively()
         }
-        recorder.clear()
-        directory.deleteRecursively()
-    }
-
-    @Test
-    fun mixedModelAndWeightChunksKeepOnlyTheSupportedFrameBytes() = runTest {
-        val directory = tempDir()
-        val recorder = recorder(directory, { 1_000_000_000L }, this)
-        val decoder = FrameDecoder()
-        val model = bytes("A5 5A 02 13 00 03 41 42 43 00 00")
-        val split = 7
-        assertTrue(recorder.start())
-
-        recordDecodedNotification(decoder, recorder, model + zeroWeight.copyOfRange(0, split))
-        recordDecodedNotification(decoder, recorder, zeroWeight.copyOfRange(split, zeroWeight.size))
-        recorder.event(DiagnosticEvent.BrewResultReady)
-
-        val result = recorder.stop() as CaptureWriterState.Ready
-        val rows = result.file.readLines().drop(1).map(::JSONObject)
-        val rx = rows.filter { it.optString("dir") == "rx" }
-        assertEquals(listOf(zeroWeight.copyOfRange(0, split), zeroWeight.copyOfRange(split, zeroWeight.size)).map(::hex), rx.map { it.getString("hex") })
-        assertFalse(result.file.readText().contains(hex(model)))
-        assertTrue(rows.zipWithNext().all { (left, right) -> left.getLong("seq") < right.getLong("seq") })
-        assertTrue(rows.zipWithNext().all { (left, right) -> left.getLong("t_ms") <= right.getLong("t_ms") })
-        recorder.clear()
-        directory.deleteRecursively()
-    }
-
-    @Test
-    fun aSupportedFrameSplitInsideItsHeaderKeepsTheBufferedPrefix() = runTest {
-        val directory = tempDir()
-        val recorder = recorder(directory, { 1_000_000_000L }, this)
-        val decoder = FrameDecoder()
-        val model = bytes("A5 5A 02 13 00 03 41 42 43 00 00")
-        assertTrue(recorder.start())
-
-        recordDecodedNotification(decoder, recorder, zeroWeight.copyOfRange(0, 1))
-        recordDecodedNotification(decoder, recorder, zeroWeight.copyOfRange(1, zeroWeight.size) + model)
-        recorder.event(DiagnosticEvent.BrewResultReady)
-
-        val result = recorder.stop() as CaptureWriterState.Ready
-        val rows = result.file.readLines().drop(1).map(::JSONObject)
-        val rx = rows.filter { it.optString("dir") == "rx" }
-        assertEquals(
-            listOf(zeroWeight.copyOfRange(0, 1), zeroWeight.copyOfRange(1, zeroWeight.size)).map(::hex),
-            rx.map { it.getString("hex") },
-        )
-        assertFalse(result.file.readText().contains(hex(model)))
-        assertTrue(rows.zipWithNext().all { (left, right) -> left.getLong("seq") < right.getLong("seq") })
-        assertTrue(rows.zipWithNext().all { (left, right) -> left.getLong("t_ms") <= right.getLong("t_ms") })
-        recorder.clear()
-        directory.deleteRecursively()
-    }
-
-    @Test
-    fun unsupportedSplitFrameDropDoesNotReorderHeldRecords() = runTest {
-        val directory = tempDir()
-        val recorder = recorder(directory, { 1_000_000_000L }, this)
-        val decoder = FrameDecoder()
-        val model = bytes("A5 5A 02 13 00 03 41 42 43 00 00")
-        assertTrue(recorder.start())
-
-        recordDecodedNotification(decoder, recorder, model.copyOfRange(0, 2))
-        recorder.event(DiagnosticEvent.AppForeground)
-        recordDecodedNotification(decoder, recorder, model.copyOfRange(2, model.size))
-        recorder.command(bytes("A5 5A 03 0D 00 00 64 D1"))
-        recorder.event(DiagnosticEvent.BrewResultReady)
-
-        val result = recorder.stop() as CaptureWriterState.Ready
-        val rows = result.file.readLines().drop(1).map(::JSONObject)
-        assertEquals(listOf("session_started", "app_foreground", "command", "brew_result_ready", "session_end"), rows.map { it.getString("note") })
-        assertTrue(rows.zipWithNext().all { (left, right) -> left.getLong("seq") < right.getLong("seq") })
-        assertFalse(result.file.readText().contains(hex(model)))
-        recorder.clear()
-        directory.deleteRecursively()
     }
 
     @Test
@@ -457,49 +398,29 @@ class CaptureWriterTest {
     }
 
     @Test
-    fun failedCaptureUploadRetriesInTheBackground() = runTest {
+    fun failedCaptureUploadKeepsRetryingInTheBackgroundUntilSent() = runTest {
         val directory = tempDir()
         var attempts = 0
         val recorder = CaptureWriter(
             directory,
             this,
             ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler),
-            send = { _, _, _ -> ++attempts > 1 },
+            send = { _, _, _ -> ++attempts > 5 },
         )
         assertTrue(recorder.start())
         val ready = recorder.stop() as CaptureWriterState.Ready
         runCurrent()
         assertEquals(1, attempts)
-        assertTrue(ready.file.exists())
         advanceTimeBy(30_000L)
         runCurrent()
         assertEquals(2, attempts)
+        assertTrue(ready.file.exists())
+        advanceTimeBy(16 * 60 * 1_000L)
+        runCurrent()
+        assertEquals("retry continues after the 7.5 minute window", 6, attempts)
         assertFalse(ready.file.exists())
         assertEquals(0, recorder.history.value.pendingUploads)
         assertTrue((recorder.state.value as CaptureWriterState.Ready).sent)
-        recorder.clear()
-        directory.deleteRecursively()
-    }
-
-    @Test
-    fun failedCaptureKeepsRetryingAfterTheFirstBackoffWindow() = runTest {
-        val directory = tempDir()
-        var attempts = 0
-        val recorder = CaptureWriter(
-            directory,
-            this,
-            ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler),
-            send = { _, _, _ -> attempts++; false },
-        )
-        assertTrue(recorder.start())
-        recorder.stop()
-        runCurrent()
-        assertEquals(1, attempts)
-
-        advanceTimeBy(16 * 60 * 1_000L)
-        runCurrent()
-
-        assertTrue("retry continues after the 7.5 minute window", attempts >= 6)
         recorder.clear()
         directory.deleteRecursively()
     }
@@ -702,28 +623,20 @@ class CaptureWriterTest {
     }
 
     @Test
-    fun brewCompletionStopsCaptureAutomatically() = runTest {
+    fun brewCompletionAndLiftEndStopCaptureAutomatically() = runTest {
         val directory = tempDir()
         val recorder = recorder(directory, { 1_000_000_000L }, this)
         assertTrue(recorder.start())
         recorder.event(DiagnosticEvent.BrewResultReady)
         runCurrent()
-        val ready = recorder.state.value as CaptureWriterState.Ready
-        assertTrue(ready.complete)
-        assertEquals("brew_result_ready", JSONObject(ready.file.readLines().dropLast(1).last()).getString("note"))
-        recorder.clear()
-        directory.deleteRecursively()
-    }
-
-    @Test
-    fun liftEndStopsCaptureAutomatically() = runTest {
-        val directory = tempDir()
-        val recorder = recorder(directory, { 1_000_000_000L }, this)
+        val completed = recorder.state.value as CaptureWriterState.Ready
+        assertTrue(completed.complete)
+        assertEquals("brew_result_ready", JSONObject(completed.file.readLines().dropLast(1).last()).getString("note"))
         assertTrue(recorder.start())
         recorder.event(DiagnosticEvent.BrewLiftEnded)
-        val ready = recorder.stop() as CaptureWriterState.Ready
-        assertTrue(ready.complete)
-        assertEquals("brew_lift_end", JSONObject(ready.file.readLines().dropLast(1).last()).getString("note"))
+        val lifted = recorder.stop() as CaptureWriterState.Ready
+        assertTrue(lifted.complete)
+        assertEquals("brew_lift_end", JSONObject(lifted.file.readLines().dropLast(1).last()).getString("note"))
         recorder.clear()
         directory.deleteRecursively()
     }
