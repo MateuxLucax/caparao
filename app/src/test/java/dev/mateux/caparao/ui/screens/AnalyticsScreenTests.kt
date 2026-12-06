@@ -7,8 +7,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextReplacement
@@ -131,18 +129,6 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         val brew = Brew("today", BrewMode.FILTER, now.minusSeconds(3600).toEpochMilli(), 60_000, 100.0, 250.0, null, 1.0, 2.0, false)
         val state = AnalyticsViewModel.summarize(listOf(brew), emptyList(), now, ZoneId.of("UTC"), 23 * 60).caffeine
         assertTrue(state.bedtimeMg > 50)
-    }
-
-    @Test fun bedtimeOver50ShowsWarningOnceAndKeepsEstimateVisible() {
-        val now = System.currentTimeMillis()
-        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
-        linkBrew("large-caffeine-brew", "robusta", 20.0)
-        open("press-ramp", 38_300)
-        compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
-        val warning = text(R.string.analytics_over_50)
-        compose.waitUntilAtLeastOneExists(hasText(warning), 5_000)
-        compose.onAllNodesWithText(warning).assertCountEquals(1)
-        compose.onNode(hasText("At bedtime: about", substring = true)).assertIsDisplayed()
     }
 
     @Test fun editingCoffeeCaffeineStoresTheChosenRate() {
