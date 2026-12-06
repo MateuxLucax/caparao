@@ -83,7 +83,7 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     val labelDraft by viewModel.labelDraft.collectAsStateWithLifecycle()
     val bags by bagsViewModel.bags.collectAsStateWithLifecycle()
     val others = bags.orEmpty().filter { it.id != form.id }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val confirmDiscard = rememberSaveable { mutableStateOf(false) }
     var assigning by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -109,7 +109,7 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     var tastingNote by rememberSaveable { mutableStateOf("") }
     val withTyped = form.withNote(tastingNote)
     val keepTyped = { if (withTyped !== form) viewModel.change(withTyped); tastingNote = "" }
-    val close = { if (viewModel.dirty || tastingNote.isNotBlank()) confirmDiscard = true else onClose() }
+    val close = { if (viewModel.dirty || tastingNote.isNotBlank()) confirmDiscard.value = true else onClose() }
     val back = { if (!viewModel.back()) close() }
     val toSave = viewModel.toSave(others, withTyped)
     val save = { toSave?.let { viewModel.change(it); bagsViewModel.save(it); onClose() } }
@@ -123,15 +123,7 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
         }
     }
 
-    if (confirmDiscard) {
-        ConfirmDialog(
-            title = R.string.discard_changes_title,
-            confirmLabel = R.string.discard,
-            onConfirm = { confirmDiscard = false; onClose() },
-            onDismiss = { confirmDiscard = false },
-            destructive = true,
-        )
-    }
+    ConfirmDialog(confirmDiscard, R.string.discard_changes_title, R.string.discard, destructive = true) { onClose() }
     assigning?.let { candidate ->
         val destinations = labelDestinations(step).filter { form.accepts(it, candidate) }
         AlertDialog(
