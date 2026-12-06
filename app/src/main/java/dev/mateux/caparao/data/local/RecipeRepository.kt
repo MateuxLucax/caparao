@@ -20,41 +20,15 @@ class RecipeRepository(private val dao: RecipeDao) {
     suspend fun delete(id: String) = dao.delete(id)
 }
 
-internal fun Recipe.toEntity() = RecipeEntity(
-    id = id,
-    name = name,
-    mode = mode.name,
-    method = method,
-    doseGrams = doseGrams,
-    targetRatio = targetRatio,
-    grind = grind,
-    waterTempCelsius = waterTempCelsius,
-    notes = notes,
-    targetMinMs = targetMinMs,
-    targetMaxMs = targetMaxMs,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-)
+internal fun Recipe.toEntity() =
+    RecipeEntity(id, name, mode.name, method, doseGrams, targetRatio, grind, waterTempCelsius, notes, targetMinMs, targetMaxMs, createdAt, updatedAt)
 
 internal fun Recipe.stepEntities() = steps.mapIndexed { i, step ->
     RecipeStepEntity(id, i, step.kind.name, step.targetWeightGrams, step.targetAtMs, step.targetFlowGramsPerSecond)
 }
 
 internal fun RecipeEntity.toModel(steps: List<RecipeStepEntity>) = Recipe(
-    id = id,
-    name = name,
-    mode = BrewMode.valueOf(mode),
-    method = method,
-    doseGrams = doseGrams,
-    targetRatio = targetRatio,
-    grind = grind,
-    waterTempCelsius = waterTempCelsius,
-    notes = notes,
-    targetMinMs = targetMinMs,
-    targetMaxMs = targetMaxMs,
-    steps = steps.sortedBy { it.position }.map {
-        RecipeStep(StepKind.valueOf(it.kind), it.targetWeightGrams, it.targetAtMs, it.targetFlowGramsPerSecond)
-    },
-    createdAt = createdAt,
-    updatedAt = updatedAt,
+    id, name, BrewMode.valueOf(mode), method, doseGrams, targetRatio, grind, waterTempCelsius, notes, targetMinMs, targetMaxMs,
+    steps.sortedBy { it.position }.map { RecipeStep(StepKind.valueOf(it.kind), it.targetWeightGrams, it.targetAtMs, it.targetFlowGramsPerSecond) },
+    createdAt, updatedAt,
 )

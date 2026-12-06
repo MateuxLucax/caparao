@@ -96,7 +96,7 @@ fun BrewScreen(
     val feedback = remember { GuideFeedback(context) }
     DisposableEffect(feedback) { onDispose { feedback.release() } }
     LaunchedEffect(viewModel) { viewModel.alerts.collect(feedback::play) }
-    var confirmStop by rememberSaveable { mutableStateOf(false) }
+    val confirmStop = rememberSaveable { mutableStateOf(false) }
     val finish = onClose
     var remindToRate by rememberSaveable { mutableStateOf(viewModel.remindToRate) }
     var showReminderPermissionRationale by rememberSaveable { mutableStateOf(false) }
@@ -155,14 +155,14 @@ fun BrewScreen(
         }
     }
     val closeBrew = {
-        if (state.step == BrewStep.LIVE && (state.phase == BrewPhase.BREWING || state.phase == BrewPhase.PAUSED)) confirmStop = true else onClose()
+        if (state.step == BrewStep.LIVE && (state.phase == BrewPhase.BREWING || state.phase == BrewPhase.PAUSED)) confirmStop.value = true else onClose()
     }
-    var confirmRestart by rememberSaveable { mutableStateOf(false) }
+    val confirmRestart = rememberSaveable { mutableStateOf(false) }
     val back = {
         when (state.step) {
             BrewStep.SUMMARY -> finish()
             BrewStep.COFFEE, BrewStep.WEIGH, BrewStep.PREPARE_PORTAFILTER -> viewModel.backOneStep()
-            BrewStep.LIVE -> confirmRestart = true
+            BrewStep.LIVE -> confirmRestart.value = true
             else -> closeBrew()
         }
     }
@@ -180,25 +180,14 @@ fun BrewScreen(
         )
     }
     state.savePrompt?.let { prompt -> SaveAdjustmentSheet(state, prompt, viewModel::answerSave, viewModel::dismissSave) }
-    if (confirmRestart) {
-        ConfirmDialog(
-            title = R.string.restart_brew_title,
-            text = R.string.restart_brew_text,
-            confirmLabel = R.string.restart,
-            onConfirm = { confirmRestart = false; viewModel.restart() },
-            onDismiss = { confirmRestart = false },
-        )
-    }
-    if (confirmStop) {
-        val espresso = state.mode == BrewMode.ESPRESSO
-        ConfirmDialog(
-            title = if (espresso) R.string.stop_brew_title else R.string.finish_brew_title,
-            confirmLabel = if (espresso) R.string.stop else R.string.done,
-            onConfirm = { confirmStop = false; viewModel.stop() },
-            onDismiss = { confirmStop = false },
-            dismissLabel = R.string.keep_brewing,
-        )
-    }
+    ConfirmDialog(confirmRestart, R.string.restart_brew_title, R.string.restart, text = R.string.restart_brew_text) { viewModel.restart() }
+    val espresso = state.mode == BrewMode.ESPRESSO
+    ConfirmDialog(
+        confirmStop,
+        if (espresso) R.string.stop_brew_title else R.string.finish_brew_title,
+        if (espresso) R.string.stop else R.string.done,
+        dismissLabel = R.string.keep_brewing,
+    ) { viewModel.stop() }
     val screenColor = MaterialTheme.colorScheme.surface
     val contentColor = MaterialTheme.colorScheme.onSurface
     Scaffold(
@@ -271,7 +260,7 @@ fun BrewScreen(
                         },
                         actions = prepActions,
                     )
-                    BrewStep.LIVE -> LiveStep(rolledBack(state, viewModel::rollDone), viewModel, guided) { confirmStop = true }
+                    BrewStep.LIVE -> LiveStep(rolledBack(state, viewModel::rollDone), viewModel, guided) { confirmStop.value = true }
                     BrewStep.SUMMARY -> SummaryStep(
                         state,
                         remindToRate = remindToRate,
@@ -467,16 +456,8 @@ private fun SummaryStep(
     onDiscard: () -> Unit,
 ) {
     val brew = state.saved ?: return
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    if (confirmDiscard) {
-        ConfirmDialog(
-            title = R.string.discard_brew_title,
-            confirmLabel = R.string.discard,
-            onConfirm = { confirmDiscard = false; onDiscard() },
-            onDismiss = { confirmDiscard = false },
-            destructive = true,
-        )
-    }
+    val confirmDiscard = rememberSaveable { mutableStateOf(false) }
+    ConfirmDialog(confirmDiscard, R.string.discard_brew_title, R.string.discard, destructive = true) { onDiscard() }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.extraLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -523,7 +504,7 @@ private fun SummaryStep(
             shapes = ButtonDefaults.shapes(),
         ) { Text(stringResource(R.string.brew_rate_now), style = MaterialTheme.typography.titleMedium) }
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = true }, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)) { Text(stringResource(R.string.discard)) }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard.value = true }, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)) { Text(stringResource(R.string.discard)) }
     }
 }
 
