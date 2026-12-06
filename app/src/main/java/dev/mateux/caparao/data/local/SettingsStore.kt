@@ -8,6 +8,8 @@ import dev.mateux.caparao.model.SyncError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 data class SyncStatus(
     val serverConfigured: Boolean,
@@ -64,10 +66,18 @@ internal object SettingsKeys {
         .putString(LAST_ERROR_BREW, error?.let { brewId })
 }
 
+private fun <T> SharedPreferences.pref(key: String, default: T, read: SharedPreferences.(String, T) -> T, write: SharedPreferences.Editor.(String, T) -> Any?) =
+    object : ReadWriteProperty<Any, T> {
+        override fun getValue(thisRef: Any, property: KProperty<*>) = read(key, default)
+        override fun setValue(thisRef: Any, property: KProperty<*>, value: T) = edit { write(key, value) }
+    }
+
+private fun SharedPreferences.boolean(key: String, default: Boolean) = pref(key, default, SharedPreferences::getBoolean, SharedPreferences.Editor::putBoolean)
+
+private fun SharedPreferences.long(key: String, default: Long) = pref(key, default, SharedPreferences::getLong, SharedPreferences.Editor::putLong)
+
 class OnboardingPrefs(private val prefs: SharedPreferences) {
-    var onboardingDone: Boolean
-        get() = prefs.getBoolean(SettingsKeys.ONBOARDING_DONE, false)
-        set(value) = prefs.edit { putBoolean(SettingsKeys.ONBOARDING_DONE, value) }
+    var onboardingDone by prefs.boolean(SettingsKeys.ONBOARDING_DONE, false)
 }
 
 class BrewPrefs(private val prefs: SharedPreferences) {
@@ -116,32 +126,24 @@ class BrewPrefs(private val prefs: SharedPreferences) {
 }
 
 class GuidePrefs(private val prefs: SharedPreferences) {
-    var guideVibration: Boolean
-        get() = prefs.getBoolean(SettingsKeys.GUIDE_VIBRATION, true)
-        set(value) = prefs.edit { putBoolean(SettingsKeys.GUIDE_VIBRATION, value) }
+    var guideVibration by prefs.boolean(SettingsKeys.GUIDE_VIBRATION, true)
 
     var guideVibrationOn: VibrationTarget
         get() = prefs.getString(SettingsKeys.GUIDE_VIBRATION_ON, null)?.let { name -> VibrationTarget.entries.find { it.name == name } }
             ?: VibrationTarget.BOTH
         set(value) = prefs.edit { putString(SettingsKeys.GUIDE_VIBRATION_ON, value.name) }
 
-    var guideSound: Boolean
-        get() = prefs.getBoolean(SettingsKeys.GUIDE_SOUND, false)
-        set(value) = prefs.edit { putBoolean(SettingsKeys.GUIDE_SOUND, value) }
+    var guideSound by prefs.boolean(SettingsKeys.GUIDE_SOUND, false)
 }
 
 class RatingReminderPrefs(private val prefs: SharedPreferences) {
-    var remindToRate: Boolean
-        get() = prefs.getBoolean(SettingsKeys.REMIND_TO_RATE, true)
-        set(value) = prefs.edit { putBoolean(SettingsKeys.REMIND_TO_RATE, value) }
+    var remindToRate by prefs.boolean(SettingsKeys.REMIND_TO_RATE, true)
 
     var ratingReminderDelayMinutes: Int
         get() = prefs.getInt(SettingsKeys.RATING_REMINDER_DELAY, DEFAULT_DELAY_MINUTES).coerceIn(MIN_DELAY_MINUTES, MAX_DELAY_MINUTES)
         set(value) = prefs.edit { putInt(SettingsKeys.RATING_REMINDER_DELAY, value.coerceIn(MIN_DELAY_MINUTES, MAX_DELAY_MINUTES)) }
 
-    var ratingNotificationsPermissionAsked: Boolean
-        get() = prefs.getBoolean(SettingsKeys.RATING_NOTIFICATIONS_PERMISSION_ASKED, false)
-        set(value) = prefs.edit { putBoolean(SettingsKeys.RATING_NOTIFICATIONS_PERMISSION_ASKED, value) }
+    var ratingNotificationsPermissionAsked by prefs.boolean(SettingsKeys.RATING_NOTIFICATIONS_PERMISSION_ASKED, false)
 
     companion object {
         const val DEFAULT_DELAY_MINUTES = 10
@@ -185,9 +187,7 @@ class DiagnosticsPrefs(private val prefs: SharedPreferences) {
     val captureEveryBrewConsentMs: Long
         get() = prefs.getLong(SettingsKeys.CAPTURE_EVERY_BREW_CONSENT, 0L)
 
-    var lastCaptureSentMs: Long
-        get() = prefs.getLong(SettingsKeys.LAST_CAPTURE_SENT, 0L)
-        set(value) = prefs.edit { putLong(SettingsKeys.LAST_CAPTURE_SENT, value) }
+    var lastCaptureSentMs by prefs.long(SettingsKeys.LAST_CAPTURE_SENT, 0L)
 
     val remoteDiagnosticsChanges: Flow<Boolean>
         get() = prefs.changes(setOf(SettingsKeys.REMOTE_DIAGNOSTICS)).map { remoteDiagnostics }.distinctUntilChanged()
@@ -215,9 +215,7 @@ class ServerConfig(private val prefs: SharedPreferences) {
 class SyncStatusStore(private val prefs: SharedPreferences) {
     private val server = ServerConfig(prefs)
 
-    var lastSyncMs: Long
-        get() = prefs.getLong(SettingsKeys.LAST_SYNC, 0L)
-        set(value) = prefs.edit { putLong(SettingsKeys.LAST_SYNC, value) }
+    var lastSyncMs by prefs.long(SettingsKeys.LAST_SYNC, 0L)
 
     val lastSyncError: SyncError?
         get() {
