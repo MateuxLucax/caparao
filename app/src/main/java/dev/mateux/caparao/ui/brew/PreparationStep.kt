@@ -65,6 +65,7 @@ import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.flex
 import java.util.Locale
+import dev.mateux.caparao.ui.format.title
 
 @Composable
 fun PreparationStep(
