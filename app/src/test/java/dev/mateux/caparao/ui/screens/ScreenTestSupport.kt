@@ -2,9 +2,6 @@ package dev.mateux.caparao.ui.screens
 import android.content.Context
 import android.os.Looper
 import android.provider.Settings
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.luminance
-import dev.mateux.caparao.ui.components.PressArt
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,12 +9,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import android.widget.TextView
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
@@ -26,9 +17,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -57,12 +45,8 @@ import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SeedBuiltInRecipes
-import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -77,24 +61,14 @@ import kotlinx.coroutines.cancel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.App
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.model.BrewPhase
-import dev.mateux.caparao.ui.brew.BrewStep
-import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
-import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -223,12 +197,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         assertEquals(expected, widgetText(root, id))
     }
 
-    protected fun assertWidgetVisibility(root: View, id: Int, visibility: Int) {
-        val view = root.findViewById<View>(id)
-        assertNotNull("missing view $id in the applied widget view tree", view)
-        assertEquals(visibility, view!!.visibility)
-    }
-
     protected fun waitFor(id: Int) {
         if (id == R.string.prepare_ready) walkPreparation()
         compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
@@ -264,14 +232,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             compose.onNodeWithTag("prep-next").performClick()
             compose.waitForIdle()
         }
-    }
-
-    protected fun textMatching(pattern: Regex) =
-        SemanticsMatcher("text matching $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }
-
-    protected fun assertWeightAndTimerShown() {
-        compose.onNode(textMatching(Regex("\\d+[.,]\\d"))).assertIsDisplayed()
-        compose.onNode(textMatching(Regex("\\d\\d:\\d\\d"))).assertIsDisplayed()
     }
 
     protected fun open(
@@ -431,97 +391,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitForIdle()
         playUntilShown(scale, R.string.brewing_espresso, 60_000)
         compose.waitForIdle()
-    }
-
-    protected fun pressArtStages(animated: Boolean) {
-        val recipe = Recipe(
-            id = "press-art-$animated", name = "Press art", mode = BrewMode.FRENCH_PRESS, method = "French press",
-            doseGrams = 20.0, targetRatio = 15.0,
-            steps = listOf(
-                RecipeStep(StepKind.BLOOM, 100.0, 0),
-                RecipeStep(StepKind.POUR, 300.0, 60_000),
-                RecipeStep(StepKind.PRESS, null, 240_000),
-            ),
-            createdAt = 0, updatedAt = 0,
-        )
-        fun state(
-            index: Int,
-            weight: Double = 0.0,
-            progress: Float = 0f,
-            elapsedMs: Long = 0,
-            removed: Boolean = false,
-            dueInMs: Long? = null,
-        ) = BrewUiState(
-            mode = BrewMode.FRENCH_PRESS, step = BrewStep.LIVE, phase = BrewPhase.BREWING, connected = true,
-            weightGrams = weight, elapsedMs = elapsedMs, recipe = recipe, frenchPressRemoved = removed,
-            guide = StepState(index, progress, dueInMs, null, null, null),
-        )
-
-        var current by mutableStateOf(state(0, weight = 100.0))
-        var scheme = lightColorScheme()
-        var dark = false
-        compose.setContent {
-            AppTheme {
-                scheme = MaterialTheme.colorScheme
-                dark = isSystemInDarkTheme()
-                GuidedStep(current) {}
-            }
-        }
-
-        fun hasColor(tag: String, color: Color): Boolean {
-            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
-            val expected = color.toArgb()
-            return (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
-        }
-
-        fun pixelAt(tag: String, viewX: Float, viewY: Float, lift: Float, scaleRoom: Float = 0.12f): Int {
-            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
-            val size = bitmap.width.toFloat()
-            val room = size * scaleRoom
-            val rise = size * 0.16f * lift
-            val boxHeight = size - room
-            val scale = minOf(size / 80f, boxHeight / 90f)
-            val x = size / 2f + (viewX - 36f) * scale
-            val y = -rise + (boxHeight - 90f * scale) / 2f + viewY * scale
-            return bitmap.getPixel(x.toInt(), y.toInt())
-        }
-
-        for ((weight, band) in listOf(60.0 to RatioBand.BELOW, 100.0 to RatioBand.AT, 120.0 to RatioBand.ABOVE)) {
-            current = state(0, weight = weight)
-            compose.waitForIdle()
-            compose.onNodeWithTag("guided-server").assertIsDisplayed()
-            assertEquals(band, ratioBand(weight, 100.0))
-            assertTrue("the fill follows the band", hasColor("guided-cup", scheme.ringStroke(band, dark)))
-            assertTrue("no lid before the steep", pixelAt("guided-cup", 24f, 19.5f, lift = 0f, scaleRoom = 0.12f) != scheme.outline.toArgb())
-            compose.onNodeWithTag("guided-weight").assertIsDisplayed()
-            compose.onNodeWithText("${Format.grams(weight, locale)} / ${Format.grams(100.0, locale)} g").assertIsDisplayed()
-        }
-
-        for ((elapsed, stepProgress) in listOf(100_000L to 0f, 230_000L to 0.93f)) {
-            current = state(2, weight = 300.0, progress = stepProgress, elapsedMs = elapsed, dueInMs = 240_000 - elapsed)
-            compose.waitForIdle()
-            compose.onNodeWithTag("steep-shape").assertIsDisplayed()
-            compose.onNodeWithTag("steep-press").assertIsDisplayed()
-            assertTrue("steep at $elapsed", hasColor("steep-press", PressArt.steepColor(elapsed / 240_000f, scheme.primary)))
-            assertEquals("the lid at $elapsed", scheme.outline.toArgb(), pixelAt("steep-press", 24f, 19.5f, lift = 0f, scaleRoom = 0f))
-            compose.onNodeWithText(Format.timer(((240_000 - elapsed) / 1000).toInt())).assertIsDisplayed()
-        }
-        assertTrue(PressArt.steepColor(1f, scheme.primary).luminance() < PressArt.steepColor(0f, scheme.primary).luminance())
-
-        current = state(3, weight = 300.0, elapsedMs = 255_000)
-        compose.waitForIdle()
-        compose.onNodeWithTag("press-deadline-art").assertIsDisplayed()
-        assertTrue(hasColor("guided-cup", PressArt.steepColor(1f, scheme.primary)))
-        compose.onNodeWithText(text(R.string.guide_remove_press)).assertIsDisplayed()
-        compose.onNodeWithTag("press-delay").assertIsDisplayed()
-        compose.onNodeWithText("+${Format.timer(15)}").assertIsDisplayed()
-
-        current = state(3, weight = 0.0, elapsedMs = 270_000, removed = true)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_press_serve)), 5_000)
-        compose.waitForIdle()
-        compose.onNodeWithTag("press-serve-shape").assertIsDisplayed()
-        assertEquals("the plunger plate", scheme.outline.toArgb(), pixelAt("press-serve", 30f, 74f, lift = 0f, scaleRoom = 0f))
-        compose.onNodeWithText(text(R.string.guide_press_serve_text)).assertIsDisplayed()
     }
 
     protected fun assertMilestone(name: Int) {
