@@ -12,6 +12,11 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "tooling"
+    # Material 3 1.6.0 alphas need compileSdk 37.2; take its betas and the stable release instead (#668).
+    ignore:
+      - dependency-name: "androidx.compose.material3:*"
+        versions:
+          - "[1.6.0-alpha01,1.6.0-beta01)"
     groups:
       # The Compose BOM plus Material 3, which runs past the BOM on a beta (#109).
       compose:
