@@ -6,7 +6,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -47,7 +46,7 @@ object DripperArt {
     private fun DrawScope.drawPart(part: Part, primary: Color, handle: Color) {
         when (part) {
             Part.SERVER -> drawPath(server, primary)
-            Part.HANDLE -> drawPath(handlePath, handle, style = Stroke(width = HANDLE_STROKE, cap = StrokeCap.Round))
+            Part.HANDLE -> drawPath(ServerArt.handle, handle, style = Stroke(width = HANDLE_STROKE, cap = StrokeCap.Round))
             Part.PLATE -> drawRoundRect(primary, Offset(PLATE_LEFT, PLATE_TOP), Size(PLATE_WIDTH, PLATE_HEIGHT), CornerRadius(PLATE_RADIUS))
             Part.CONE -> drawPath(cone, primary)
             Part.FLANGE -> drawRoundRect(primary, Offset(FLANGE_LEFT, FLANGE_TOP), Size(FLANGE_WIDTH, FLANGE_HEIGHT), CornerRadius(FLANGE_RADIUS))
@@ -73,17 +72,6 @@ object DripperArt {
     private const val FLANGE_RADIUS = 2.5f
 
     private val server by lazy { ServerArt.bodyPath(top = 60f) }
-    private val handlePath by lazy { ServerArt.handlePath() }
 
-    private val cone by lazy {
-        Path().apply {
-            moveTo(33f, 34f)
-            lineTo(87f, 34f)
-            lineTo(70.5f, 54f)
-            quadraticTo(69f, 56.5f, 66.5f, 56.5f)
-            lineTo(53.5f, 56.5f)
-            quadraticTo(51f, 56.5f, 49.5f, 54f)
-            close()
-        }
-    }
+    private val cone by lazy { pathOf("M33 34 L87 34 L70.5 54 Q69 56.5 66.5 56.5 L53.5 56.5 Q51 56.5 49.5 54 Z") }
 }
