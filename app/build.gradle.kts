@@ -18,7 +18,11 @@ val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
 
 android {
     namespace = "dev.mateux.caparao"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.mateux.caparao"
@@ -129,6 +133,9 @@ ksp {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.concurrent.futures.ktx)
+    }
     implementation(libs.activity.compose)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
