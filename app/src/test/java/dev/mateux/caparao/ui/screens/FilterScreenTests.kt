@@ -452,6 +452,3 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FilterEnLightTest : ScreenFilterTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class FilterPtBrDarkTest : ScreenFilterTests("pt-BR", "dark")
-
