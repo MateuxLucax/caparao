@@ -29,24 +29,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-class BrewTweakViewModelTest {
-    @get:Rule
-    val main = MainDispatcherRule()
-
-    private val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(null) }
-    private val dao = FakeBrewDao()
-    private val bagDao = FakeCoffeeBagDao()
+class BrewTweakViewModelTest : BrewViewModelHarness() {
     private val adjustmentDao = FakeBagRecipeAdjustmentDao()
-    private val recipes = RecipeRepository(FakeRecipeDao())
+
+    override fun adjustments() = BagRecipeAdjustmentRepository(adjustmentDao)
 
     private val espresso = Recipe(
         id = "esp", name = "Espresso", mode = BrewMode.ESPRESSO, method = "Espresso", doseGrams = 18.0, targetRatio = 2.0,
         grind = 12, waterTempCelsius = 93, createdAt = 0, updatedAt = 0,
-    )
-
-    private fun viewModel(mode: BrewMode = BrewMode.ESPRESSO) = BrewViewModel(
-        mode, scale, BrewRepository(dao), BrewPrefs(FakePreferences()), GuidePrefs(FakePreferences()), RatingReminderPrefs(FakePreferences()), recipes, CoffeeBagRepository(bagDao), BagRecipeAdjustmentRepository(adjustmentDao),
-        clock = { scale.nowMs }, wallClock = { 1_000_000 + scale.nowMs }, newId = { "brew-1" },
     )
 
     private fun bag(id: String) = CoffeeBagUsage(
