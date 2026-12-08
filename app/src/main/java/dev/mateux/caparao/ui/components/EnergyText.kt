@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.ui.theme.flex
 import dev.mateux.caparao.ui.theme.palette
 import dev.mateux.caparao.ui.theme.colorScheme
+import dev.mateux.caparao.ui.theme.energyHues
 import dev.mateux.caparao.model.BrewMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -159,6 +160,7 @@ fun ModeBadge(mode: BrewMode, modifier: Modifier = Modifier, size: Dp = 44.dp) {
 @Composable
 fun ModeArt(mode: BrewMode?, modifier: Modifier = Modifier, size: Dp = 96.dp, @DrawableRes icon: Int = mode?.icon ?: R.drawable.ic_mode_manual) {
     val scheme = colorScheme(mode.palette(), isSystemInDarkTheme())
+    val hues = energyHues(mode.palette(), isSystemInDarkTheme())
     val clock = rememberSurfaceClock()
     val blend = if (isSystemInDarkTheme()) BlendMode.Screen else BlendMode.Multiply
     Box(modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -176,7 +178,7 @@ fun ModeArt(mode: BrewMode?, modifier: Modifier = Modifier, size: Dp = 96.dp, @D
                     translationX = size.toPx() * 0.1f
                     translationY = size.toPx() * 0.08f + cos(clock.floatValue * 0.5f) * size.toPx() * 0.03f
                 }
-                .background(scheme.tertiary.copy(alpha = 0.55f), MaterialShapes.Cookie9Sided.toShape()),
+                .background(hues.second.copy(alpha = 0.6f), MaterialShapes.Cookie9Sided.toShape()),
         )
         Icon(painterResource(icon), null, Modifier.size(size * 0.4f).align(Alignment.Center), tint = scheme.onSurface)
     }
