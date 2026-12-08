@@ -1,6 +1,13 @@
 package dev.mateux.caparao.ui.components
 
 import androidx.compose.foundation.background
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import dev.mateux.caparao.R
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -146,5 +153,31 @@ fun ModeBadge(mode: BrewMode, modifier: Modifier = Modifier, size: Dp = 44.dp) {
             modifier = Modifier.size(size * 0.55f),
             tint = scheme.onPrimaryContainer,
         )
+    }
+}
+
+@Composable
+fun ModeArt(mode: BrewMode?, modifier: Modifier = Modifier, size: Dp = 96.dp, @DrawableRes icon: Int = mode?.icon ?: R.drawable.ic_mode_manual) {
+    val scheme = colorScheme(mode.palette(), isSystemInDarkTheme())
+    val clock = rememberSurfaceClock()
+    val blend = if (isSystemInDarkTheme()) BlendMode.Screen else BlendMode.Multiply
+    Box(modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        Box(
+            Modifier.size(size * 0.74f).align(Alignment.Center)
+                .graphicsLayer {
+                    translationX = -size.toPx() * 0.1f + sin(clock.floatValue * 0.6f) * size.toPx() * 0.03f
+                    translationY = -size.toPx() * 0.08f
+                }
+                .drawBehind { drawCircle(scheme.primary.copy(alpha = 0.55f), blendMode = blend) },
+        )
+        Box(
+            Modifier.size(size * 0.74f).align(Alignment.Center)
+                .graphicsLayer {
+                    translationX = size.toPx() * 0.1f
+                    translationY = size.toPx() * 0.08f + cos(clock.floatValue * 0.5f) * size.toPx() * 0.03f
+                }
+                .background(scheme.tertiary.copy(alpha = 0.55f), MaterialShapes.Cookie9Sided.toShape()),
+        )
+        Icon(painterResource(icon), null, Modifier.size(size * 0.4f).align(Alignment.Center), tint = scheme.onSurface)
     }
 }

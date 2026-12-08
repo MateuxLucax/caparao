@@ -26,13 +26,13 @@ internal fun brewWidgetViews(
     val accessibility = if (latest == null) context.getString(R.string.widget_empty_start)
     else context.getString(R.string.widget_content_description, coffee)
     if (small) return RemoteViews(context.packageName, R.layout.widget_brew_small).apply {
-        setImageViewResource(R.id.widget_small_icon, mode?.icon ?: R.drawable.ic_coffee)
+        setImageViewResource(R.id.widget_small_icon, mode?.icon ?: R.drawable.ic_mode_manual)
         setContentDescription(R.id.widget_action, accessibility)
         setOnClickPendingIntent(R.id.widget_action, pendingIntent(shortcut.action))
     }
 
     val views = RemoteViews(context.packageName, R.layout.widget_brew)
-    views.setImageViewResource(R.id.widget_method_icon, mode?.icon ?: R.drawable.ic_coffee)
+    views.setImageViewResource(R.id.widget_method_icon, mode?.icon ?: R.drawable.ic_mode_manual)
     views.setViewVisibility(R.id.widget_meta, if (latest == null) View.GONE else View.VISIBLE)
     views.setTextViewText(R.id.widget_action_label, context.getString(R.string.widget_brew_again))
     if (!wide) views.setViewLayoutWidth(R.id.widget_action_button, 40f, TypedValue.COMPLEX_UNIT_DIP)

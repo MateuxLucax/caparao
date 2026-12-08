@@ -66,9 +66,9 @@ val BrewMode.shortLabel: Int
 @get:DrawableRes
 val BrewMode.icon: Int
     get() = when (this) {
-        BrewMode.FILTER -> R.drawable.ic_coffee_maker
-        BrewMode.ESPRESSO -> R.drawable.ic_coffee
-        BrewMode.FRENCH_PRESS -> R.drawable.ic_french_press
+        BrewMode.FILTER -> R.drawable.ic_mode_filter
+        BrewMode.ESPRESSO -> R.drawable.ic_mode_espresso
+        BrewMode.FRENCH_PRESS -> R.drawable.ic_mode_press
     }
 
 @Composable

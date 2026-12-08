@@ -111,6 +111,7 @@ fun BrewHero(brew: Brew, target: BrewTarget, modifier: Modifier = Modifier, titl
             listOfNotNull(stringResource(brew.mode.label), brew.coffee, Format.dateTime(brew.startedAt, locale)).joinToString(" · "),
             title ?: brew.recipeName ?: stringResource(R.string.free_brew),
             titleSize = 28.sp,
+            trailing = { ModeArt(brew.mode, size = 64.dp) },
         )
         HugeNumber(
             Format.grams(brew.yieldGrams, locale),

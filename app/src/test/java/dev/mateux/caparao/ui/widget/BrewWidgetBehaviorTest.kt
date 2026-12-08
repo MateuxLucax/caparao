@@ -34,9 +34,9 @@ class BrewWidgetBehaviorTest {
 
     @Test
     fun methodIconMatchesLastBrew() {
-        assertEquals(R.drawable.ic_coffee, BrewMode.ESPRESSO.icon)
-        assertEquals(R.drawable.ic_coffee_maker, BrewMode.FILTER.icon)
-        assertEquals(R.drawable.ic_french_press, BrewMode.FRENCH_PRESS.icon)
+        assertEquals(R.drawable.ic_mode_espresso, BrewMode.ESPRESSO.icon)
+        assertEquals(R.drawable.ic_mode_filter, BrewMode.FILTER.icon)
+        assertEquals(R.drawable.ic_mode_press, BrewMode.FRENCH_PRESS.icon)
     }
 
     @Test

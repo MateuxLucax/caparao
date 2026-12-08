@@ -69,6 +69,7 @@ import dev.mateux.caparao.ui.components.EnergyHeader
 import dev.mateux.caparao.ui.components.GroupedRows
 import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.HugeNumber
+import dev.mateux.caparao.ui.components.ModeArt
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.StepperRow
 import dev.mateux.caparao.ui.components.Subline
@@ -203,7 +204,7 @@ private fun Saved(brew: Brew, state: HomeUiState, onRate: () -> Unit, onDone: ()
                 stringResource(R.string.free_saved),
                 Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
                 titleSize = 32.sp,
-                trailing = { CookieBadge("✓", size = 56.dp, textSize = 24.sp) },
+                trailing = { ModeArt(brew.mode, size = 64.dp) },
             )
             HugeNumber(Format.grams(brew.yieldGrams, locale), g, size = 88.sp)
             Subline(

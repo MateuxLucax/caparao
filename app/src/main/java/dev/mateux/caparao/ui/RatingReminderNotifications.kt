@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.mateux.caparao.CaparaoApplication
 import dev.mateux.caparao.R
+import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.data.reminder.RatingReminderScheduler
 import dev.mateux.caparao.model.Brew
 import java.text.DateFormat
@@ -50,7 +51,7 @@ internal suspend fun postRatingReminder(context: Context, brewId: String, unrate
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     val notification = NotificationCompat.Builder(context, RatingReminderScheduler.CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_coffee)
+        .setSmallIcon(brew.mode.icon)
         .setContentTitle(context.getString(R.string.rating_reminder_title))
         .setContentText(details)
         .setStyle(NotificationCompat.BigTextStyle().bigText(details))

@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="espresso"
         android:enabled="true"
-        android:icon="@drawable/ic_coffee"
+        android:icon="@drawable/ic_mode_espresso"
         android:shortcutShortLabel="@string/mode_espresso"
         android:shortcutLongLabel="@string/mode_espresso">
         <intent
@@ -14,7 +14,7 @@
     <shortcut
         android:shortcutId="filter"
         android:enabled="true"
-        android:icon="@drawable/ic_coffee_maker"
+        android:icon="@drawable/ic_mode_filter"
         android:shortcutShortLabel="@string/mode_filter"
         android:shortcutLongLabel="@string/mode_filter">
         <intent
@@ -25,7 +25,7 @@
     <shortcut
         android:shortcutId="french-press"
         android:enabled="true"
-        android:icon="@drawable/ic_coffee"
+        android:icon="@drawable/ic_mode_press"
         android:shortcutShortLabel="@string/mode_french_press"
         android:shortcutLongLabel="@string/mode_french_press">
         <intent
