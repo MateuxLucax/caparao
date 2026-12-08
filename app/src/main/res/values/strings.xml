@@ -537,7 +537,7 @@
     <string name="adjustment_tuned">tuned</string>
     <string name="adjustment_grind">Grind %1$s</string>
     <string name="adjustment_grind_recipe">Grind %1$s (recipe %2$s)</string>
-    <string name="adjustment_title">Adjustment</string>
+    <string name="adjustment_eyebrow">Adjustment · %1$s</string>
     <string name="adjustment_edit">Adjust</string>
     <string name="adjustment_recipe_value">recipe %1$s</string>
     <string name="adjustment_water">water %1$s g</string>
@@ -565,8 +565,10 @@
     <string name="tasting_floral">Floral</string>
     <string name="tasting_nuts">Nuts</string>
     <string name="coffee_no_brews">No brews with it yet.</string>
+    <string name="coffee_left_label">Left</string>
+    <string name="coffee_adjust">Adjust</string>
+    <string name="coffee_notes_found_title">Notes found</string>
     <string name="coffee_summary_rating">Average rating</string>
-    <string name="coffee_notes_found">Notes found: %1$s</string>
     <string name="coffee_note_count">%1$s %2$d of %3$d</string>
     <string name="coffee_tends_sour">Usually sour</string>
     <string name="coffee_tends_balanced">Usually balanced</string>

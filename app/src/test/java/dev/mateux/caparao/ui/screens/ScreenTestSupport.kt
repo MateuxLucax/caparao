@@ -416,7 +416,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural", substring = true).performClick()
         val left = if (withBrew) "232" else "250"
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, left, "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, left, "250")), 5_000)
+    }
+
+    protected fun coffeeMenu(id: Int) {
+        compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.more_options)), 5_000)
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+        compose.onNodeWithText(text(id)).performClick()
     }
 
     protected fun clickLast(id: Int) = compose.onAllNodesWithText(text(id)).onLast().performClick()

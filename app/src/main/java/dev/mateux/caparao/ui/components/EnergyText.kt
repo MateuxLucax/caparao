@@ -30,6 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.ui.theme.flex
+import dev.mateux.caparao.ui.theme.palette
+import dev.mateux.caparao.ui.theme.colorScheme
+import dev.mateux.caparao.model.BrewMode
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
 fun CookieBadge(
@@ -126,4 +133,18 @@ fun Subline(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyMedium.merge(TextStyle(fontFeatureSettings = "tnum")),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Composable
+fun ModeBadge(mode: BrewMode, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    val scheme = colorScheme(mode.palette(), isSystemInDarkTheme())
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        CookieShape(Modifier.matchParentSize(), scheme.primaryContainer)
+        Icon(
+            painterResource(mode.icon),
+            contentDescription = stringResource(mode.label),
+            modifier = Modifier.size(size * 0.55f),
+            tint = scheme.onPrimaryContainer,
+        )
+    }
 }

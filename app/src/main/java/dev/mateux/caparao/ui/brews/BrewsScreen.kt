@@ -1,17 +1,14 @@
 package dev.mateux.caparao.ui.brews
 
 import androidx.annotation.StringRes
-import dev.mateux.caparao.ui.theme.palette
-import dev.mateux.caparao.ui.theme.colorScheme
 import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.EnergyHaze
-import dev.mateux.caparao.ui.components.CookieShape
+import dev.mateux.caparao.ui.components.ModeBadge
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -182,15 +179,6 @@ private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () ->
 }
 
 @Composable
-private fun ModeIcon(brew: Brew) {
-    val scheme = colorScheme(brew.mode.palette(), isSystemInDarkTheme())
-    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-        CookieShape(Modifier.matchParentSize(), scheme.primaryContainer)
-        Icon(painterResource(brew.mode.icon), contentDescription = stringResource(brew.mode.label), Modifier.size(24.dp), tint = scheme.onPrimaryContainer)
-    }
-}
-
-@Composable
 private fun brewTitle(line: BrewLine): String =
     (line.coffee ?: stringResource(R.string.no_bag)) + " · " + (line.brew.recipeName ?: stringResource(line.brew.mode.label))
 
@@ -254,7 +242,7 @@ private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.large, end = if (onRate != null) Spacing.medium else Spacing.large), verticalAlignment = Alignment.CenterVertically) {
-            ModeIcon(brew)
+            ModeBadge(brew.mode)
             Spacer(Modifier.width(Spacing.large))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)

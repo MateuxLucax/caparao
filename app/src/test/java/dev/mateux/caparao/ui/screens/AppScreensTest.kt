@@ -502,11 +502,11 @@ abstract class AppScreensTest {
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Ethiopia"), 5_000)
         compose.onNodeWithText("Ethiopia").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         compose.onNode(hasText(text(R.string.mode_espresso), substring = true) and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.coffee_mark_finished)).assertExists()
+        compose.onNodeWithTag("coffee-detail").assertExists()
 
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).assertExists()
@@ -564,7 +564,7 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.tab_coffees)).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Ethiopia"), 5_000)
         compose.onNodeWithText("Ethiopia").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         val dose = "${Format.grams(18.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}"
         compose.onNodeWithText(dose, substring = true).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
@@ -576,7 +576,7 @@ abstract class AppScreensTest {
 
         compose.onNodeWithText(text(R.string.save)).assertExists()
         androidx.test.espresso.Espresso.pressBack()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         androidx.test.espresso.Espresso.pressBack()
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).fetchSemanticsNodes().isNotEmpty()

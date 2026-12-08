@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.screens
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -144,7 +145,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("suggestion-to").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.suggestion_save)).assertDoesNotExist()
         click(R.string.suggestion_edit_adjustment)
-        waitFor(R.string.adjustment_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("adjustment-grind"), 5_000)
         assertNull(adjustment())
     }
 

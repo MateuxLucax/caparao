@@ -526,7 +526,7 @@
     <string name="adjustment_tuned">afinado</string>
     <string name="adjustment_grind">Moagem %1$s</string>
     <string name="adjustment_grind_recipe">Moagem %1$s (receita %2$s)</string>
-    <string name="adjustment_title">Ajuste</string>
+    <string name="adjustment_eyebrow">Ajuste · %1$s</string>
     <string name="adjustment_edit">Ajustar</string>
     <string name="adjustment_recipe_value">receita %1$s</string>
     <string name="adjustment_water">água %1$s g</string>
@@ -554,8 +554,10 @@
     <string name="tasting_floral">Floral</string>
     <string name="tasting_nuts">Castanhas</string>
     <string name="coffee_no_brews">Nenhum preparo com ele ainda.</string>
+    <string name="coffee_left_label">Restam</string>
+    <string name="coffee_adjust">Ajustar</string>
+    <string name="coffee_notes_found_title">Notas encontradas</string>
     <string name="coffee_summary_rating">Nota média</string>
-    <string name="coffee_notes_found">Notas sentidas: %1$s</string>
     <string name="coffee_note_count">%1$s %2$d de %3$d</string>
     <string name="coffee_tends_sour">Costuma ficar azedo</string>
     <string name="coffee_tends_balanced">Costuma ficar equilibrado</string>

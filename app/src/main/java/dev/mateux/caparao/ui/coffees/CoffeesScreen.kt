@@ -3,7 +3,6 @@ package dev.mateux.caparao.ui.coffees
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -133,7 +132,7 @@ private fun BagCard(bag: CoffeeBag, now: Long, daysLeft: Int?, onClick: () -> Un
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Box(Modifier.height(IntrinsicSize.Min)) {
+        Box {
             LiquidLevel(
                 (bag.leftGrams / bag.weightGrams).toFloat(),
                 Modifier.matchParentSize().testTag("coffee-bag-level").semantics {

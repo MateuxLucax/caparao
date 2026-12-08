@@ -152,7 +152,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.onNodeWithText("Robusta").performClick()
-        click(R.string.edit)
+        coffeeMenu(R.string.edit)
         compose.waitUntilAtLeastOneExists(hasTestTag("coffee-segment-bag"), 5_000)
         compose.onNodeWithTag("coffee-segment-bag").performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_robusta)) and isToggleable(), 5_000)
