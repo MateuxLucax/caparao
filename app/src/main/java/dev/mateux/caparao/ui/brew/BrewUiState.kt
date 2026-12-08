@@ -19,27 +19,12 @@ import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.ui.components.PlanPoint
+import dev.mateux.caparao.ui.components.planOf
 
 const val DEFAULT_RINSE_GRAMS = 50.0
 
 const val CURVE_STEP_MS = 250L
 
-private const val DEFAULT_POUR_GRAMS_PER_SECOND = 5.0
-
-internal fun planOf(steps: List<RecipeStep>): List<PlanPoint> {
-    var grams = 0.0
-    val points = mutableListOf<PlanPoint>()
-    steps.forEachIndexed { i, step ->
-        val target = step.targetWeightGrams?.takeIf { step.kind.pours && it > grams } ?: return@forEachIndexed
-        val flow = step.targetFlowGramsPerSecond?.takeIf { it > 0 } ?: DEFAULT_POUR_GRAMS_PER_SECOND
-        val end = steps.getOrNull(i + 1)?.targetAtMs?.takeIf { it > step.targetAtMs }
-            ?: (step.targetAtMs + ((target - grams) / flow * 1000).toLong())
-        points += PlanPoint(step.targetAtMs, grams)
-        points += PlanPoint(end, target)
-        grams = target
-    }
-    return points
-}
 
 val RINSE_GRAMS = 10.0..300.0
 

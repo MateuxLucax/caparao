@@ -28,7 +28,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.model.BrewPhase
-import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.GuidedStep
@@ -174,7 +175,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
     fun frenchPressSummaryHidesTheAverageFlow() {
         fun brew(mode: BrewMode) = Brew("avg-flow-${mode.name}", mode, 0L, 240_000L, 20.0, 300.0, null, 1.25, 0.0, false)
         var current by mutableStateOf(brew(BrewMode.FRENCH_PRESS))
-        compose.setContent { AppTheme { BrewNumbers(current) } }
+        compose.setContent { AppTheme { BrewTiles(current, BrewTarget()) } }
         compose.onNodeWithText(text(R.string.label_time)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.label_flow_avg)).assertCountEquals(0)
 

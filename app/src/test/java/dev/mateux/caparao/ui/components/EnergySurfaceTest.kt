@@ -8,7 +8,6 @@ import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.planOf
 import dev.mateux.caparao.ui.theme.Palette
 import dev.mateux.caparao.ui.theme.colorScheme
 import dev.mateux.caparao.ui.theme.energyHues

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
+import dev.mateux.caparao.data.local.RecipeRepository
+import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.ui.components.NotesForm
@@ -22,6 +24,7 @@ data class BrewDetailUiState(
     val loading: Boolean = true,
     val notes: NotesForm? = null,
     val bags: List<CoffeeBag> = emptyList(),
+    val recipe: Recipe? = null,
 )
 
 class BrewDetailViewModel(
@@ -30,6 +33,7 @@ class BrewDetailViewModel(
     private val onEdited: (String) -> Unit = {},
     private val coffeeBags: CoffeeBagRepository? = null,
     private val onBrewDeleted: suspend (String) -> Unit = {},
+    private val recipes: RecipeRepository? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BrewDetailUiState())
     val uiState: StateFlow<BrewDetailUiState> = _uiState.asStateFlow()
@@ -39,7 +43,8 @@ class BrewDetailViewModel(
             val samples = repository.samples(id)
             repository.observe(id)
                 .collect { brew ->
-                    _uiState.update { it.copy(brew = brew, samples = samples, loading = false) }
+                    val recipe = brew?.recipeId?.let { recipes?.get(it) }
+                    _uiState.update { it.copy(brew = brew, samples = samples, loading = false, recipe = recipe) }
                 }
         }
     }

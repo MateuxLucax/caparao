@@ -65,8 +65,11 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.components.BrewChart
-import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.BrewHero
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
+import dev.mateux.caparao.ui.components.OverlapChart
+import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.components.RatioTarget
 import dev.mateux.caparao.ui.components.SystemBack
@@ -349,53 +352,33 @@ private fun SummaryStep(
             destructive = true,
         )
     }
+    val target = remember(state.recipe) { BrewTarget.of(state.recipe) }
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
-        val still = animationsOff()
-        val open = remember { Animatable(if (still) 1f else 0.85f) }
-        LaunchedEffect(Unit) { open.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-        Column(
-            Modifier.graphicsLayer { scaleX = open.value; scaleY = open.value; alpha = ((open.value - 0.85f) / 0.15f).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.large),
-        ) {
-            Text(stringResource(R.string.brew_saved), style = MaterialTheme.typography.headlineMedium)
-            if (brew.interrupted) {
-                Text(stringResource(R.string.brew_interrupted), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-            }
-            val espressoResult = brew.mode == BrewMode.ESPRESSO
-            BrewNumbers(brew, countUp = espressoResult)
-            if (espressoResult && state.curve.isNotEmpty()) {
-                BrewChart(
-                    state.curve,
-                    brew.durationMs,
-                    "${stringResource(R.string.brew_detail_weight)} (${stringResource(R.string.unit_grams)})",
-                    "${stringResource(R.string.brew_detail_flow)} (${stringResource(R.string.unit_grams_per_second)})",
-                    Modifier.fillMaxWidth().testTag("brew-curve"),
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        BrewHero(brew, target, title = stringResource(R.string.brew_saved))
+        if (brew.interrupted) StageNote(stringResource(R.string.brew_interrupted), color = MaterialTheme.colorScheme.error)
+        if (state.curve.isNotEmpty()) OverlapChart(state.curve, brew, target)
+        BrewTiles(brew, target)
+        TonalRow {
+            Column(Modifier.weight(1f).padding(vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(stringResource(R.string.brew_remind_to_rate), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.brew_rate_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = remindToRate, onCheckedChange = onRemindToRate, modifier = Modifier.testTag("remind-to-rate"))
+            Switch(checked = remindToRate, onCheckedChange = onRemindToRate, modifier = Modifier.padding(end = Spacing.small).testTag("remind-to-rate"))
         }
-        Spacer(Modifier.height(Spacing.small))
-        FilledTonalButton(
-            onClick = { onRateNow(brew) },
-            modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
-            shapes = ButtonDefaults.shapes(),
-        ) { Text(stringResource(R.string.brew_rate_now), style = MaterialTheme.typography.titleMedium) }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = true }, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)) { Text(stringResource(R.string.discard)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FilledTonalButton(
+                onClick = { onRateNow(brew) },
+                modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight),
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(R.string.brew_rate_now), style = MaterialTheme.typography.titleMedium) }
+            Button(onClick = onDone, modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.discard)) }
     }
 }
 

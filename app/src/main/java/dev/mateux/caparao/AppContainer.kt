@@ -181,6 +181,7 @@ class AppContainer(context: Context) {
                     uploads.brewDeleted(id)
                     ratingReminders.cancelForBrew(id)
                 },
+                recipes = recipes,
             )
         },
         brewRating = { brewId ->

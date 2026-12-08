@@ -63,7 +63,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         click(R.string.tab_brews)
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
         compose.onNode(hasText(" ${text(R.string.unit_grams)} →", substring = true)).performClick()
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithText(text(R.string.brew_rate)).performClick()
         waitFor(R.string.brew_taste)
         compose.onNodeWithText(text(taste)).performScrollTo().performClick()
@@ -84,14 +84,14 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithText(context.getString(R.string.suggestion_time_over, "03:21", 21, "02:30", "03:00")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.suggestion_taste_bitter)).assertIsDisplayed()
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.suggestion_notes, 2, 0, 2)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.suggestion_keeps_grind)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.suggestion_keeps_grind)).performScrollTo().assertIsDisplayed()
         click(R.string.suggestion_save)
         waitForSuggestionClosed()
         assertEquals(23, adjustment()?.grind)
         val history = runBlocking { adjustments.history("bag-1", "suggest").first() }.single()
         assertEquals(BagRecipeAdjustmentReason.SUGGESTION, history.reason)
         assertEquals("rated", history.brewId)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
     }
 
     @Test
@@ -128,7 +128,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithTag("suggestion-from").assertTextEquals("93 $c")
         compose.onNodeWithTag("suggestion-to").assertTextEquals("94 $c")
         compose.onNodeWithText(context.getString(R.string.suggestion_time_on, "02:45", "02:30", "03:00")).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.suggestion_keeps_temp)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.suggestion_keeps_temp)).performScrollTo().assertIsDisplayed()
         click(R.string.suggestion_save)
         waitForSuggestionClosed()
         assertEquals(94, adjustment()?.waterTempCelsius)
@@ -151,7 +151,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
     @Test
     fun onTargetAndBalancedMarksTheAdjustmentTuned() {
         rate(165, R.string.brew_taste_balanced)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithText(text(R.string.suggestion_title)).assertDoesNotExist()
         assertTrue(adjustment()?.tuned == true)
     }
@@ -176,7 +176,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
             )
         }
         openBrewAndRate(R.string.brew_taste_balanced)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onAllNodesWithText(text(R.string.suggestion_title)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.suggestion_tuned)).assertCountEquals(0)
         assertEquals(BagRecipeAdjustment("bag-1", "suggest", grind = 21, waterTempCelsius = 92, doseGrams = 21.0), adjustment())

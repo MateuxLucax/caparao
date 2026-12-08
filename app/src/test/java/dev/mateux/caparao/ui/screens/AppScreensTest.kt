@@ -368,6 +368,8 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.local_only), substring = true).assertExists()
         compose.onNodeWithText(brewRow).performClick()
 
+        compose.waitUntilAtLeastOneExists(hasTestTag("brew-detail"), 5_000)
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.delete)), 5_000)
         compose.onNodeWithText(text(R.string.delete)).performClick()
         compose.onNodeWithText(text(R.string.delete_brew_title)).assertExists()

@@ -1,6 +1,11 @@
 package dev.mateux.caparao.ui.brew
 
-import dev.mateux.caparao.ui.components.BrewNumbers
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onNodeWithTag
+import dev.mateux.caparao.ui.components.BrewHero
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
@@ -132,26 +137,12 @@ class BeansAndDoneTest {
     )
 
     @Test
-    fun theCountUpEndsOnTheSavedValueWithAnimationsOn() {
+    fun theSavedBrewShowsItsYieldRatioDoseAndTime() {
         val brew = espressoBrew(yieldGrams = 36.35)
-        compose.setContent { AppTheme { BrewNumbers(brew, countUp = true) } }
-        val yieldText = "${Format.grams(36.35, locale)} ${context.getString(R.string.unit_grams)}"
-        compose.waitUntilAtLeastOneExists(hasText(yieldText), 5_000)
-        compose.waitForIdle()
-        compose.onNodeWithText(yieldText).assertIsDisplayed()
-        assertEquals("36.4 g", yieldText.replace(',', '.'))
-        val ratio = context.getString(R.string.ratio_value, Format.ratio(brew.ratio, locale))
-        compose.onNodeWithText(ratio).assertIsDisplayed()
+        compose.setContent { AppTheme { Column { BrewHero(brew, BrewTarget()); BrewTiles(brew, BrewTarget()) } } }
+        compose.onNodeWithTag("brew-yield").assertTextContains(Format.grams(36.35, locale), substring = true)
+        compose.onNodeWithText(context.getString(R.string.ratio_value, Format.ratio(brew.ratio, locale))).assertIsDisplayed()
         compose.onNodeWithText("${Format.grams(18.0, locale)} ${context.getString(R.string.unit_grams)}").assertIsDisplayed()
         compose.onNodeWithText(Format.timer(27)).assertIsDisplayed()
-    }
-
-    @Test
-    fun theNumbersShowTheirFinalValuesWithAnimationsOff() {
-        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        val brew = espressoBrew(yieldGrams = 36.35)
-        compose.setContent { AppTheme { BrewNumbers(brew, countUp = true) } }
-        compose.waitForIdle()
-        compose.onNodeWithText("${Format.grams(36.35, locale)} ${context.getString(R.string.unit_grams)}").assertIsDisplayed()
     }
 }

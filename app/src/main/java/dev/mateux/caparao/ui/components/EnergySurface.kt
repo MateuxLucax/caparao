@@ -38,6 +38,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.model.BrewSample
+import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.ui.theme.EnergyHues
 import dev.mateux.caparao.ui.theme.LocalEnergyHues
 import dev.mateux.caparao.ui.theme.animationsOff
@@ -276,4 +277,21 @@ private fun DrawScope.drawTargetPill(
     drawRoundRect(if (reached) primary else surface, Offset(x, y), Size(w, h), radius)
     if (!reached) drawRoundRect(outline.copy(alpha = 0.25f), Offset(x, y), Size(w, h), radius, style = Stroke(1.dp.toPx()))
     drawText(text, topLeft = Offset(x + pad, y + (h - text.size.height) / 2))
+}
+
+private const val DEFAULT_POUR_GRAMS_PER_SECOND = 5.0
+
+fun planOf(steps: List<RecipeStep>): List<PlanPoint> {
+    var grams = 0.0
+    val points = mutableListOf<PlanPoint>()
+    steps.forEachIndexed { i, step ->
+        val target = step.targetWeightGrams?.takeIf { step.kind.pours && it > grams } ?: return@forEachIndexed
+        val flow = step.targetFlowGramsPerSecond?.takeIf { it > 0 } ?: DEFAULT_POUR_GRAMS_PER_SECOND
+        val end = steps.getOrNull(i + 1)?.targetAtMs?.takeIf { it > step.targetAtMs }
+            ?: (step.targetAtMs + ((target - grams) / flow * 1000).toLong())
+        points += PlanPoint(step.targetAtMs, grams)
+        points += PlanPoint(end, target)
+        grams = target
+    }
+    return points
 }

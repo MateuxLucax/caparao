@@ -275,6 +275,16 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         }
     }
 
+    protected fun waitForBrewDetail() {
+        compose.waitUntilAtLeastOneExists(hasTestTag("brew-detail"), 5_000)
+    }
+
+    protected fun deleteOpenBrew() {
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.delete)), 5_000)
+        compose.onNodeWithText(text(R.string.delete)).performClick()
+    }
+
     protected fun textMatching(pattern: Regex) =
         SemanticsMatcher("text matching $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }
 
@@ -315,7 +325,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
                     CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
                     clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
                 ) },
-            brewDetail = { id -> BrewDetailViewModel(id, brews) },
+            brewDetail = { id -> BrewDetailViewModel(id, brews, recipes = recipes) },
             brewRating = { id -> BrewRatingViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) },
             brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
             coffeeBag = { id -> CoffeeBagDetailViewModel(id, CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },

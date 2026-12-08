@@ -1,5 +1,21 @@
 package dev.mateux.caparao.ui.brews
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.components.EnergyHaze
+import dev.mateux.caparao.ui.components.GroupedRows
+import dev.mateux.caparao.ui.components.HazeState
+import dev.mateux.caparao.ui.components.HugeNumber
+import dev.mateux.caparao.ui.components.TonalRow
+import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,23 +101,42 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
             }
         },
     ) { padding ->
-        if (brew == null || recipe == null) return@Scaffold
+        val ready = brew != null && recipe != null
+        val still = animationsOff()
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.larger),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
-            val c = stringResource(R.string.unit_celsius)
-            val unit = if (state.field == SuggestedField.TEMPERATURE) " $c" else ""
-            Text(stringResource(headline(state)), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-            state.field?.let { field ->
-                val name = stringResource(if (field == SuggestedField.GRIND) R.string.recipe_grind else R.string.recipe_temp_short)
-                Proposal(name, "${state.from}$unit", "${state.to}$unit", onLess = { viewModel.step(-1) }, onMore = { viewModel.step(1) })
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("suggestion-card"),
+            ) {
+                EnergyHaze(if (ready) HazeState.DONE else HazeState.THINK, Modifier.fillMaxWidth().height(56.dp))
+                AnimatedVisibility(
+                    visible = ready,
+                    enter = if (still) EnterTransition.None else fadeIn(Motion.standard()) + slideInVertically(Motion.standard()) { it / 6 },
+                ) {
+                    if (brew == null || recipe == null) return@AnimatedVisibility
+                    Column(Modifier.padding(start = Spacing.larger, end = Spacing.larger, bottom = Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
+                        val c = stringResource(R.string.unit_celsius)
+                        val unit = if (state.field == SuggestedField.TEMPERATURE) " $c" else ""
+                        Text(
+                            stringResource(headline(state)),
+                            Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        state.field?.let { field ->
+                            val name = stringResource(if (field == SuggestedField.GRIND) R.string.recipe_grind else R.string.recipe_temp_short)
+                            Proposal(name, "${state.from}$unit", "${state.to}$unit", onLess = { viewModel.step(-1) }, onMore = { viewModel.step(1) })
+                        }
+                    }
+                }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(R.string.suggestion_why), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                Fact(timeFact(brew, recipe))
+            if (brew == null || recipe == null) return@Column
+            Text(stringResource(R.string.suggestion_why), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            val facts = buildList {
+                add(timeFact(brew, recipe))
                 brew.taste?.let {
-                    Fact(
+                    add(
                         stringResource(
                             when (it) {
                                 BrewTaste.SOUR -> R.string.suggestion_taste_sour
@@ -111,7 +146,10 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
                         ),
                     )
                 }
-                if (state.bagNotes > 0) Fact(pluralStringResource(R.plurals.suggestion_notes, state.bagNotes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
+                if (state.bagNotes > 0) add(pluralStringResource(R.plurals.suggestion_notes, state.bagNotes, brew.tastingNotesFound.size.coerceAtMost(state.bagNotes), state.bagNotes))
+            }
+            GroupedRows {
+                facts.forEachIndexed { i, fact -> Fact(fact, i, facts.size) }
             }
             Text(
                 stringResource(
@@ -159,24 +197,14 @@ private fun timeFact(brew: Brew, recipe: Recipe): String {
 @Composable
 private fun Proposal(name: String, from: String, to: String, onLess: () -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.large).padding(horizontal = Spacing.large, vertical = Spacing.larger),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(from, Modifier.testTag("suggestion-from"), style = MaterialTheme.typography.headlineMedium, color = colors.onSurfaceVariant)
-        Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null, Modifier.padding(horizontal = Spacing.medium).size(24.dp), tint = colors.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(from, Modifier.testTag("suggestion-from"), style = MaterialTheme.typography.headlineSmall, color = colors.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null, Modifier.padding(horizontal = Spacing.small).size(20.dp), tint = colors.onSurfaceVariant)
+        HugeNumber(to, null, Modifier.weight(1f).testTag("suggestion-to").semantics { contentDescription = "$name $to" }, size = 48.sp, color = colors.primary)
         FilledTonalIconButton(onClick = onLess, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name))
         }
-        Text(
-            to,
-            Modifier.widthIn(min = 96.dp).padding(horizontal = Spacing.extraSmall).testTag("suggestion-to").semantics { contentDescription = "$name $to" },
-            style = MaterialTheme.typography.displaySmall,
-            color = colors.primary,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+        Spacer(Modifier.width(Spacing.small))
         FilledTonalIconButton(onClick = onMore, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name))
         }
@@ -184,10 +212,9 @@ private fun Proposal(name: String, from: String, to: String, onLess: () -> Unit,
 }
 
 @Composable
-private fun Fact(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Fact(text: String, index: Int, count: Int) {
+    TonalRow(index = index, count = count) {
         Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(Spacing.small))
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Text(text, Modifier.weight(1f).padding(vertical = Spacing.small), style = MaterialTheme.typography.bodyLarge)
     }
 }

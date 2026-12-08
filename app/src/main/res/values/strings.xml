@@ -631,4 +631,12 @@
         <item quantity="one">Filled %1$d field from the label</item>
         <item quantity="other">Filled %1$d fields from the label</item>
     </plurals>
+    <string name="brew_hero_drink">of drink in %1$s</string>
+    <string name="brew_hero_water">of water in %1$s</string>
+    <string name="brew_hero_target">target %1$s</string>
+    <string name="brew_hero_first_drop">first drop %1$s</string>
+    <string name="brew_chart_target">%1$s from the target weight and %2$s from the target time</string>
+    <string name="brew_chart_free">%1$s in %2$s, no target to compare</string>
+    <string name="more_options">More options</string>
+    <string name="brew_rating_none">Not rated yet</string>
 </resources>

@@ -76,11 +76,11 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         }
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
         row(250.0).performTouchInput { longClick() }
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
         row(250.0).performClick()
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithText(text(R.string.brew_notes)).assertExists()
         compose.waitForIdle()
     }

@@ -56,7 +56,6 @@ val Figure = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold, fo
 
 val WeightReadout = TextStyle(fontSize = 64.sp)
 val WeightReadoutLarge = TextStyle(fontSize = 120.sp)
-val ChartLabel = TextStyle(fontSize = 11.sp)
 val GuideLabel = TextStyle(letterSpacing = 0.sp)
 
 private val flexCache = mutableMapOf<Pair<Int, Int>, FontFamily>()

@@ -110,7 +110,7 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
         compose.onAllNodes(hasText(" ${text(R.string.unit_grams)} →", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.waitForIdle()
     }
 
