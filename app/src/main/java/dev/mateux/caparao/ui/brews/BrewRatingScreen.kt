@@ -1,5 +1,34 @@
 package dev.mateux.caparao.ui.brews
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.components.CookieBadge
+import dev.mateux.caparao.ui.components.EnergyHeader
+import kotlin.math.roundToInt
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,13 +96,7 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
     }
     Scaffold(
         topBar = {
-            AppTopBar(
-                title = stringResource(R.string.brew_how_was_it),
-                onBack = onClose,
-                subtitle = state.brew?.let { brew ->
-                    listOfNotNull(brew.coffee, brew.recipeName ?: stringResource(R.string.free_brew), Format.dateTime(brew.startedAt, locale)).joinToString(" · ")
-                },
-            )
+            AppTopBar(title = null, onBack = onClose)
         },
         bottomBar = {
             if (!state.loading && state.brew != null) {
@@ -107,19 +130,14 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.extraLarge),
             ) {
+                EnergyHeader(
+                    listOfNotNull(brew.coffee, brew.recipeName ?: stringResource(R.string.free_brew), Format.time(brew.startedAt, locale)).joinToString(" · "),
+                    stringResource(R.string.brew_how_was_it),
+                    Modifier.semantics { heading() },
+                    titleSize = 32.sp,
+                )
                 BrewFacts(brew, locale)
-                Section(R.string.brew_taste) {
-                    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-                        val tastes = listOf(
-                            BrewTaste.SOUR to R.string.brew_taste_sour,
-                            BrewTaste.BALANCED to R.string.brew_taste_balanced,
-                            BrewTaste.BITTER to R.string.brew_taste_bitter,
-                        )
-                        tastes.forEachIndexed { index, (taste, label) ->
-                            TasteButton(stringResource(label), state.taste == taste, index, tastes.size, Modifier.weight(1f)) { viewModel.setTaste(taste) }
-                        }
-                    }
-                }
+                Section(R.string.brew_taste) { TasteSlider(state.taste, viewModel::setTaste) }
                 if (state.bagTastingNotes.isNotEmpty()) {
                     Section(R.string.brew_tasting_notes_found) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
@@ -128,13 +146,24 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                                     selected = note in state.tastingNotesFound,
                                     onClick = { viewModel.toggleTastingNote(note) },
                                     label = { Text(note) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
                                 )
                             }
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    BrewRating(state.rating, viewModel::setRating)
+                BrewRating(state.rating, viewModel::setRating)
+                var writing by rememberSaveable { mutableStateOf(false) }
+                if (state.notes.isBlank() && !writing) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { writing = true }) {
+                        Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.brew_add_notes), Modifier.padding(start = Spacing.small))
+                    }
+                } else {
                     OutlinedTextField(
                         value = state.notes,
                         onValueChange = viewModel::setNotes,
@@ -142,9 +171,56 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
                         label = { Text(stringResource(R.string.brew_notes)) },
                         minLines = 3,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        shape = MaterialTheme.shapes.medium,
+                        shape = RoundedCornerShape(18.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+private val Tastes = listOf(
+    BrewTaste.SOUR to R.string.brew_taste_sour,
+    BrewTaste.BALANCED to R.string.brew_taste_balanced,
+    BrewTaste.BITTER to R.string.brew_taste_bitter,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TasteSlider(taste: BrewTaste?, onTaste: (BrewTaste) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val index = Tastes.indexOfFirst { it.first == taste }
+    val words = if (index >= 0) stringResource(Tastes[index].second) else stringResource(R.string.brew_taste_unset)
+    val haptic = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        val shown = if (index >= 0) index.toFloat() else 1f
+        val sliderState = remember { SliderState(shown, steps = 1, trackRange = 0f..2f) }
+        SideEffect { sliderState.value = shown }
+        Slider(
+            state = sliderState,
+            onValueChange = { v: Float ->
+                val next = Tastes[v.roundToInt().coerceIn(0, 2)].first
+                if (next != taste) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onTaste(next) }
+            },
+            modifier = Modifier.fillMaxWidth().testTag("taste-slider").semantics { stateDescription = words },
+            thumb = { _: SliderState ->
+                CookieBadge(
+                    "",
+                    size = 36.dp,
+                    container = if (index >= 0) colors.primary else colors.surfaceContainerHighest,
+                )
+            },
+            track = { sliderState: SliderState -> SliderDefaults.Track(sliderState = sliderState) },
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Tastes.forEachIndexed { i, (value, label) ->
+                Text(
+                    stringResource(label),
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onTaste(value) }.padding(vertical = Spacing.small),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (i == index) FontWeight.SemiBold else FontWeight.Normal),
+                    color = if (i == index) colors.primary else colors.onSurfaceVariant,
+                    textAlign = when (i) { 0 -> TextAlign.Start; 1 -> TextAlign.Center; else -> TextAlign.End },
+                )
             }
         }
     }
@@ -153,32 +229,15 @@ fun BrewRatingScreen(viewModel: BrewRatingViewModel, onSuggest: () -> Unit = {},
 @Composable
 private fun Section(title: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         content()
-    }
-}
-
-@Composable
-private fun TasteButton(label: String, selected: Boolean, index: Int, count: Int, modifier: Modifier, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val outer = CornerSize(50)
-    val inner = MaterialTheme.shapes.small.topStart
-    val start = if (index == 0) outer else inner
-    val end = if (index == count - 1) outer else inner
-    val shape = RoundedCornerShape(start, end, end, start)
-    val container by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHigh, label = "taste")
-    Box(
-        modifier.height(56.dp).clip(shape).background(container).selectable(selected, role = Role.RadioButton, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = MaterialTheme.typography.titleMedium, color = if (selected) colors.onPrimary else colors.onSurface, maxLines = 1)
     }
 }
 
 @Composable
 private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
     val g = stringResource(R.string.unit_grams)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Fact(R.string.label_time, Format.timer((brew.durationMs / 1000).toInt()), Modifier.weight(1f))
         Fact(if (brew.mode == BrewMode.ESPRESSO) R.string.label_yield else R.string.label_water, "${Format.grams(brew.yieldGrams, locale)} $g", Modifier.weight(1f))
         brew.grind?.takeIf { it.isNotBlank() }?.let { Fact(R.string.recipe_grind, it, Modifier.weight(1f)) }
@@ -191,7 +250,7 @@ private fun Fact(label: Int, value: String, modifier: Modifier) {
     LabeledValue(
         stringResource(label),
         value,
-        modifier.background(colors.surfaceContainer, MaterialTheme.shapes.medium).padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        modifier.fillMaxHeight().background(colors.surfaceContainer, RoundedCornerShape(18.dp)).padding(horizontal = Spacing.large, vertical = Spacing.medium),
         labelStyle = MaterialTheme.typography.labelSmall,
         valueStyle = MaterialTheme.typography.titleMedium,
         maxLines = 1,

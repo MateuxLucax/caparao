@@ -184,13 +184,21 @@ class RecipeEditorViewModelTest {
     }
 
     @Test
-    fun timelineMarksStepStartsAndTheIdealEnd() {
+    fun thePlanDrawingFollowsTheStepsAndSkipsWaits() {
         val form = RecipeForm.new(BrewMode.FILTER).copy(
-            maxTime = "2:50",
-            steps = listOf(StepForm(StepKind.BLOOM, "40", "0:00"), StepForm(StepKind.POUR, "300", "0:30")),
+            steps = listOf(StepForm(StepKind.BLOOM, "40", "0:00"), StepForm(StepKind.WAIT, start = "0:30"), StepForm(StepKind.POUR, "300", "0:45", "5")),
         )
-        assertEquals(listOf(0L, 30_000L, 170_000L), timelineMarks(form))
-        assertEquals(listOf(0L, 30_000L), timelineMarks(form.copy(maxTime = "")))
+        val plan = formPlan(form)
+        assertEquals(listOf(0.0, 40.0, 40.0, 300.0), plan.map { it.grams })
+        assertEquals(45_000L, plan[2].atMs)
+        assertEquals(97_000L, plan[3].atMs)
+    }
+
+    @Test
+    fun steppingANumberKeepsOneDecimalAndNeverGoesNegative() {
+        assertEquals("16.5", nudge("16", 0.5, Locale.US))
+        assertEquals("2.1", nudge("2", 0.1, Locale.US))
+        assertEquals("0", nudge("", -1.0, Locale.US))
     }
 
     @Test

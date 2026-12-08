@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelectable
@@ -85,6 +86,8 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.tab_recipes)
         compose.waitForIdle()
         compose.onNodeWithContentDescription(text(R.string.new_recipe)).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-method"), 5_000)
+        compose.onNodeWithTag("recipe-method").performClick()
         waitFor(R.string.mode_espresso)
         compose.waitForIdle()
     }
@@ -114,11 +117,11 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.tab_recipes)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
         compose.onNodeWithText(text(R.string.recipe_ideal_time)).assertIsDisplayed()
         compose.onNodeWithText("2:00").assertIsDisplayed()
         compose.onNodeWithText("2:30").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.save)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.recipe_save)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.step_summary_weight, "45") + " · 0:00").assertIsDisplayed()
     }
 
@@ -130,8 +133,8 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithContentDescription(text(R.string.recipe_grind_decrease), useUnmergedTree = true).performClick()
         compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_grind)), useUnmergedTree = true).assertTextContains("0")
         compose.onNodeWithContentDescription(text(R.string.recipe_grind_increase), useUnmergedTree = true).performClick()
-        compose.onNodeWithText(text(R.string.save)).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText(text(R.string.recipe_save)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("recipe-editor")).fetchSemanticsNodes().isEmpty() }
         assertEquals(1, recipes.get(BuiltInRecipes.V60_ID)?.grind)
     }
 
@@ -142,7 +145,7 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
         compose.waitUntilAtLeastOneExists(hasText("French press"), 5_000)
         compose.onNode(hasText("French press")).performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
         compose.onAllNodesWithText(text(R.string.step_bloom)).onFirst().performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_stir)), 5_000)
         compose.onNodeWithText(text(R.string.step_sheet_title, 1)).assertIsDisplayed()
@@ -154,8 +157,8 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.tab_recipes)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
-        click(R.string.add_step)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
+        compose.onNodeWithText(text(R.string.add_step)).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 4)), 5_000)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.step_start))).assertTextContains("1:30")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.step_weight))).performTextReplacement("300")
@@ -173,13 +176,13 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.tab_recipes)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
         compose.onNodeWithText(text(R.string.step_summary_weight, "90") + " · 0:30").performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.step_sheet_title, 2)), 5_000)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.step_weight))).performTextReplacement("40")
         click(R.string.done)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.step_sheet_title, 2)).fetchSemanticsNodes().isEmpty() }
-        click(R.string.save)
+        click(R.string.recipe_save)
 
         val message = text(R.string.recipe_error_step_pour_above, "45")
         compose.waitUntilAtLeastOneExists(hasText(message), 5_000)
@@ -188,14 +191,36 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         val secondStep = compose.onNodeWithText(text(R.string.step_summary_weight, "40") + " · 0:30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
         val thirdStep = compose.onNodeWithText(text(R.string.step_summary_weight, "250") + " · 1:00", useUnmergedTree = true).getUnclippedBoundsInRoot().top
         assertTrue("The error sits on the second step", top >= secondStep && top < thirdStep)
-        compose.onNodeWithText(text(R.string.recipe_name)).assertExists()
+        compose.onNodeWithTag("recipe-editor").assertExists()
+    }
+
+    @Test
+    fun ratioAndWaterStayLinkedInEveryMode() {
+        openV60Editor()
+        val ratio = text(R.string.recipe_ratio)
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_dose))).performTextReplacement("20")
+        compose.onNode(hasSetTextAction() and hasContentDescription(ratio)).performTextReplacement("15")
+        compose.onNodeWithTag("recipe-water").assertTextEquals("${Format.grams(300.0, locale)} ${text(R.string.unit_ml)}")
+        compose.onNodeWithContentDescription(context.getString(R.string.adjustment_more, ratio)).performClick()
+        compose.onNodeWithTag("recipe-water").assertTextEquals("${Format.grams(310.0, locale)} ${text(R.string.unit_ml)}")
+        tapBack()
+        click(R.string.discard)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("recipe-editor")).fetchSemanticsNodes().isEmpty() }
+
+        click(R.string.mode_espresso)
+        compose.onNodeWithContentDescription(text(R.string.new_recipe)).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_dose))).performTextReplacement("18")
+        compose.onNode(hasSetTextAction() and hasContentDescription(ratio)).performTextReplacement("2")
+        compose.onNodeWithContentDescription(context.getString(R.string.adjustment_more, ratio)).performClick()
+        compose.onNodeWithTag("recipe-water").assertTextEquals("${Format.grams(37.8, locale)} ${text(R.string.unit_grams)}")
     }
 
     @Test
     fun untouchedRecipeEditorBackClosesAtOnce() {
         openV60Editor()
         tapBack()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("recipe-editor")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(text(R.string.discard_changes_title)).assertDoesNotExist()
     }
 
@@ -209,11 +234,11 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.discard)).assertIsDisplayed()
         click(R.string.cancel)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.discard_changes_title)).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText(text(R.string.recipe_name)).assertIsDisplayed()
+        compose.onNodeWithTag("recipe-editor").assertIsDisplayed()
         tapBack()
         waitFor(R.string.discard_changes_title)
         click(R.string.discard)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.recipe_name)).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("recipe-editor")).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

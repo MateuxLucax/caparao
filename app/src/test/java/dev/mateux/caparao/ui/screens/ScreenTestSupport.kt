@@ -375,7 +375,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         click(R.string.tab_recipes)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
     }
 
     protected fun seedCoffeeBags() {

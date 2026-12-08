@@ -289,6 +289,12 @@
     <string name="step_sheet_title">Etapa %1$d</string>
     <string name="step_summary_weight">até %1$s g</string>
     <string name="recipe_notes">Notas</string>
+    <string name="recipe_eyebrow">Receita</string>
+    <string name="recipe_save">Salvar receita</string>
+    <string name="recipe_water_caption">de água</string>
+    <string name="recipe_yield_caption">de bebida</string>
+    <string name="recipe_add_note">Adicionar nota</string>
+    <string name="recipe_error_method">Escolha um método</string>
     <string name="recipe_steps">Etapas</string>
     <string name="step_bloom">Bloom</string>
     <string name="step_pour">Despejo</string>
@@ -398,6 +404,8 @@
     <string name="rating_reminder_permission_text">Para lembrar você de avaliar este preparo.</string>
     <string name="rating_reminder_allow_notifications">Permitir notificações</string>
     <string name="rating_reminder_not_now">Agora não</string>
+    <string name="brew_add_notes">Adicionar anotações</string>
+    <string name="brew_taste_unset">Não definido</string>
     <string name="brew_how_was_it">Como ficou?</string>
     <string name="brew_taste">Sabor</string>
     <string name="brew_taste_sour">Azedo</string>
@@ -611,6 +619,22 @@
     <string name="coffee_save_now">Salvar agora</string>
     <string name="coffee_step_coffee_text">Só nome e torrefação são obrigatórios.</string>
     <string name="coffee_step_origin_title">De onde ele vem?</string>
+    <string name="coffee_step_eyebrow">%1$s · %2$d de %3$d</string>
+    <string name="coffee_optional">opcional</string>
+    <string name="coffee_add_farm">Adicionar fazenda</string>
+    <string name="coffee_add_other_note">Adicionar outra nota</string>
+    <string name="coffee_add_note">Adicionar anotação</string>
+    <string name="coffee_roast_today">Hoje</string>
+    <string name="coffee_roast_yesterday">Ontem</string>
+    <string name="coffee_roast_pick">Escolher data</string>
+    <string name="coffee_arabica">Arábica</string>
+    <string name="coffee_robusta">Robusta</string>
+    <string name="coffee_caffeine_per_gram">Cerca de %1$s mg de cafeína por grama</string>
+    <plurals name="coffee_roasted_days_ago">
+        <item quantity="one">Torrado há %1$d dia</item>
+        <item quantity="many">Torrado há %1$d dias</item>
+        <item quantity="other">Torrado há %1$d dias</item>
+    </plurals>
     <string name="coffee_step_optional">Opcional</string>
     <string name="coffee_step_bag_title">Sobre o pacote</string>
     <string name="coffee_step_tasting_title">Qual é o sabor?</string>

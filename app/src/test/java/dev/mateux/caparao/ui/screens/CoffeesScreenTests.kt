@@ -138,8 +138,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.coffee_step_origin_title)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).performScrollTo().performTextReplacement("Alta")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).assertTextContains("Alta")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).performScrollTo().performTextReplacement("3001")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).assertTextContains("")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_altitude))).performScrollTo().performTextReplacement("3001")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_altitude))).assertTextContains("")
     }
 
     @Test
@@ -170,7 +170,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.coffee_step_origin_title)
         compose.onNodeWithTag("coffee-skip").performClick()
         waitFor(R.string.coffee_step_bag_title)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("250")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).assertTextContains("250")
         compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
         compose.onNodeWithTag("coffee-next").performClick()
         waitFor(R.string.coffee_step_tasting_title)
@@ -225,9 +225,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Café Aurora")
         compose.onNodeWithTag("coffee-segment-bag").performClick()
         waitFor(R.string.coffee_step_bag_title)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("340")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).assertTextContains("340")
         compose.onNodeWithText(context.getString(R.string.coffee_weight_from_roaster, "Café Aurora")).assertIsDisplayed()
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).performTextReplacement("1000")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).performTextReplacement("1000")
         compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
     }
 
@@ -422,6 +422,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("coffee-segment-tasting").performClick()
         waitFor(R.string.coffee_step_tasting_title)
 
+        compose.onNodeWithText(text(R.string.coffee_add_other_note)).performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_tasting_notes)))
             .performScrollTo().performTextReplacement("Blueberry")
         compose.onNodeWithContentDescription(text(R.string.coffee_add_tasting_note)).performScrollTo().performClick()

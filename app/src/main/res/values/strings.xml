@@ -295,6 +295,12 @@
     <string name="step_sheet_title">Step %1$d</string>
     <string name="step_summary_weight">to %1$s g</string>
     <string name="recipe_notes">Notes</string>
+    <string name="recipe_eyebrow">Recipe</string>
+    <string name="recipe_save">Save recipe</string>
+    <string name="recipe_water_caption">of water</string>
+    <string name="recipe_yield_caption">of drink</string>
+    <string name="recipe_add_note">Add note</string>
+    <string name="recipe_error_method">Choose a method</string>
     <string name="recipe_steps">Steps</string>
     <string name="step_bloom">Bloom</string>
     <string name="step_pour">Pour</string>
@@ -404,6 +410,8 @@
     <string name="rating_reminder_permission_text">To remind you to rate this brew.</string>
     <string name="rating_reminder_allow_notifications">Allow notifications</string>
     <string name="rating_reminder_not_now">Not now</string>
+    <string name="brew_add_notes">Add notes</string>
+    <string name="brew_taste_unset">Not set</string>
     <string name="brew_how_was_it">How was it?</string>
     <string name="brew_taste">Taste</string>
     <string name="brew_taste_sour">Sour</string>
@@ -618,6 +626,21 @@
     <string name="coffee_save_now">Save now</string>
     <string name="coffee_step_coffee_text">Only name and roaster are required.</string>
     <string name="coffee_step_origin_title">Where is it from?</string>
+    <string name="coffee_step_eyebrow">%1$s · %2$d of %3$d</string>
+    <string name="coffee_optional">optional</string>
+    <string name="coffee_add_farm">Add farm</string>
+    <string name="coffee_add_other_note">Add another note</string>
+    <string name="coffee_add_note">Add note</string>
+    <string name="coffee_roast_today">Today</string>
+    <string name="coffee_roast_yesterday">Yesterday</string>
+    <string name="coffee_roast_pick">Pick a date</string>
+    <string name="coffee_arabica">Arabica</string>
+    <string name="coffee_robusta">Robusta</string>
+    <string name="coffee_caffeine_per_gram">About %1$s mg of caffeine per gram</string>
+    <plurals name="coffee_roasted_days_ago">
+        <item quantity="one">Roasted %1$d day ago</item>
+        <item quantity="other">Roasted %1$d days ago</item>
+    </plurals>
     <string name="coffee_step_optional">Optional</string>
     <string name="coffee_step_bag_title">About the bag</string>
     <string name="coffee_step_tasting_title">How does it taste?</string>

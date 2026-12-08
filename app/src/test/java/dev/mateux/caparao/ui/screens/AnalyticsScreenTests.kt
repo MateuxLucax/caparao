@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -154,8 +155,8 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         click(R.string.edit)
         compose.waitUntilAtLeastOneExists(hasTestTag("coffee-segment-bag"), 5_000)
         compose.onNodeWithTag("coffee-segment-bag").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_caffeine)), 5_000)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_caffeine))).performTextReplacement("20")
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_robusta)) and isToggleable(), 5_000)
+        compose.onNode(hasText(text(R.string.coffee_robusta)) and isToggleable()).performScrollTo().performClick()
         click(R.string.save)
         compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).get("robusta")?.caffeineMgPerGram } == 20 }
         assertEquals(20, runBlocking { CoffeeBagRepository(db.coffeeBags()).get("robusta")!!.caffeineMgPerGram })
