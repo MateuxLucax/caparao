@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.coffees
 import dev.mateux.caparao.ui.components.TonalRow
+import dev.mateux.caparao.ui.components.StatTile
 import dev.mateux.caparao.ui.components.Subline
 import dev.mateux.caparao.ui.components.ModeBadge
 import dev.mateux.caparao.ui.components.LiquidLevel
@@ -345,11 +346,11 @@ private fun BagLevel(
 private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
     Column(Modifier.fillMaxWidth().testTag("coffee-summary"), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            bag.averageRating?.let { Tile(R.string.coffee_summary_rating, Format.oneDecimal(it, locale)) }
-            Tile(R.string.tab_brews, bag.brewCount.toString())
+            bag.averageRating?.let { StatTile(stringResource(R.string.coffee_summary_rating), Format.oneDecimal(it, locale)) }
+            StatTile(stringResource(R.string.tab_brews), bag.brewCount.toString())
             summary.tendency?.let {
-                Tile(
-                    R.string.brew_taste,
+                StatTile(
+                    stringResource(R.string.brew_taste),
                     stringResource(
                         when (it) {
                             BrewTaste.SOUR -> R.string.coffee_tends_sour
@@ -376,18 +377,6 @@ private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RowScope.Tile(@StringRes label: Int, value: String) {
-    Column(
-        Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(18.dp))
-            .padding(Spacing.large).semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
-    ) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge.merge(Figure), color = MaterialTheme.colorScheme.primary)
     }
 }
 

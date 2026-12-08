@@ -1,5 +1,8 @@
 package dev.mateux.caparao.ui.screens
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasTestTag
@@ -62,16 +65,34 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         linkBrew("analytics-brew", "robusta", 18.0)
         open("press-ramp", 38_300)
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
-        compose.onNodeWithText(text(R.string.analytics_this_week)).assertIsDisplayed()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_about_mg, 360)), 5_000)
+        compose.onNodeWithText(text(R.string.analytics_this_week)).assertExists()
+        compose.waitUntilAtLeastOneExists(hasText("360 ${text(R.string.unit_mg)}"), 5_000)
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).assertIsDisplayed()
     }
 
-    @Test fun bedtimeEstimateShowsValuesAndOverLimitAndHidesChartWithoutBrews() {
+    @Test fun aDayWithoutCoffeeSaysSoAndStartsABrewFromHome() {
         open("press-ramp", 38_300)
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
         compose.onNodeWithText(text(R.string.analytics_nothing_today)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Caffeine through the day").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.analytics_empty_line)).assertIsDisplayed()
+        compose.onNodeWithTag("caffeine-now").assertTextContains("0", substring = true)
+        compose.onAllNodes(hasContentDescription(text(R.string.analytics_over_50), substring = true)).assertCountEquals(0)
+        compose.onNodeWithText(text(R.string.analytics_widget_start_brew)).performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("live-weight"), 5_000)
+    }
+
+    @Test fun aDayWithCoffeeSummarisesTheChartAndCountsTheWeek() {
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
+        linkBrew("analytics-brew", "robusta", 18.0)
+        open("press-ramp", 38_300)
+        compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_caffeine_now)), 5_000)
+        val bedtime = text(R.string.analytics_chart_summary).substringBefore("%1")
+        compose.onNode(hasContentDescription(bedtime, substring = true)).assertExists()
+        val today = java.time.LocalDate.now().dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, context.resources.configuration.locales[0])
+        compose.onNodeWithTag("week-days").assert(hasContentDescription("$today 1", substring = true))
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.week_brews, 1, 1)).assertExists()
     }
 
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -85,7 +106,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.onNode(analyticsTab).assertIsDisplayed()
     }
 
-    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
     @Test fun navigationBarStaysWhenTheChartLeavesLessThanTheBarToScroll() {
         val now = System.currentTimeMillis()
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
@@ -93,7 +114,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         open("press-ramp", 38_300)
         val analyticsTab = hasText(text(R.string.tab_analytics)) and isSelectable()
         compose.onNode(analyticsTab).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_about_mg, 360)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("360 ${text(R.string.unit_mg)}"), 5_000)
         repeat(3) {
             compose.onNodeWithText(text(R.string.analytics_this_week)).performTouchInput { swipe(center, center - Offset(0f, 600f)) }
             compose.waitForIdle()

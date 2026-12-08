@@ -263,12 +263,15 @@
     <string name="tab_recipes">Recipes</string>
     <string name="coffee_caffeine">Caffeine (mg per gram)</string>
     <string name="coffee_caffeine_hint">Estimate for this coffee. Use 10 mg/g for arabica and about 20 mg/g for robusta.</string>
+    <string name="analytics_today_eyebrow">Today · now %1$s</string>
+    <string name="analytics_caffeine_now">Caffeine now</string>
+    <string name="analytics_caffeine_short">Caffeine</string>
+    <string name="analytics_empty_line">Empty cup, clear head.</string>
+    <string name="analytics_chart_summary">Caffeine through the day: about %1$d mg now and about %2$d mg at bedtime. %3$s.</string>
     <string name="analytics_this_week">This week</string>
     <string name="analytics_last_week">Last week</string>
     <string name="analytics_brews">Brews</string>
     <string name="analytics_coffee">Coffee</string>
-    <string name="analytics_caffeine">Estimated caffeine</string>
-    <string name="analytics_today">Today</string>
     <string name="analytics_about_mg">About %1$d mg</string>
     <string name="analytics_bedtime">Bedtime</string>
     <string name="analytics_caffeine_left">At bedtime: about %1$d mg</string>
@@ -276,8 +279,6 @@
     <string name="analytics_over_50">Over 50 mg at bedtime</string>
     <string name="analytics_nothing_today">Nothing today yet</string>
     <string name="analytics_estimate_note">Caffeine amounts are estimates, not medical advice.</string>
-    <string name="analytics_chart_description">Caffeine through the day. At bedtime: about %1$d mg. %2$s.</string>
-    <string name="analytics_chart_reference">50 mg reference line.</string>
     <string name="recipe_add_short">Recipe</string>
     <string name="recipe_not_brewed">Not brewed yet</string>
     <string name="recipe_brew">Brew</string>
@@ -472,6 +473,7 @@
     <string name="ratio_more">More water</string>
     <string name="water_field">Water in ml</string>
     <string name="espresso_window">%1$s–%2$s s</string>
+    <string name="unit_mg" translatable="false">mg</string>
     <string name="unit_ml">ml</string>
     <string name="tab_coffees">Coffees</string>
     <string name="coffees_eyebrow">On the shelf</string>

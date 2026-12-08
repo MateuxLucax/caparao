@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.components
 
+import dev.mateux.caparao.ui.theme.Figure
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -142,5 +144,18 @@ fun ValueRow(
     TonalRow(modifier, index = index, count = count, onClick = onClick) {
         Text(label, Modifier.weight(1f).padding(vertical = Spacing.small), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, Modifier.padding(end = Spacing.small), style = MaterialTheme.typography.titleMedium.merge(TabularFlex), color = valueColor, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+fun RowScope.StatTile(label: String, value: String, modifier: Modifier = Modifier, note: String? = null) {
+    Column(
+        modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(18.dp))
+            .padding(Spacing.large).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge.merge(Figure), color = MaterialTheme.colorScheme.primary)
+        note?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

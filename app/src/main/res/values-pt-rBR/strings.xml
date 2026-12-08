@@ -259,12 +259,15 @@
     <string name="tab_recipes">Receitas</string>
     <string name="coffee_caffeine">Cafeína (mg por grama)</string>
     <string name="coffee_caffeine_hint">Estimativa para este café. Use 10 mg/g para arábica e cerca de 20 mg/g para robusta.</string>
+    <string name="analytics_today_eyebrow">Hoje · agora %1$s</string>
+    <string name="analytics_caffeine_now">Cafeína agora</string>
+    <string name="analytics_caffeine_short">Cafeína</string>
+    <string name="analytics_empty_line">Xícara vazia, cabeça fresca.</string>
+    <string name="analytics_chart_summary">Cafeína ao longo do dia: cerca de %1$d mg agora e cerca de %2$d mg na hora de dormir. %3$s.</string>
     <string name="analytics_this_week">Esta semana</string>
     <string name="analytics_last_week">Semana passada</string>
     <string name="analytics_brews">Preparos</string>
     <string name="analytics_coffee">Café</string>
-    <string name="analytics_caffeine">Cafeína estimada</string>
-    <string name="analytics_today">Hoje</string>
     <string name="analytics_about_mg">Cerca de %1$d mg</string>
     <string name="analytics_bedtime">Hora de dormir</string>
     <string name="analytics_caffeine_left">Na hora de dormir: cerca de %1$d mg</string>
@@ -272,8 +275,6 @@
     <string name="analytics_over_50">Mais de 50 mg na hora de dormir</string>
     <string name="analytics_nothing_today">Nenhum preparo hoje ainda</string>
     <string name="analytics_estimate_note">A quantidade de cafeína é uma estimativa, não uma orientação médica.</string>
-    <string name="analytics_chart_description">Cafeína ao longo do dia. Na hora de dormir: cerca de %1$d mg. %2$s.</string>
-    <string name="analytics_chart_reference">Linha de referência de 50 mg.</string>
     <string name="recipe_add_short">Receita</string>
     <string name="recipe_not_brewed">Ainda sem preparos</string>
     <string name="recipe_brew">Preparar</string>

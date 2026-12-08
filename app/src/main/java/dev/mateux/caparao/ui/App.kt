@@ -491,7 +491,7 @@ private fun Tabs(
                 )
                 Tab.COFFEES -> CoffeesScreen(viewModel(factory = viewModelFactory), onOpen = onCoffee, onAdd = onCoffeeAdd, modifier = modifier)
                 Tab.BREWS -> BrewsScreen(viewModel(factory = viewModelFactory), actions, onOpen = { onOpen(it.id) }, onRate = { onRate(it.id) }, onOpenSettings = onSettingsHome, modifier = modifier)
-                Tab.ANALYTICS -> AnalyticsScreen(viewModel(factory = viewModelFactory), modifier)
+                Tab.ANALYTICS -> AnalyticsScreen(viewModel(factory = viewModelFactory), modifier, onStartBrew = { tab = Tab.HOME })
             }
         }
     }
