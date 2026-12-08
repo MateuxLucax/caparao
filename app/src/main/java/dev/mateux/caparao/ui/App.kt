@@ -481,7 +481,7 @@ private fun Tabs(
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         AnimatedContent(tab, transitionSpec = { Motion.fadeThrough() }, label = "tab") { shown ->
             when (shown) {
-                Tab.HOME -> HomeScreen(scale, actions, onBrew, modifier)
+                Tab.HOME -> HomeScreen(scale, actions, onBrew, modifier, onRate = onRate)
                 Tab.RECIPES -> RecipesScreen(
                     viewModel(factory = viewModelFactory),
                     onOpen = { onRecipe(RecipeEditorViewModel.Target.Edit(it.id)) },

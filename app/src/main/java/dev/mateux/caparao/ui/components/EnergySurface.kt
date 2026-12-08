@@ -109,6 +109,7 @@ fun EnergyBrewSurface(
     elapsedMs: Long = curve.lastOrNull()?.atMs ?: 0L,
     mark: Double = target,
     markLabel: String? = null,
+    showMark: Boolean = true,
 ) {
     val hues = LocalEnergyHues.current
     val colors = MaterialTheme.colorScheme
@@ -147,7 +148,7 @@ fun EnergyBrewSurface(
         drawHaze(surfacePath, hues, t, (if (dark) 0.42f else 0.55f) * hz)
         val tip = curve.lastOrNull()?.let { Offset(g.x(it.atMs), g.y(it.weightGrams)) } ?: Offset(g.x(elapsedMs), level)
         if (state == SurfaceState.POURING) drawBloom(tip, hues, t, if (dark) 0.45f else 0.55f)
-        if (state != SurfaceState.DONE && target > 0) {
+        if (state != SurfaceState.DONE && target > 0 && showMark) {
             if (plan.isNotEmpty()) drawPlan(g, plan, colors.onSurfaceVariant)
             drawTargetPill(
                 measurer, pillStyle, markLabel ?: "${mark.roundToInt()} g", g.y(mark), tip,

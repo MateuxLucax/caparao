@@ -71,7 +71,6 @@ import dev.mateux.caparao.ui.components.BrewTiles
 import dev.mateux.caparao.ui.components.OverlapChart
 import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.components.RatioTarget
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format

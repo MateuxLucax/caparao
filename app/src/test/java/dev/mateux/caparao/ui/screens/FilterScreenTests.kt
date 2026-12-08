@@ -40,10 +40,6 @@ import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brew.DEFAULT_RINSE_GRAMS
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

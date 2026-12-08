@@ -106,8 +106,6 @@ import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.CaptureViewModel
 import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -301,7 +299,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         val scale = SessionScale(context.assets.open("sessions/$session.jsonl").bufferedReader().use { it.readLines() })
         val factory = AppViewModels(
             factory = viewModelFactory {
-                initializer { HomeViewModel(scale) }
+                initializer { HomeViewModel(scale, brews = brews, bags = CoffeeBagRepository(db.coffeeBags()).bags, clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs }) }
                 initializer { OnboardingViewModel(scale) {} }
                 initializer { ScaleStatusViewModel(scale) }
                 initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }

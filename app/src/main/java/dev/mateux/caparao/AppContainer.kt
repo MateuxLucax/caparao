@@ -142,7 +142,16 @@ class AppContainer(context: Context) {
     val watch = WatchLink(AndroidWatchTransport(appContext), scope, scaleTimer, scale)
 
     private val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
-        initializer { HomeViewModel(scale, scaleTimer) }
+        initializer {
+            HomeViewModel(
+                scale, scaleTimer, brews, coffeeBags.bags,
+                onSaved = { id ->
+                    uploads.brewSaved(id)
+                    ratingReminders.update(id, settings.ratingReminder.remindToRate, settings.ratingReminder.ratingReminderDelayMinutes)
+                },
+                clock = brewClock,
+            )
+        }
         initializer { OnboardingViewModel(scale) { settings.onboarding.onboardingDone = true } }
         initializer { ScaleStatusViewModel(scale) }
         initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
