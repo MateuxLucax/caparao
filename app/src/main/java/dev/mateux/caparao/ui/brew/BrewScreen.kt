@@ -69,7 +69,6 @@ import dev.mateux.caparao.ui.components.BrewChart
 import dev.mateux.caparao.ui.components.BrewNumbers
 import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.ui.components.RatioTarget
-import dev.mateux.caparao.ui.components.ScaleReadout
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
@@ -286,8 +285,6 @@ fun BrewScreen(
     }
 }
 
-private const val PAUSED_RING_ALPHA = 0.45f
-
 private const val TARE_LINK_DELAY_MS = 5_000L
 
 @Composable
@@ -313,148 +310,23 @@ private const val ROLL_MS = 600
 
 @Composable
 private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boolean, onConfirmStop: () -> Unit) {
-    var wasPaused by remember { mutableStateOf(false) }
     if (state.phase == BrewPhase.PAUSED) {
-        wasPaused = true
-        FilterPausedStep(state, viewModel::stop)
+        PausedStep(state, viewModel::stop)
         return
     }
     if (guided) {
         GuidedStep(state, onDone = { if (state.mode == BrewMode.FRENCH_PRESS && !state.frenchPressDeadlineReached) onConfirmStop() else viewModel.stop() })
         return
     }
-    val brewing = state.phase == BrewPhase.BREWING
-    Column(
-        Modifier.fillMaxSize().padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        val espresso = state.mode == BrewMode.ESPRESSO
-        GuideHeader(guideStage(state.mode, state.step, state.phase), espresso = espresso)
-        if (!state.connected) {
-            val dropped = state.mode == BrewMode.FRENCH_PRESS && brewing
-            Text(stringResource(if (dropped) R.string.guide_scale_dropped else R.string.scale_needed), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            ScaleReadout(
-                weightGrams = state.weightGrams,
-                flowGramsPerSecond = state.flowGramsPerSecond,
-                timerSeconds = (state.elapsedMs / 1000).toInt(),
-                timerRunning = brewing,
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.85f),
-                ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
-                started = when (state.mode) {
-                    BrewMode.ESPRESSO, BrewMode.FILTER -> brewing || state.phase == BrewPhase.DONE
-                    BrewMode.FRENCH_PRESS -> true
-                },
-                rolling = (espresso || state.mode == BrewMode.FILTER) && state.phase == BrewPhase.TARING,
-                respectMotionSetting = state.mode == BrewMode.FILTER,
-                initialRingAlpha = if (wasPaused) PAUSED_RING_ALPHA else 1f,
-                flowCue = espresso,
-                timerText = if (espresso && state.phase == BrewPhase.TARING) stringResource(R.string.taring) else null,
-                timerColor = when (state.window) {
-                    BrewUiState.Window.INSIDE -> MaterialTheme.colorScheme.tertiary
-                    BrewUiState.Window.PAST -> MaterialTheme.colorScheme.error
-                    else -> null
-                },
-            )
-            state.recipe?.let { recipe ->
-                val min = recipe.targetMinMs
-                val max = recipe.targetMaxMs
-                when (state.mode) {
-                    BrewMode.ESPRESSO -> if (min != null && max != null) {
-                        Text(
-                            stringResource(R.string.guide_window, (min / 1000).toString(), (max / 1000).toString()),
-                            Modifier.padding(top = Spacing.small),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    BrewMode.FILTER, BrewMode.FRENCH_PRESS -> Unit
-                }
-            }
-        }
-        when (state.phase) {
-            BrewPhase.WAITING_FOR_CUP -> {
-                var offerTare by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { delay(TARE_LINK_DELAY_MS); offerTare = true }
-                Box(Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), contentAlignment = Alignment.Center) {
-                    if (offerTare && espresso) {
-                        TextButton(onClick = viewModel::armNow, shapes = ButtonDefaults.shapes(), enabled = state.connected) { Text(stringResource(R.string.tare_now)) }
-                    }
-                }
-            }
-            BrewPhase.BREWING -> Button(onClick = viewModel::stop, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
-                Text(
-                    stringResource(
-                        when (state.mode) {
-                            BrewMode.ESPRESSO -> R.string.stop
-                            BrewMode.FILTER, BrewMode.FRENCH_PRESS -> R.string.done
-                        },
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            BrewPhase.TARING -> if (state.tareTimedOut) {
-                TareFailed(connected = state.connected, onRetry = viewModel::retryTare)
-            } else {
-                Spacer(Modifier.height(ButtonDefaults.MediumContainerHeight))
-            }
-            else -> Spacer(Modifier.height(ButtonDefaults.MediumContainerHeight))
+    var offerTare by remember { mutableStateOf(false) }
+    LaunchedEffect(state.phase == BrewPhase.WAITING_FOR_CUP) {
+        offerTare = false
+        if (state.phase == BrewPhase.WAITING_FOR_CUP) {
+            delay(TARE_LINK_DELAY_MS)
+            offerTare = true
         }
     }
-}
-
-@Composable
-private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.filter_paused), style = MaterialTheme.typography.titleLargeEmphasized)
-            Text(
-                stringResource(R.string.filter_paused_hint),
-                Modifier.padding(top = Spacing.extraSmall),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            ScaleReadout(
-                weightGrams = state.weightGrams,
-                flowGramsPerSecond = 0.0,
-                timerSeconds = (state.elapsedMs / 1000).toInt(),
-                timerRunning = false,
-                modifier = Modifier.padding(top = Spacing.medium).widthIn(max = 320.dp).fillMaxWidth(0.85f),
-                ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
-                started = true,
-                ringAlpha = PAUSED_RING_ALPHA,
-            )
-            state.pauseRemainingMs?.takeIf { it in 1L..10_000L }?.let { remaining ->
-                Text(
-                    stringResource(R.string.filter_finishing_in, Format.timer(((remaining + 999) / 1_000).toInt())),
-                    Modifier.padding(top = Spacing.extraSmall),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun TareFailed(connected: Boolean, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(R.string.tare_failed_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.tare_failed_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes(), enabled = connected) {
-            Text(stringResource(R.string.retry), style = MaterialTheme.typography.titleMedium)
-        }
-    }
+    UnguidedStep(state, viewModel::stop, viewModel::armNow, viewModel::retryTare, offerTare)
 }
 
 @Composable

@@ -35,6 +35,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -64,13 +65,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.brew.SavePrompt
 import dev.mateux.caparao.model.BrewLimits
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.components.GrindInputDialog
+import dev.mateux.caparao.ui.components.GroupedRows
+import dev.mateux.caparao.ui.components.HugeNumber
 import dev.mateux.caparao.ui.components.Stepper
 import dev.mateux.caparao.ui.components.StepperDefaults
+import dev.mateux.caparao.ui.components.StepperRow
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Motion
@@ -97,76 +102,39 @@ class PrepTweakActions(
 @Composable
 internal fun GrindTweak(state: BrewUiState, actions: PrepTweakActions) {
     val recipe = state.recipe ?: return
-    val colors = MaterialTheme.colorScheme
-    val haptic = LocalHapticFeedback.current
-    val still = animationsOff()
     var typing by rememberSaveable { mutableStateOf(false) }
     val name = stringResource(R.string.recipe_grind)
-    val typeLabel = stringResource(R.string.prep_grind_type)
-    Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(top = Spacing.small)) {
-        Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(name, style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer)
-            Stepper(
-                name,
-                onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(-1) },
-                onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepGrind(1) },
-                lessEnabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
-                moreEnabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
-                lessModifier = Modifier.testTag("grind-less"),
-                moreModifier = Modifier.testTag("grind-more"),
-                colors = StepperDefaults.onPrimaryContainerColors(),
-            ) {
-                val value = recipe.grind?.toString() ?: "–"
-                AnimatedContent(
-                    recipe.grind ?: 0,
-                    Modifier.widthIn(min = 120.dp)
-                        .clickable(onClickLabel = typeLabel, role = Role.Button) { typing = true }
-                        .semantics(mergeDescendants = true) { contentDescription = "$name $value" }
-                        .testTag("prep-grind"),
-                    transitionSpec = {
-                        if (still) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            val up = targetState > initialState
-                            (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (up) -it else it } + fadeOut())
-                        }
-                    },
-                    contentAlignment = Alignment.Center,
-                    label = "grind",
-                ) { shown ->
-                    Text(
-                        if (shown == 0) "–" else shown.toString(),
-                        style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(700, 85)),
-                        color = if (shown == 0) colors.onPrimaryContainer.copy(alpha = 0.6f) else colors.onPrimaryContainer,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
-    recipe.waterTempCelsius?.let { temp ->
-        val tempName = stringResource(R.string.recipe_temp_short)
-        val text = "$temp ${stringResource(R.string.unit_celsius)}"
-        Surface(color = colors.surfaceContainerHigh, shape = MaterialTheme.shapes.large, modifier = Modifier.padding(top = Spacing.small)) {
-            Column(Modifier.padding(Spacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tempName, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                Stepper(
-                    tempName,
-                    onLess = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(-1) },
-                    onMore = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepTemp(1) },
-                    buttonSize = 40.dp,
-                    lessModifier = Modifier.testTag("temp-less"),
-                    moreModifier = Modifier.testTag("temp-more"),
-                ) {
-                    Text(
-                        text,
-                        Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$tempName $text" }.testTag("prep-temp"),
-                        style = MaterialTheme.typography.titleLarge.merge(TabularFlex),
-                        color = colors.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+    val celsius = stringResource(R.string.unit_celsius)
+    val rows = if (recipe.waterTempCelsius != null) 2 else 1
+    GroupedRows(Modifier.padding(top = Spacing.large)) {
+        StepperRow(
+            name,
+            recipe.grind?.toString() ?: "–",
+            onLess = { actions.stepGrind(-1) },
+            onMore = { actions.stepGrind(1) },
+            lessEnabled = (recipe.grind ?: 0) > BrewLimits.GRIND.first,
+            moreEnabled = (recipe.grind ?: 0) < BrewLimits.GRIND.last,
+            lessModifier = Modifier.testTag("grind-less"),
+            moreModifier = Modifier.testTag("grind-more"),
+            valueModifier = Modifier.testTag("prep-grind"),
+            onValueClick = { typing = true },
+            valueClickLabel = stringResource(R.string.prep_grind_type),
+            changed = state.activeAdjustment?.grind != null,
+            count = rows,
+        )
+        recipe.waterTempCelsius?.let { temp ->
+            StepperRow(
+                stringResource(R.string.recipe_temp_short),
+                "$temp $celsius",
+                onLess = { actions.stepTemp(-1) },
+                onMore = { actions.stepTemp(1) },
+                lessModifier = Modifier.testTag("temp-less"),
+                moreModifier = Modifier.testTag("temp-more"),
+                valueModifier = Modifier.testTag("prep-temp"),
+                changed = state.activeAdjustment?.waterTempCelsius != null,
+                index = 1,
+                count = rows,
+            )
         }
     }
     if (typing) GrindInputDialog(recipe.grind, onDone = { actions.setGrind(it); typing = false }, onDismiss = { typing = false })
@@ -309,74 +277,48 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
 }
 
 @Composable
-internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions, compact: Boolean) {
+internal fun RinseWater(state: BrewUiState, actions: PrepTweakActions) {
     val locale = LocalConfiguration.current.locales[0]
     val g = stringResource(R.string.unit_grams)
     val target = state.rinseTargetGrams
     val poured = state.rinsePoured
     val progress by animateFloatAsState((poured / target).coerceIn(0.0, 1.0).toFloat(), Motion.standard(), label = "rinse")
     val reached = state.connected && poured >= target
-    val still = animationsOff()
     val haptic = LocalHapticFeedback.current
     val openedAtTarget = remember { reached }
     var latched by remember { mutableStateOf(false) }
     LaunchedEffect(reached) { if (reached) latched = true }
-    val pulse = remember { Animatable(1f) }
     LaunchedEffect(latched) {
-        if (!latched || openedAtTarget) return@LaunchedEffect
-        if (actions.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        if (still) return@LaunchedEffect
-        val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
-        pulse.animateTo(1.08f, bounce)
-        pulse.animateTo(1f, bounce)
+        if (latched && !openedAtTarget && actions.vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-    val ringDescription = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
-    Box(
-        Modifier.padding(top = Spacing.extraSmall).size(if (compact) 120.dp else 168.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
-            .testTag("rinse-ring").clearAndSetSemantics { contentDescription = ringDescription },
-        contentAlignment = Alignment.Center,
+    val description = stringResource(R.string.prep_rinse_poured, wholeGrams(poured, locale), wholeGrams(target, locale))
+    Column(
+        Modifier.padding(top = Spacing.large).fillMaxWidth().testTag("rinse-ring").clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
-        CircularProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxSize(),
-            strokeWidth = 12.dp,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            HugeNumber(wholeGrams(poured, locale), g, Modifier.testTag("rinse-poured"), size = 44.sp, color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "${wholeGrams(poured, locale)} $g",
-                Modifier.testTag("rinse-poured"),
-                style = MaterialTheme.typography.headlineMedium.merge(TabularFlex).merge(flex(800)),
-                color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.prep_rinse_of, wholeGrams(target, locale)),
+                Modifier.padding(bottom = Spacing.small),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.prep_rinse_of, wholeGrams(target, locale)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
-    val name = stringResource(R.string.prep_rinse_target)
-    val text = "${wholeGrams(target, locale)} $g"
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(
-            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepRinseTarget(-1) },
-            shapes = IconButtonDefaults.shapes(),
-            enabled = target > RINSE_GRAMS.start,
-            modifier = Modifier.size(40.dp).testTag("rinse-less"),
-        ) { Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.adjustment_less, name)) }
-        Text(
-            "$name $text",
-            Modifier.widthIn(min = 120.dp).padding(horizontal = Spacing.extraSmall).testTag("rinse-target"),
-            style = MaterialTheme.typography.titleSmall.merge(TabularFlex),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        FilledTonalIconButton(
-            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.stepRinseTarget(1) },
-            shapes = IconButtonDefaults.shapes(),
-            enabled = target < RINSE_GRAMS.endInclusive,
-            modifier = Modifier.size(40.dp).testTag("rinse-more"),
-        ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.adjustment_more, name)) }
-    }
+    StepperRow(
+        stringResource(R.string.prep_rinse_target),
+        "${wholeGrams(target, locale)} $g",
+        onLess = { actions.stepRinseTarget(-1) },
+        onMore = { actions.stepRinseTarget(1) },
+        modifier = Modifier.padding(top = Spacing.medium),
+        lessEnabled = target > RINSE_GRAMS.start,
+        moreEnabled = target < RINSE_GRAMS.endInclusive,
+        lessModifier = Modifier.testTag("rinse-less"),
+        moreModifier = Modifier.testTag("rinse-more"),
+        valueModifier = Modifier.testTag("rinse-target"),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

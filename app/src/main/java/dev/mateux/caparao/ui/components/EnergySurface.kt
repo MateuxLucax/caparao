@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -103,7 +106,8 @@ fun EnergyBrewSurface(
     curve: List<BrewSample>,
     modifier: Modifier = Modifier,
     elapsedMs: Long = curve.lastOrNull()?.atMs ?: 0L,
-    targetLabel: String? = null,
+    mark: Double = target,
+    markLabel: String? = null,
 ) {
     val hues = LocalEnergyHues.current
     val colors = MaterialTheme.colorScheme
@@ -111,7 +115,12 @@ fun EnergyBrewSurface(
     val clock = rememberSurfaceClock()
     val measurer = rememberTextMeasurer()
     val pillStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    Canvas(modifier.testTag("energy-surface")) {
+    val progress = if (target > 0) (weight / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    Canvas(
+        modifier
+            .testTag("energy-surface")
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
+    ) {
         val t = clock.floatValue
         val g = SurfaceGeometry.of(size.width, size.height, target, plan, elapsedMs)
         val hz = hazeStrength(state, t)
@@ -137,11 +146,11 @@ fun EnergyBrewSurface(
         drawHaze(surfacePath, hues, t, (if (dark) 0.42f else 0.55f) * hz)
         val tip = curve.lastOrNull()?.let { Offset(g.x(it.atMs), g.y(it.weightGrams)) } ?: Offset(g.x(elapsedMs), level)
         if (state == SurfaceState.POURING) drawBloom(tip, hues, t, if (dark) 0.45f else 0.55f)
-        if (state != SurfaceState.DONE && plan.isNotEmpty() && target > 0) {
-            drawPlan(g, plan, colors.onSurfaceVariant)
+        if (state != SurfaceState.DONE && target > 0) {
+            if (plan.isNotEmpty()) drawPlan(g, plan, colors.onSurfaceVariant)
             drawTargetPill(
-                measurer, pillStyle, targetLabel ?: "${target.roundToInt()} g", g, tip,
-                reached = weight >= target - 0.5,
+                measurer, pillStyle, markLabel ?: "${mark.roundToInt()} g", g.y(mark), tip,
+                reached = weight >= mark - 0.5,
                 surface = colors.surface, onSurface = colors.onSurface, outline = colors.onSurfaceVariant,
                 primary = colors.primary, onPrimary = colors.onPrimary,
             )
@@ -247,7 +256,7 @@ private fun DrawScope.drawTargetPill(
     measurer: TextMeasurer,
     style: TextStyle,
     label: String,
-    g: SurfaceGeometry,
+    lineY: Float,
     tip: Offset,
     reached: Boolean,
     surface: Color,
@@ -260,9 +269,9 @@ private fun DrawScope.drawTargetPill(
     val pad = 8.dp.toPx()
     val w = text.size.width + pad * 2
     val h = text.size.height + 4.dp.toPx()
-    val x = size.width - w - 12.dp.toPx()
-    val crowded = tip.x > x - pad && abs(tip.y - g.targetY) < h * 1.4f
-    val y = if (crowded) g.targetY + 7.dp.toPx() else g.targetY - h - 6.dp.toPx()
+    val x = size.width - w - 24.dp.toPx()
+    val crowded = tip.x > x - pad && abs(tip.y - lineY) < h * 1.4f
+    val y = if (crowded) lineY + 7.dp.toPx() else lineY - h - 6.dp.toPx()
     val radius = CornerRadius(h / 2, h / 2)
     drawRoundRect(if (reached) primary else surface, Offset(x, y), Size(w, h), radius)
     if (!reached) drawRoundRect(outline.copy(alpha = 0.25f), Offset(x, y), Size(w, h), radius, style = Stroke(1.dp.toPx()))

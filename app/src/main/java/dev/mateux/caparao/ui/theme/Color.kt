@@ -154,7 +154,7 @@ private val FilterDark = Tones(
 )
 
 private val PressLight = FilterLight.copy(
-    primary = 0xFF1F7A4A, primaryContainer = 0xFFA6F2C4, onPrimaryContainer = 0xFF002111,
+    primary = 0xFF1A6B40, primaryContainer = 0xFFA6F2C4, onPrimaryContainer = 0xFF002111,
     secondary = 0xFF4F6355, secondaryContainer = 0xFFD2E8D6, onSecondaryContainer = 0xFF0D1F14,
     tertiary = 0xFF3B6470, tertiaryContainer = 0xFFBFE9F8, onTertiaryContainer = 0xFF001F27,
 )

@@ -236,7 +236,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
-                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 4)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 4), substring = true).assertIsDisplayed()
                 compose.onNodeWithText(text(R.string.prep_wdt_title)).assertDoesNotExist()
                 if (i < 3) {
                     compose.onNodeWithTag("prep-next").performClick()
@@ -262,7 +262,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_wdt_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
-                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5), substring = true).assertIsDisplayed()
                 if (title == R.string.prep_grind_title) {
                     compose.onNodeWithTag("prep-grind").assertTextEquals("–")
                 } else {
@@ -417,11 +417,10 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         playUntilShown(scale, R.string.espresso_ready, 20_000)
         compose.waitForIdle()
         compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertIsDisplayed()
         playUntilShown(scale, R.string.brewing_espresso, 60_000)
         compose.waitForIdle()
-        compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.label_ratio)).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.stop)).assertIsDisplayed()
     }
 
@@ -459,28 +458,25 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
             compose.waitForIdle()
             playUntilShown(scale, R.string.taring, 15_000)
             compose.waitForIdle()
-            while (compose.onAllNodes(hasText(Format.grams(0.0, locale))).fetchSemanticsNodes().isEmpty()) {
+            while (compose.onAllNodes(hasText("${Format.grams(0.0, locale)} ${text(R.string.unit_grams)}")).fetchSemanticsNodes().isEmpty()) {
                 check(scale.nowMs < 20_000) { "the weight never rolled to zero" }
-                compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
-                compose.onNodeWithText(text(R.string.label_ratio)).assertIsDisplayed()
+                compose.onNodeWithTag("live-weight").assertIsDisplayed()
                 play(scale, scale.nowMs + 100)
                 compose.waitForIdle()
             }
-            compose.onNode(textMatching(Regex("\\d+[.,]\\d"))).assertIsDisplayed()
+            compose.onNode(textMatching(Regex("\\d+[.,]\\d .+"))).assertIsDisplayed()
             compose.onNodeWithText(text(R.string.taring)).assertIsDisplayed()
-            compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
-            compose.onNodeWithText(text(R.string.label_ratio)).assertIsDisplayed()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
             playUntilShown(scale, R.string.espresso_ready, 20_000)
             compose.waitForIdle()
             compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
             assertWeightAndTimerShown()
-            compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
             playUntilShown(scale, R.string.brewing_espresso, 60_000)
             compose.waitForIdle()
             compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
             assertWeightAndTimerShown()
-            compose.onNodeWithText(text(R.string.label_flow)).assertIsDisplayed()
-            compose.onNodeWithText(text(R.string.label_ratio)).assertIsDisplayed()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
             compose.onNodeWithText(text(R.string.stop)).assertIsDisplayed()
         } finally {
             Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, before)

@@ -5,7 +5,7 @@ import android.provider.Settings
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.luminance
 import dev.mateux.caparao.ui.AppViewModels
-import dev.mateux.caparao.ui.components.PressArt
+import androidx.compose.ui.test.assertTextContains
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.graphics.ImageBitmap
@@ -279,8 +279,8 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         SemanticsMatcher("text matching $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }
 
     protected fun assertWeightAndTimerShown() {
-        compose.onNode(textMatching(Regex("\\d+[.,]\\d"))).assertIsDisplayed()
-        compose.onNode(textMatching(Regex("\\d\\d:\\d\\d"))).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertTextContains(text(R.string.unit_grams), substring = true)
+        compose.onNodeWithTag("live-timer").assertIsDisplayed()
     }
 
     protected fun open(
@@ -470,9 +470,9 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitForIdle()
     }
 
-    protected fun pressArtStages(animated: Boolean) {
+    protected fun pressStages() {
         val recipe = Recipe(
-            id = "press-art-$animated", name = "Press art", mode = BrewMode.FRENCH_PRESS, method = "French press",
+            id = "press-stages", name = "Press stages", mode = BrewMode.FRENCH_PRESS, method = "French press",
             doseGrams = 20.0, targetRatio = 15.0,
             steps = listOf(
                 RecipeStep(StepKind.BLOOM, 100.0, 0),
@@ -481,83 +481,31 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
             ),
             createdAt = 0, updatedAt = 0,
         )
-        fun state(
-            index: Int,
-            weight: Double = 0.0,
-            progress: Float = 0f,
-            elapsedMs: Long = 0,
-            removed: Boolean = false,
-            dueInMs: Long? = null,
-        ) = BrewUiState(
+        fun state(index: Int, weight: Double = 0.0, elapsedMs: Long = 0, removed: Boolean = false, dueInMs: Long? = null) = BrewUiState(
             mode = BrewMode.FRENCH_PRESS, step = BrewStep.LIVE, phase = BrewPhase.BREWING, connected = true,
             weightGrams = weight, elapsedMs = elapsedMs, recipe = recipe, frenchPressRemoved = removed,
-            guide = StepState(index, progress, dueInMs, null, null, null),
+            guide = StepState(index, 0f, dueInMs, null, null, null),
         )
 
-        var current by mutableStateOf(state(0, weight = 100.0))
-        var scheme = lightColorScheme()
-        var dark = false
-        compose.setContent {
-            AppTheme {
-                scheme = MaterialTheme.colorScheme
-                dark = isSystemInDarkTheme()
-                GuidedStep(current) {}
-            }
-        }
+        var current by mutableStateOf(state(0, weight = 60.0))
+        compose.setContent { AppTheme { GuidedStep(current) {} } }
+        compose.onNodeWithText(context.getString(R.string.guide_bloom, Format.grams(100.0, locale))).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertTextContains(Format.grams(60.0, locale), substring = true)
 
-        fun hasColor(tag: String, color: Color): Boolean {
-            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
-            val expected = color.toArgb()
-            return (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
-        }
-
-        fun pixelAt(tag: String, viewX: Float, viewY: Float, lift: Float, scaleRoom: Float = 0.12f): Int {
-            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
-            val size = bitmap.width.toFloat()
-            val room = size * scaleRoom
-            val rise = size * 0.16f * lift
-            val boxHeight = size - room
-            val scale = minOf(size / 80f, boxHeight / 90f)
-            val x = size / 2f + (viewX - 36f) * scale
-            val y = -rise + (boxHeight - 90f * scale) / 2f + viewY * scale
-            return bitmap.getPixel(x.toInt(), y.toInt())
-        }
-
-        for ((weight, band) in listOf(60.0 to RatioBand.BELOW, 100.0 to RatioBand.AT, 120.0 to RatioBand.ABOVE)) {
-            current = state(0, weight = weight)
+        for (elapsed in listOf(100_000L, 230_000L)) {
+            current = state(2, weight = 300.0, elapsedMs = elapsed, dueInMs = 240_000 - elapsed)
             compose.waitForIdle()
-            compose.onNodeWithTag("guided-server").assertIsDisplayed()
-            assertEquals(band, ratioBand(weight, 100.0))
-            assertTrue("the fill follows the band", hasColor("guided-cup", scheme.ringStroke(band, dark)))
-            assertTrue("no lid before the steep", pixelAt("guided-cup", 24f, 19.5f, lift = 0f, scaleRoom = 0.12f) != scheme.outline.toArgb())
-            compose.onNodeWithTag("guided-weight").assertIsDisplayed()
-            compose.onNodeWithText("${Format.grams(weight, locale)} / ${Format.grams(100.0, locale)} g").assertIsDisplayed()
+            compose.onNodeWithTag("steep-progress").assertIsDisplayed()
+            compose.onNodeWithTag("steep-clock").assertTextContains(Format.timer(((240_000 - elapsed) / 1000).toInt()))
         }
-
-        for ((elapsed, stepProgress) in listOf(100_000L to 0f, 230_000L to 0.93f)) {
-            current = state(2, weight = 300.0, progress = stepProgress, elapsedMs = elapsed, dueInMs = 240_000 - elapsed)
-            compose.waitForIdle()
-            compose.onNodeWithTag("steep-shape").assertIsDisplayed()
-            compose.onNodeWithTag("steep-press").assertIsDisplayed()
-            assertTrue("steep at $elapsed", hasColor("steep-press", PressArt.steepColor(elapsed / 240_000f, scheme.primary)))
-            assertEquals("the lid at $elapsed", scheme.outline.toArgb(), pixelAt("steep-press", 24f, 19.5f, lift = 0f, scaleRoom = 0f))
-            compose.onNodeWithText(Format.timer(((240_000 - elapsed) / 1000).toInt())).assertIsDisplayed()
-        }
-        assertTrue(PressArt.steepColor(1f, scheme.primary).luminance() < PressArt.steepColor(0f, scheme.primary).luminance())
 
         current = state(3, weight = 300.0, elapsedMs = 255_000)
         compose.waitForIdle()
-        compose.onNodeWithTag("press-deadline-art").assertIsDisplayed()
-        assertTrue(hasColor("guided-cup", PressArt.steepColor(1f, scheme.primary)))
         compose.onNodeWithText(text(R.string.guide_remove_press)).assertIsDisplayed()
-        compose.onNodeWithTag("press-delay").assertIsDisplayed()
-        compose.onNodeWithText("+${Format.timer(15)}").assertIsDisplayed()
+        compose.onNodeWithTag("press-delay").assertTextContains("+${Format.timer(15)}")
 
         current = state(3, weight = 0.0, elapsedMs = 270_000, removed = true)
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_press_serve)), 5_000)
-        compose.waitForIdle()
-        compose.onNodeWithTag("press-serve-shape").assertIsDisplayed()
-        assertEquals("the plunger plate", scheme.outline.toArgb(), pixelAt("press-serve", 30f, 74f, lift = 0f, scaleRoom = 0f))
         compose.onNodeWithText(text(R.string.guide_press_serve_text)).assertIsDisplayed()
     }
 

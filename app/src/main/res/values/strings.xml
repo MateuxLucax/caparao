@@ -22,6 +22,7 @@
     <string name="scale_disconnected">Scale not connected</string>
     <string name="unit_grams">g</string>
     <string name="unit_grams_per_second">g/s</string>
+    <string name="flow_value" translatable="false">%1$s g/s</string>
     <string name="tare">Tare</string>
     <string name="mode_filter">Filter</string>
     <string name="mode_manual">Manual</string>
@@ -352,6 +353,7 @@
     <string name="guide_press_serve">Press and serve</string>
     <string name="guide_press_serve_text">Pour into cups, then tap Done to finish the brew.</string>
     <string name="guide_window">Target %1$s–%2$s s</string>
+    <string name="guide_step_count">%1$s %2$d of %3$d</string>
     <string name="section_diagnostics">Diagnostics</string>
     <string name="diagnostics_on">Send diagnostics</string>
     <string name="diagnostics_text">When on, crashes and app events are sent. A brew capture also sends the recording with your phone model, Android version and app version. Brew notes, your server token and the scale address are never sent.</string>

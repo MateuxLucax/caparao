@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.components.EnergyHeader
+import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.BrewMode
@@ -303,94 +305,9 @@ private fun Milestones(
 }
 
 @Composable
-fun GuideHeader(stage: GuideStage, modifier: Modifier = Modifier, espresso: Boolean = false) {
-    val density = LocalDensity.current
-    val filterMotion = stage == GuideStage.PREPARE_FILTER || stage == GuideStage.TARE || stage == GuideStage.POUR || stage == GuideStage.BREWING_FILTER
-    val still = filterMotion && animationsOff()
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        if (stage.pictured) {
-            MorphingShape(stage.ordinal, Modifier.padding(bottom = Spacing.larger).size(128.dp)) {
-                if (espresso) {
-                    EspressoPicture(stage)
-                } else {
-                    AnimatedContent(
-                        stage,
-                        transitionSpec = {
-                            if (still) EnterTransition.None togetherWith ExitTransition.None
-                            else fadeIn(tween(Motion.MEDIUM_2)) togetherWith fadeOut(tween(Motion.SHORT_4))
-                        },
-                        label = "picture",
-                    ) { StageAnimation(it) }
-                }
-            }
-        }
-        val shownStage = if (espresso && stage == GuideStage.TARE) GuideStage.CUP else stage
-        val inPlace = espresso && (stage == GuideStage.CUP || stage == GuideStage.TARE || stage == GuideStage.FIRST_DROP)
-        val snap = still || (inPlace && animationsOff())
-        AnimatedContent(
-            shownStage,
-            Modifier.fillMaxWidth(),
-            transitionSpec = {
-                when {
-                    snap -> EnterTransition.None togetherWith ExitTransition.None
-                    inPlace && initialState == GuideStage.CUP -> fadeIn(tween(Motion.MEDIUM_2)) togetherWith fadeOut(tween(Motion.SHORT_4))
-                    else -> Motion.springAxisX(targetState.ordinal > initialState.ordinal, density)
-                }
-            },
-            label = "stage",
-        ) { shown ->
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(shown.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
-                shown.text?.let {
-                    Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
-            }
-        }
-    }
-}
-
-private val GuideStage.pictured get() = this == GuideStage.CUP || this == GuideStage.TARE || this == GuideStage.FIRST_DROP || this == GuideStage.POUR
-
-private const val LOOP_MS = 2_400
-
-@Composable
-private fun StageAnimation(stage: GuideStage) {
-    if (!stage.pictured) return
-    val still = animationsOff()
-    val t = if (still) {
-        0.7f
-    } else {
-        val transition = rememberInfiniteTransition(label = "guide")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(LOOP_MS, easing = LinearEasing)), label = "t").value
-    }
-    val colors = MaterialTheme.colorScheme
-    val lit = remember { Animatable(if (still || stage != GuideStage.POUR) 1f else 0.35f) }
-    LaunchedEffect(stage, still) { if (stage == GuideStage.POUR && !still) lit.animateTo(1f, tween(Motion.MEDIUM_2, easing = Motion.Standard)) else lit.snapTo(1f) }
-    Canvas(Modifier.size(72.dp)) {
-        val shift = if (stage == GuideStage.CUP || stage == GuideStage.TARE) -18f else 0f
-        scale(size.width / 120f, pivot = Offset.Zero) { translate(top = shift) {
-            val cupDrop = if (stage == GuideStage.CUP) (1f - (t / 0.5f).coerceIn(0f, 1f)).let { it * it } * 40f else 0f
-            val fill = if (stage == GuideStage.POUR) 0.75f * Motion.Standard.transform(t) else 0f
-            val cup = Rect(36f, 62f - cupDrop, 84f, 98f - cupDrop)
-            val led = when (stage) {
-                GuideStage.TARE -> 0.35f + 0.65f * (0.5f + 0.5f * sin(2 * PI * t * 2).toFloat())
-                GuideStage.CUP -> if (t > 0.55f) 1f else 0.25f
-                GuideStage.POUR -> lit.value
-                else -> 1f
-            }
-            drawScale(Rect(16f, 100f, 104f, 114f), colors.secondary, colors.onSecondary, led)
-            drawCup(cup, colors.primary, colors.tertiary, fill)
-            when (stage) {
-                GuideStage.FIRST_DROP -> for (i in 0..1) {
-                    val p = (t * 2 + i * 0.5f) % 1f
-                    drawCircle(colors.tertiary, radius = 4f, center = Offset(60f, 26f + p * 34f), alpha = 1f - p * 0.3f)
-                }
-                GuideStage.POUR -> {
-                    val surface = cup.bottom - cup.height * fill
-                    drawLine(colors.tertiary, Offset(60f, 22f), Offset(60f, surface), strokeWidth = 4f, cap = StrokeCap.Round)
-                }
-                else -> Unit
-            }
-        } }
+fun GuideHeader(stage: GuideStage, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        EnergyHeader(stringResource(stage.label), stringResource(stage.title), titleSize = 28.sp)
+        stage.text?.let { StageNote(stringResource(it)) }
     }
 }

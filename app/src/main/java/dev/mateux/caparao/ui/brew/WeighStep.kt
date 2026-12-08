@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.ui.components.SurfaceState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,55 +92,36 @@ internal fun ScaleConnection(state: BrewUiState, onRetry: () -> Unit, modifier: 
 fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, vibrate: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
     val dose = state.dose ?: 0.0
-    val progress by animateFloatAsState(if (dose > 0) (state.weightGrams / dose).coerceIn(0.0, 1.0).toFloat() else 0f, Motion.standard(), label = "beans")
     val espresso = state.mode == BrewMode.ESPRESSO
     val reached = dose > 0 && state.weightGrams >= dose
-    val still = animationsOff()
     val haptic = LocalHapticFeedback.current
     val openedAtDose = remember { reached }
     var latched by remember { mutableStateOf(false) }
     LaunchedEffect(reached) { if (reached) latched = true }
-    val pulse = remember { Animatable(1f) }
-    val nextScale = remember { Animatable(1f) }
     LaunchedEffect(latched) {
-        if (latched && espresso && !openedAtDose) {
-            if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            if (!still) {
-                val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
-                launch {
-                    pulse.animateTo(1.06f, bounce)
-                    pulse.animateTo(1f, bounce)
-                }
-                launch {
-                    nextScale.snapTo(1.06f)
-                    nextScale.animateTo(1f, bounce)
-                }
-            }
-        }
+        if (latched && espresso && !openedAtDose && vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.extraLarge)) {
-        val compact = maxHeight < 500.dp
-        val ringSize = minOf(260.dp, maxHeight * 0.4f)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.size(ringSize).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 18.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "${Format.grams(state.weightGrams, locale)} ${stringResource(R.string.unit_grams)}",
-                        style = MaterialTheme.typography.displayMedium.merge(TabularFlex).merge(flex(800)),
-                        color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(stringResource(R.string.weigh_of, Format.grams(dose, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    EnergyStage(
+        state,
+        when {
+            state.weightGrams <= 0.05 -> SurfaceState.WAITING
+            state.flowGramsPerSecond > 0.3 -> SurfaceState.POURING
+            else -> SurfaceState.SETTLING
+        },
+        stringResource(R.string.milestone_beans),
+        stringResource(R.string.weigh_beans_title),
+        Cookie(""),
+        target = dose,
+        showPlan = false,
+        subline = stringResource(R.string.weigh_of, Format.grams(dose, locale)),
+        trailing = {
+            FilledTonalButton(onClick = onTare, modifier = Modifier.height(48.dp).testTag("weigh-tare"), enabled = state.connected, shapes = ButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
+                Text(stringResource(R.string.tare))
             }
+        },
+        body = {
+            StageNote(stringResource(R.string.weigh_beans_text))
             state.bags.firstOrNull { it.id == state.bagId }?.takeIf { state.adjustedDose }?.let { bag ->
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape, modifier = Modifier.padding(top = Spacing.medium).testTag("weigh-dose-source")) {
                     Text(
@@ -152,20 +134,9 @@ fun WeighStep(state: BrewUiState, onTare: () -> Unit, onNext: (Double) -> Unit, 
                     )
                 }
             }
-            GuideHeader(GuideStage.BEANS, Modifier.padding(top = if (compact) Spacing.large else Spacing.huge))
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = if (compact) Spacing.small else Spacing.large).height(56.dp), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
-                Text(stringResource(R.string.tare))
-            }
-            Spacer(Modifier.weight(1f))
-            Button(
-                onClick = { onNext(weighedDose(state.connected, state.weightGrams, dose)) },
-                modifier = Modifier.testTag("weigh-step-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                    .graphicsLayer { scaleX = nextScale.value; scaleY = nextScale.value },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(stringResource(R.string.next), style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
+        },
+        actions = {
+            BigButton(stringResource(R.string.next), { onNext(weighedDose(state.connected, state.weightGrams, dose)) }, Modifier.testTag("weigh-step-next"))
+        },
+    )
 }

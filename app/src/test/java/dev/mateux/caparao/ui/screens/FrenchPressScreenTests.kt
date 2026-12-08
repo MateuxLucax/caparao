@@ -50,18 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
     @Test
-    fun pressArtStagesWithAnimationsOff() = pressArtStages(animated = false)
-
-    @Test
-    fun pressArtStagesWithAnimationsOn() {
-        val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        try {
-            pressArtStages(animated = true)
-        } finally {
-            Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, before)
-        }
-    }
+    fun pressStagesFollowTheSteepAndTheDeadline() = pressStages()
 
     @Test
     fun guideCountdownCoversWaitSwirlAndSteep() {
@@ -115,8 +104,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
                 ) {}
             }
         }
-        compose.onNodeWithTag("steep-press").assertIsDisplayed()
-        compose.onNodeWithTag("steep-shape").assertIsDisplayed()
+        compose.onNodeWithTag("steep-clock").assertIsDisplayed()
         compose.onNodeWithTag("steep-progress").assertIsDisplayed()
         compose.onAllNodesWithTag("countdown-ring").assertCountEquals(0)
         compose.onNodeWithText(Format.timer(240)).assertIsDisplayed()
@@ -178,8 +166,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         listOf(0 to true, 1 to false, 2 to true, 3 to false).forEach { (index, shown) ->
             current = state(index)
             compose.waitForIdle()
-            compose.onAllNodes(hasTestTag("flow-chart-no-target")).assertCountEquals(if (shown) 1 else 0)
-            compose.onAllNodesWithText(context.getString(R.string.guide_flow, Format.flow(3.0, locale))).assertCountEquals(if (shown) 1 else 0)
+            compose.onAllNodesWithText(context.getString(R.string.flow_value, Format.flow(3.0, locale)), substring = true).assertCountEquals(if (shown) 1 else 0)
         }
     }
 
@@ -210,7 +197,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         waitForPreparation()
         assertMilestone(R.string.milestone_prepare_press)
         val beanWeighTares = scale.tareCommands
-        compose.onNodeWithTag("press-picture").assertIsDisplayed()
         listOf("rdt", "grind", "grounds", "press-scale").forEachIndexed { index, tag ->
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
             if (index < 3) compose.onNodeWithTag("prep-next").performClick()
