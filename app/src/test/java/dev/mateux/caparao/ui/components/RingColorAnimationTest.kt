@@ -2,7 +2,8 @@ package dev.mateux.caparao.ui.components
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.material3.dynamicLightColorScheme
+import dev.mateux.caparao.ui.theme.Palette
+import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -23,14 +24,14 @@ class RingColorAnimationTest {
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val light = dynamicLightColorScheme(context)
+    private val light = colorScheme(Palette.BRAND, dark = false)
 
     @Test
     fun coloursChangeWithoutTheTransitionWhenAnimationsAreOff() {
         animations(0f)
         val (band, shown) = render()
-        assertEquals(light.primaryContainer, shown.value!!.stroke)
-        assertEquals(light.primaryContainer.readableOn(light.surface), shown.value!!.text)
+        assertEquals(light.ringStroke(RatioBand.BELOW, dark = false), shown.value!!.stroke)
+        assertEquals(light.ringStroke(RatioBand.BELOW, dark = false).readableOn(light.surface), shown.value!!.text)
         compose.mainClock.autoAdvance = false
         band.value = RatioBand.ABOVE
         compose.waitForIdle()

@@ -2,8 +2,8 @@ package dev.mateux.caparao.ui.components
 
 import dev.mateux.caparao.brew.RatioBand
 import android.content.Context
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import dev.mateux.caparao.ui.theme.Palette
+import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import dev.mateux.caparao.brew.ratioBand
+import androidx.compose.ui.graphics.lerp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,8 +21,8 @@ import kotlin.math.sqrt
 @RunWith(RobolectricTestRunner::class)
 class RingColorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val light = dynamicLightColorScheme(context)
-    private val dark = dynamicDarkColorScheme(context)
+    private val light = colorScheme(Palette.BRAND, dark = false)
+    private val dark = colorScheme(Palette.BRAND, dark = true)
 
     @Test
     fun bothEdgesOfTheBandStayPrimary() {
@@ -42,8 +43,8 @@ class RingColorTest {
 
     @Test
     fun shortOfTheBandWearsTheMutedContainerOfEachTheme() {
-        assertEquals(light.primaryContainer, light.ringStroke(RatioBand.BELOW, dark = false))
-        assertEquals(dark.primaryContainer, dark.ringStroke(RatioBand.BELOW, dark = true))
+        assertEquals(lerp(light.primaryContainer, light.primary, 0.4f), light.ringStroke(RatioBand.BELOW, dark = false))
+        assertEquals(lerp(dark.primaryContainer, dark.primary, 0.4f), dark.ringStroke(RatioBand.BELOW, dark = true))
         assertEquals(light.primary, light.ringStroke(RatioBand.AT, dark = false))
         assertEquals(dark.primary, dark.ringStroke(RatioBand.AT, dark = true))
     }

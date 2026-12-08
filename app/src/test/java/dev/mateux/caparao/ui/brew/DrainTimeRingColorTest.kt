@@ -1,8 +1,8 @@
 package dev.mateux.caparao.ui.brew
 
 import android.content.Context
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import dev.mateux.caparao.ui.theme.Palette
+import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.test.core.app.ApplicationProvider
 import dev.mateux.caparao.brew.RatioBand
 import org.junit.runner.RunWith
@@ -24,7 +24,7 @@ class DrainTimeRingColorTest {
             BrewUiState.Window.PAST to RatioBand.ABOVE,
         )
         val context = ApplicationProvider.getApplicationContext<Context>()
-        for ((scheme, dark) in listOf(dynamicLightColorScheme(context) to false, dynamicDarkColorScheme(context) to true)) {
+        for ((scheme, dark) in listOf(colorScheme(Palette.BRAND, dark = false) to false, colorScheme(Palette.BRAND, dark = true) to true)) {
             for ((window, band) in cases) {
                 val actual = drainTimeRingColors(scheme, window, dark)
                 assertEquals("$window in dark=$dark", scheme.ringStroke(band, dark), actual.stroke)

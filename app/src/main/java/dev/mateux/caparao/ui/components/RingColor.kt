@@ -23,7 +23,7 @@ private const val MIN_TEXT_CONTRAST = 4.5f
 internal data class RingColors(val stroke: Color, val text: Color)
 
 internal fun ColorScheme.ringStroke(band: RatioBand, dark: Boolean): Color = when (band) {
-    RatioBand.BELOW -> primaryContainer
+    RatioBand.BELOW -> lerp(primaryContainer, primary, 0.4f)
     RatioBand.AT -> primary
     RatioBand.ABOVE -> lerp(primary, if (dark) Color.White else Color.Black, 0.35f)
 }

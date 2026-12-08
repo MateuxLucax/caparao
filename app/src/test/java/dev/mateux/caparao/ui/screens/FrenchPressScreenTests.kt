@@ -1,7 +1,7 @@
 package dev.mateux.caparao.ui.screens
 import android.provider.Settings
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
+import dev.mateux.caparao.ui.theme.Palette
+import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -290,7 +290,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onAllNodesWithText(text(R.string.guide_remove_press)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.guide_time_up)).assertCountEquals(0)
         val bitmap = compose.onNodeWithTag("brew-screen").captureFreshImage().asAndroidBitmap()
-        val deadlineColors = listOf(dynamicLightColorScheme(context).errorContainer, dynamicDarkColorScheme(context).errorContainer).map { it.toArgb() }
+        val deadlineColors = listOf(colorScheme(Palette.BRAND, dark = false).errorContainer, colorScheme(Palette.BRAND, dark = true).errorContainer).map { it.toArgb() }
         assertTrue(
             "the deadline error color is off while the press is being confirmed",
             (0 until bitmap.height).none { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) in deadlineColors } },

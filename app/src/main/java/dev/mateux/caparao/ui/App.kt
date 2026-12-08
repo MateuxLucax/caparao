@@ -95,6 +95,7 @@ import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.SettingsDetail
 import dev.mateux.caparao.ui.settings.SettingsDetailScreen
+import dev.mateux.caparao.ui.theme.ModeTheme
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
@@ -250,41 +251,55 @@ private fun Main(
                     onDispose { if (openBrew.value === open) openBrew.value = null }
                 }
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
-                    BrewScreen(
-                        brew,
-                        onClose = close,
-                        onRate = { backStack.add(Destination.Rating(it)) },
-                        onEditAdjustment = { bagId, recipeId -> backStack.add(Destination.Adjustment(bagId, recipeId)) },
-                        actions = actions,
-                    )
+                    ModeTheme(shown.mode) {
+                        BrewScreen(
+                            brew,
+                            onClose = close,
+                            onRate = { backStack.add(Destination.Rating(it)) },
+                            onEditAdjustment = { bagId, recipeId -> backStack.add(Destination.Adjustment(bagId, recipeId)) },
+                            actions = actions,
+                        )
+                    }
                 }
             }
             entry<Destination.Detail> { shown ->
-                BrewDetailScreen(
-                    viewModel(key = "detail-${shown.id}") { viewModels.brewDetail(shown.id) },
-                    onRate = { backStack.add(Destination.Rating(it)) },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val detail = viewModel(key = "detail-${shown.id}") { viewModels.brewDetail(shown.id) }
+                val state by detail.uiState.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewDetailScreen(
+                        detail,
+                        onRate = { backStack.add(Destination.Rating(it)) },
+                        onClose = { backStack.popEntry(shown) },
+                    )
+                }
             }
             entry<Destination.Rating> { shown ->
-                BrewRatingScreen(
-                    viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) },
-                    onClose = { backStack.popEntry(shown) },
-                    onSuggest = {
-                        backStack.add(Destination.Suggestion(shown.id))
-                        backStack.remove(shown)
-                    },
-                )
+                val rating = viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) }
+                val state by rating.uiState.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewRatingScreen(
+                        rating,
+                        onClose = { backStack.popEntry(shown) },
+                        onSuggest = {
+                            backStack.add(Destination.Suggestion(shown.id))
+                            backStack.remove(shown)
+                        },
+                    )
+                }
             }
             entry<Destination.Suggestion> { shown ->
-                BrewSuggestionScreen(
-                    viewModel(key = "suggestion-${shown.id}") { viewModels.brewSuggestion(shown.id) },
-                    onEditAdjustment = { bagId, recipeId ->
-                        backStack.add(Destination.Adjustment(bagId, recipeId))
-                        backStack.remove(shown)
-                    },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val suggestion = viewModel(key = "suggestion-${shown.id}") { viewModels.brewSuggestion(shown.id) }
+                val state by suggestion.state.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewSuggestionScreen(
+                        suggestion,
+                        onEditAdjustment = { bagId, recipeId ->
+                            backStack.add(Destination.Adjustment(bagId, recipeId))
+                            backStack.remove(shown)
+                        },
+                        onClose = { backStack.popEntry(shown) },
+                    )
+                }
             }
             entry<Destination.Coffee> { shown ->
                 val detail = viewModel(key = "coffee-${shown.id}") { viewModels.coffeeBag(shown.id) }
@@ -311,12 +326,13 @@ private fun Main(
                 }
             }
             entry<Destination.Adjustment> { shown ->
-                CoffeeAdjustmentScreen(
-                    viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}") {
-                        viewModels.coffeeAdjustment(CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
-                    },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val adjustment = viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}") {
+                    viewModels.coffeeAdjustment(CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
+                }
+                val state by adjustment.state.collectAsStateWithLifecycle()
+                ModeTheme(state.recipe?.mode) {
+                    CoffeeAdjustmentScreen(adjustment, onClose = { backStack.popEntry(shown) })
+                }
             }
             entry<Destination.Recipe> { shown ->
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
