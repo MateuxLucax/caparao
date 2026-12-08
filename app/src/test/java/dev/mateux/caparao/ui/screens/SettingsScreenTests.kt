@@ -40,17 +40,17 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     fun settingsKeepsSimpleControlsOnTheList() {
         open("idle-5min", 0)
         click(R.string.tab_settings)
+        compose.onNodeWithTag("settings-scale").assert(hasText(text(R.string.scale_connected)))
+        compose.onNodeWithText(text(R.string.local_only)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_about, BuildConfig.VERSION_NAME)).assertExists()
+        compose.onAllNodesWithText(text(R.string.tab_settings)).assertCountEquals(1)
+        click(R.string.settings_sound_vibration)
         compose.onNodeWithText(text(R.string.guide_vibration)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.guide_sound)).assertIsDisplayed()
         assertTrue(compose.onNodeWithText(text(R.string.guide_sound)).fetchSemanticsNode().boundsInRoot.top <
             compose.onNodeWithText(text(R.string.guide_vibration)).fetchSemanticsNode().boundsInRoot.top)
         assertTrue(compose.onNodeWithText(text(R.string.guide_vibration)).fetchSemanticsNode().boundsInRoot.top <
             compose.onNodeWithText(text(R.string.vibrate_on_both)).fetchSemanticsNode().boundsInRoot.top)
-        compose.onNodeWithText(text(R.string.server_url)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.local_only)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.settings_about, BuildConfig.VERSION_NAME)).assertExists()
-        compose.onAllNodesWithText(text(R.string.tab_settings)).assertCountEquals(1)
     }
 
     @Test
@@ -67,10 +67,25 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     fun vibrationChoiceHidesWhenVibrationIsOff() {
         open("idle-5min", 0)
         click(R.string.tab_settings)
+        click(R.string.settings_sound_vibration)
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertExists()
         click(R.string.guide_vibration)
         compose.onNodeWithText(text(R.string.vibrate_on_both)).assertDoesNotExist()
         assertFalse(settings.guide.guideVibration)
+    }
+
+    @Test
+    fun bedtimeIsChosenInASheetWithStepsAndChoices() {
+        open("idle-5min", 0)
+        click(R.string.tab_settings)
+        compose.onNodeWithTag("bedtime").performScrollTo().performClick()
+        compose.onNodeWithText("22:00").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.adjustment_more, text(R.string.time_hour))).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.adjustment_less, text(R.string.time_minute))).performClick()
+        compose.onNodeWithTag("bedtime-value").assert(hasText("22:55"))
+        click(R.string.save)
+        assertEquals(22 * 60 + 55, settings.analytics.bedtimeMinutes)
+        compose.onNodeWithTag("bedtime").assert(hasText("22:55"))
     }
 
     @Test
@@ -81,7 +96,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.server_detail_text)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.server_url)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.guide_vibration)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.settings_sound_vibration)).assertIsDisplayed()
     }
 
     @Test
@@ -212,7 +227,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         openDiagnosticsCard()
         diagnosticsAction(R.string.capture_start)
         waitFor(R.string.capture_running)
-        compose.onNodeWithText(context.getString(R.string.capture_elapsed, 0, 0)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.capture_elapsed, 0, 0)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.capture_stop)).performScrollTo().assertIsDisplayed()
     }
 

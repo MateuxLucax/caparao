@@ -35,6 +35,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.getValue
+import dev.mateux.caparao.ui.theme.Motion
+import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 
@@ -157,5 +165,30 @@ fun RowScope.StatTile(label: String, value: String, modifier: Modifier = Modifie
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleLarge.merge(Figure), color = MaterialTheme.colorScheme.primary)
         note?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+fun tonalFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    errorContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent,
+)
+
+@Composable
+fun SegmentedProgress(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val still = animationsOff()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+        repeat(count) { i ->
+            val color by animateColorAsState(
+                if (i <= current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                Motion.standardOrSnap(still),
+                label = "segment",
+            )
+            Box(Modifier.weight(1f).height(6.dp).background(color, CircleShape))
+        }
     }
 }

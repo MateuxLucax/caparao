@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.components.tonalFieldColors
 import dev.mateux.caparao.ui.components.CookieBadge
 import dev.mateux.caparao.ui.components.CookieShape
 import dev.mateux.caparao.ui.components.EnergyHaze
@@ -559,11 +560,3 @@ private fun Field(
     }
 }
 
-@Composable
-private fun tonalFieldColors() = TextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    focusedIndicatorColor = Color.Transparent,
-    unfocusedIndicatorColor = Color.Transparent,
-    errorIndicatorColor = Color.Transparent,
-)

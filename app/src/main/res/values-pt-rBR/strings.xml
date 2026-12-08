@@ -681,4 +681,8 @@
     <string name="brew_chart_free">%1$s em %2$s, sem alvo para comparar</string>
     <string name="more_options">Mais opções</string>
     <string name="brew_rating_none">Ainda sem nota</string>
+    <string name="settings_sound_vibration">Som e vibração</string>
+    <string name="battery">Bateria</string>
+    <string name="time_hour">Hora</string>
+    <string name="time_minute">Minuto</string>
 </resources>

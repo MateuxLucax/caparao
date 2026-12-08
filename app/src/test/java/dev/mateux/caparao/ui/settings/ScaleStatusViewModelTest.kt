@@ -24,7 +24,7 @@ class ScaleStatusViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         scale.state.value = ScaleState.Failed(ScaleError.PAIRED_ELSEWHERE, retrying = true)
         scale.log.value = listOf("open: pairing refused")
-        assertEquals(ScaleStatusUiState(ScaleState.Failed(ScaleError.PAIRED_ELSEWHERE, true), listOf("open: pairing refused")), viewModel.uiState.value)
+        assertEquals(ScaleStatusUiState(ScaleState.Failed(ScaleError.PAIRED_ELSEWHERE, true), log = listOf("open: pairing refused")), viewModel.uiState.value)
     }
 
     @Test

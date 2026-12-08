@@ -26,6 +26,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import dev.mateux.caparao.ui.components.EnergyHaze
+import dev.mateux.caparao.ui.components.HazeState
+import dev.mateux.caparao.ui.components.HugeNumber
 import dev.mateux.caparao.data.diagnostics.CaptureIncompleteReason
 import dev.mateux.caparao.data.diagnostics.CaptureWriterState
 import dev.mateux.caparao.ui.theme.Motion
@@ -40,13 +51,14 @@ internal fun DiagnosticsSection(viewModel: CaptureViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val capture = state.capture
     val still = animationsOff()
+    DetailTitle(stringResource(R.string.section_diagnostics))
     SettingsRow(
         stringResource(R.string.diagnostics_on),
         checked = state.optedIn,
         onCheckedChange = viewModel::setOptedIn,
         testTag = "diagnostics-opt-in",
     )
-    Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+    Column(Modifier.padding(horizontal = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
         Text(
             stringResource(R.string.diagnostics_text),
             style = MaterialTheme.typography.bodyMedium,
@@ -65,8 +77,8 @@ internal fun DiagnosticsSection(viewModel: CaptureViewModel) {
         enter = fadeIn(Motion.standardOrSnap(still)) + expandVertically(Motion.standardOrSnap(still)),
         exit = fadeOut(Motion.standardOrSnap(still)) + shrinkVertically(Motion.standardOrSnap(still)),
     ) {
-        Column(Modifier.padding(horizontal = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Text(stringResource(R.string.capture_title), style = MaterialTheme.typography.titleMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Text(stringResource(R.string.capture_title), Modifier.padding(start = Spacing.small, top = Spacing.medium), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             SettingsRow(
                 stringResource(R.string.capture_every_brew),
                 checked = state.captureEveryBrew,
@@ -115,7 +127,17 @@ internal fun DiagnosticsSection(viewModel: CaptureViewModel) {
                         delay(1_000)
                     }
                 }
-                Text(stringResource(R.string.capture_elapsed, elapsedSeconds / 60, elapsedSeconds % 60))
+                val elapsed = stringResource(R.string.capture_elapsed, elapsedSeconds / 60, elapsedSeconds % 60)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer)) {
+                    EnergyHaze(HazeState.THINK, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp))
+                    HugeNumber(
+                        "%d:%02d".format(elapsedSeconds / 60, elapsedSeconds % 60),
+                        null,
+                        Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.extraLarge)
+                            .clearAndSetSemantics { contentDescription = elapsed },
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
             if (capture is CaptureWriterState.Ready && !capture.complete) {
                 Text(
