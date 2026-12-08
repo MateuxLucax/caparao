@@ -304,9 +304,9 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
                 initializer { ScaleStatusViewModel(scale) }
                 initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
                 initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
-                initializer { RecipesViewModel(recipes) }
+                initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
                 initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.analytics) }
-                initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
+                initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()), brews = brews.brews) }
                 initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.sync.syncStatus) {} }
                 initializer {
                     ServerViewModel(

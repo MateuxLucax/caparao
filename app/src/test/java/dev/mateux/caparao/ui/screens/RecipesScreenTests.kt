@@ -360,6 +360,20 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasText(text(R.string.done)) and hasClickAction()).assertIsDisplayed()
     }
 
+
+    @Test
+    fun theMostBrewedRecipeLeadsTheListAndBrewsWithOneTap() {
+        repeat(2) { linkBrew("melitta-$it", "no-bag", 15.0, recipeId = BuiltInRecipes.MELITTA_ID) }
+        open("press-ramp", 38_300)
+        click(R.string.tab_recipes)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-top-brew"), 5_000)
+        val melitta = checkNotNull(runBlocking { recipes.get(BuiltInRecipes.MELITTA_ID) })
+        compose.onNodeWithTag("recipe-row-${melitta.id}").assert(hasText(melitta.name, substring = true))
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.coffee_brew_count, 2, 2)).assertIsDisplayed()
+        compose.onNodeWithTag("recipe-top-brew").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("recipes-list")).fetchSemanticsNodes().isEmpty() }
+        assertEquals(BuiltInRecipes.MELITTA_ID, settings.brew.lastRecipeId(BrewMode.FILTER))
+    }
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")

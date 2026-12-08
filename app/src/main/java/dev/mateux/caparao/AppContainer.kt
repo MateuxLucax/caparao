@@ -156,9 +156,9 @@ class AppContainer(context: Context) {
         initializer { ScaleStatusViewModel(scale) }
         initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
         initializer { CaptureViewModel(captureWriter, settings.diagnostics, BuildConfig.SENTRY_DSN.isNotBlank()) }
-        initializer { RecipesViewModel(recipes) }
+        initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
         initializer { AnalyticsViewModel(brews, coffeeBags.bags, settings.analytics) }
-        initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments) }
+        initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments, brews = brews.brews) }
         initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus, uploads::resendUnsynced) }
         initializer { ServerViewModel(settings.server, settings.sync, exporter::check, uploads::resendUnsynced, uploads::serverRemoved, localNetworkBlocked) }
     }

@@ -278,6 +278,9 @@
     <string name="analytics_estimate_note">Caffeine amounts are estimates, not medical advice.</string>
     <string name="analytics_chart_description">Caffeine through the day. At bedtime: about %1$d mg. %2$s.</string>
     <string name="analytics_chart_reference">50 mg reference line.</string>
+    <string name="recipe_add_short">Recipe</string>
+    <string name="recipe_not_brewed">Not brewed yet</string>
+    <string name="recipe_brew">Brew</string>
     <string name="new_recipe">New recipe</string>
     <string name="edit_recipe">Edit recipe</string>
     <string name="no_recipes_title">No recipes yet.</string>
@@ -471,6 +474,10 @@
     <string name="espresso_window">%1$s–%2$s s</string>
     <string name="unit_ml">ml</string>
     <string name="tab_coffees">Coffees</string>
+    <string name="coffees_eyebrow">On the shelf</string>
+    <plurals name="coffees_open"><item quantity="one">%d open bag</item><item quantity="other">%d open bags</item></plurals>
+    <string name="coffee_add_short">Coffee</string>
+    <string name="coffee_of_weight">of %1$s g</string>
     <string name="coffees_empty">No coffee on the shelf.</string>
     <string name="coffee_add">Add coffee</string>
     <string name="coffee_section">Coffee</string>

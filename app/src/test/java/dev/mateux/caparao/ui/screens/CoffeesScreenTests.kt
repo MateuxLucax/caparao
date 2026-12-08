@@ -1,4 +1,5 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assert
@@ -746,8 +747,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "232", "250")).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "12", "250")).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "232", "250")).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "12", "250")).assertIsDisplayed()
         compose.onAllNodesWithText(context.resources.getQuantityString(R.plurals.coffee_brew_count, 1, 1), substring = true).assertCountEquals(2)
         compose.onNodeWithText("Bourbon amarelo", substring = true).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.coffees_finished_count, 1)).performScrollTo().performClick()
@@ -769,8 +770,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Half-used coffee"), 5_000)
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "125", "250")).assertIsDisplayed()
-        compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "125", "250")).assertIsDisplayed()
+        compose.onNodeWithTag("coffee-bag-level", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Half-used coffee").performClick()
         compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "125", "250")), 5_000)
         compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
@@ -791,6 +792,17 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("Caparaó natural", substring = true).assertIsDisplayed()
     }
 
+
+    @Test
+    fun aNearlyEmptyBagSaysHowLongItLasts() {
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = System.currentTimeMillis())) }
+        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4) }
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("coffee-running-low"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("coffee-running-low", useUnmergedTree = true).assertTextEquals(text(R.string.coffee_ends_today))
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "10", "250")).assertIsDisplayed()
+    }
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")

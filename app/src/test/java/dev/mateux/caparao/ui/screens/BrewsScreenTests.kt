@@ -1,4 +1,5 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -116,6 +117,7 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         open("press-ramp", 0)
         click(R.string.tab_brews)
         waitFor(R.string.brews_to_rate)
+        compose.onNodeWithTag("brew-to-rate").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brews_rated)).assertExists()
         compose.onAllNodesWithText(text(R.string.brew_rate)).assertCountEquals(1)
         click(R.string.brew_rate)

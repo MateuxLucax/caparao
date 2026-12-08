@@ -146,7 +146,7 @@ abstract class AppScreensTest {
                 initializer { ScaleStatusViewModel(scale) }
                 initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
                 initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = true) }
-                initializer { RecipesViewModel(recipes) }
+                initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
                 initializer { CoffeeBagsViewModel(coffeeBags, adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
                 initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus) {} }
                 initializer {

@@ -274,6 +274,9 @@
     <string name="analytics_estimate_note">A quantidade de cafeína é uma estimativa, não uma orientação médica.</string>
     <string name="analytics_chart_description">Cafeína ao longo do dia. Na hora de dormir: cerca de %1$d mg. %2$s.</string>
     <string name="analytics_chart_reference">Linha de referência de 50 mg.</string>
+    <string name="recipe_add_short">Receita</string>
+    <string name="recipe_not_brewed">Ainda sem preparos</string>
+    <string name="recipe_brew">Preparar</string>
     <string name="new_recipe">Nova receita</string>
     <string name="edit_recipe">Editar receita</string>
     <string name="no_recipes_title">Nenhuma receita ainda.</string>
@@ -465,6 +468,10 @@
     <string name="espresso_window">%1$s–%2$s s</string>
     <string name="unit_ml">ml</string>
     <string name="tab_coffees">Cafés</string>
+    <string name="coffees_eyebrow">Na prateleira</string>
+    <plurals name="coffees_open"><item quantity="one">%d pacote aberto</item><item quantity="many">%d pacotes abertos</item><item quantity="other">%d pacotes abertos</item></plurals>
+    <string name="coffee_add_short">Café</string>
+    <string name="coffee_of_weight">de %1$s g</string>
     <string name="coffees_empty">Nenhum café na prateleira.</string>
     <string name="coffee_add">Adicionar café</string>
     <string name="coffee_section">Café</string>

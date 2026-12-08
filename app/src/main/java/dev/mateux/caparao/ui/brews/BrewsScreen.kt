@@ -1,6 +1,17 @@
 package dev.mateux.caparao.ui.brews
 
 import androidx.annotation.StringRes
+import dev.mateux.caparao.ui.theme.palette
+import dev.mateux.caparao.ui.theme.colorScheme
+import dev.mateux.caparao.ui.components.HazeState
+import dev.mateux.caparao.ui.components.EnergyHaze
+import dev.mateux.caparao.ui.components.CookieShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -93,9 +104,12 @@ fun BrewsScreen(
             }
         }
         if (state.toRate.isNotEmpty()) {
-            item(key = "to-rate") { SectionTitle(R.string.brews_to_rate) }
-            itemsIndexed(state.toRate, key = { _, line -> "brew-${line.brew.id}" }) { index, line ->
-                BrewRow(line, segmentedShape(index, state.toRate.size), onClick = { onOpen(line.brew) }, onRate = { onRate(line.brew) })
+            val first = state.toRate.first()
+            item(key = "brew-${first.brew.id}") { ToRateCard(first, onClick = { onOpen(first.brew) }, onRate = { onRate(first.brew) }) }
+            val more = state.toRate.drop(1)
+            if (more.isNotEmpty()) item(key = "to-rate") { SectionTitle(R.string.brews_to_rate) }
+            itemsIndexed(more, key = { _, line -> "brew-${line.brew.id}" }) { index, line ->
+                BrewRow(line, segmentedShape(index, more.size), onClick = { onOpen(line.brew) }, onRate = { onRate(line.brew) })
             }
             if (state.rated.isNotEmpty()) item(key = "rated") { SectionTitle(R.string.brews_rated) }
         } else if (state.rated.isNotEmpty()) {
@@ -168,11 +182,56 @@ private fun SyncStatusLine(sync: SyncStatus, actions: AppActions, onRetry: () ->
 }
 
 @Composable
+private fun ModeIcon(brew: Brew) {
+    val scheme = colorScheme(brew.mode.palette(), isSystemInDarkTheme())
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        CookieShape(Modifier.matchParentSize(), scheme.primaryContainer)
+        Icon(painterResource(brew.mode.icon), contentDescription = stringResource(brew.mode.label), Modifier.size(24.dp), tint = scheme.onPrimaryContainer)
+    }
+}
+
+@Composable
+private fun brewTitle(line: BrewLine): String =
+    (line.coffee ?: stringResource(R.string.no_bag)) + " · " + (line.brew.recipeName ?: stringResource(line.brew.mode.label))
+
+@Composable
+private fun ToRateCard(line: BrewLine, onClick: () -> Unit, onRate: () -> Unit) {
+    val brew = line.brew
+    val locale = LocalConfiguration.current.locales[0]
+    val g = stringResource(R.string.unit_grams)
+    Card(
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = Spacing.larger).padding(top = Spacing.large, bottom = Spacing.small).fillMaxWidth().testTag("brew-to-rate"),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+    ) {
+        Box {
+            EnergyHaze(HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp))
+            Column(Modifier.padding(Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Text(stringResource(R.string.brews_to_rate), Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
+                Text(brewTitle(line), style = MaterialTheme.typography.headlineSmall.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${Format.grams(brew.doseGrams, locale)} $g → ${Format.grams(brew.yieldGrams, locale)} $g · ${Format.timer((brew.durationMs / 1000).toInt())}",
+                    style = MaterialTheme.typography.bodyLarge.merge(TabularFlex),
+                )
+                Text(
+                    listOf(Format.dateTime(brew.startedAt, locale), stringResource(if (brew.syncedAt != null) R.string.synced else R.string.local_only)).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = onRate, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = Spacing.small).height(48.dp)) {
+                    Text(stringResource(R.string.brew_rate))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (() -> Unit)?) {
     val brew = line.brew
     val locale = LocalConfiguration.current.locales[0]
     val g = stringResource(R.string.unit_grams)
-    val title = (line.coffee ?: stringResource(R.string.no_bag)) + " · " + (brew.recipeName ?: stringResource(brew.mode.label))
+    val title = brewTitle(line)
     val numbers = listOfNotNull(
         "${Format.grams(brew.doseGrams, locale)} $g → ${Format.grams(brew.yieldGrams, locale)} $g",
         Format.timer((brew.durationMs / 1000).toInt()),
@@ -192,9 +251,10 @@ private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (
     Card(
         modifier = Modifier.padding(horizontal = Spacing.larger).fillMaxWidth().clip(shape).clickable(onClick = onClick),
         shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.large, end = if (onRate != null) Spacing.medium else Spacing.large), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(brew.mode.icon), contentDescription = stringResource(brew.mode.label), Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+            ModeIcon(brew)
             Spacer(Modifier.width(Spacing.large))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
