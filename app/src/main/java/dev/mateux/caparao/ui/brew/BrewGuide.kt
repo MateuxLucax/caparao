@@ -72,6 +72,7 @@ import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
 import kotlin.math.PI
 import kotlin.math.sin
+import dev.mateux.caparao.ui.format.title
 
 enum class GuideStage(@StringRes val title: Int, @StringRes val text: Int?, @StringRes val label: Int) {
     DOSE(R.string.dose_title, null, R.string.stage_ratio),
