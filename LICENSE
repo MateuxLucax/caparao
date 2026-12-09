@@ -1,21 +1,23 @@
-MIT License
+Caparaó
+Copyright (c) 2026 MateuxLucax. All rights reserved.
 
-Copyright (c) 2026 MateuxLucax
+This software, including its source code, assets, designs, recipes, copy and documentation (the "Software"), is
+proprietary. Its source is published for reference only.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No license or other right is granted, by implication, estoppel or otherwise, to use, copy, modify, merge, publish,
+distribute, sublicense, sell, or create derivative works of the Software, in whole or in part, without the prior
+written permission of the copyright holder. Viewing and forking this repository on GitHub are allowed only to the
+extent GitHub's Terms of Service require for public repositories; they grant no other right.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Earlier versions: the Software up to and including commit 2ba3bacd2b8b8b918e027555bb90a7d73e0322ae (2026-12-09) and
+release v1.0.115 was published under the MIT License, and copies already received under it keep that license. Every
+change after that commit is covered only by this notice.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Third-party components keep their own licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+To ask for permission, open an issue at https://github.com/MateuxLucax/caparao/issues.

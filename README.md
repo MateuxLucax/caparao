@@ -133,4 +133,5 @@ Every string ships in English and Brazilian Portuguese, side by side.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary, all rights reserved; see [LICENSE](LICENSE). The source is public for reference only: no right to use,
+copy, modify or distribute it is granted. Versions up to v1.0.115 were published under MIT and keep that license.
