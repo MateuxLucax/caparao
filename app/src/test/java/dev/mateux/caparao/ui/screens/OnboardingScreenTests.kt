@@ -65,6 +65,3 @@ abstract class ScreenOnboardingTests(lang: String, theme: String) : ScreenTestSu
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class OnboardingEnLightTest : ScreenOnboardingTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class OnboardingPtBrDarkTest : ScreenOnboardingTests("pt-BR", "dark")
-

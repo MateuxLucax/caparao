@@ -58,7 +58,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     LaunchedEffect(state.closed) { if (state.closed) onClose() }
-    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    val confirmReset = rememberSaveable { mutableStateOf(false) }
     var typingGrind by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
@@ -114,7 +114,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                 onLess = { viewModel.stepDose(-0.5) },
                 onMore = { viewModel.stepDose(0.5) },
             )
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmReset = true }, enabled = state.adjusted, modifier = Modifier.padding(top = Spacing.small)) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmReset.value = true }, enabled = state.adjusted, modifier = Modifier.padding(top = Spacing.small)) {
                 Text(stringResource(R.string.adjustment_reset))
             }
             if (history.isNotEmpty()) {
@@ -129,15 +129,12 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     if (typingGrind) {
         GrindInputDialog(state.grind, onDone = { viewModel.setGrind(it); typingGrind = false }, onDismiss = { typingGrind = false })
     }
-    if (confirmReset) {
-        ConfirmDialog(
-            title = R.string.adjustment_reset_title,
-            text = R.string.adjustment_reset_text,
-            confirmLabel = R.string.adjustment_reset,
-            onConfirm = { confirmReset = false; viewModel.reset() },
-            onDismiss = { confirmReset = false },
-        )
-    }
+    ConfirmDialog(
+        confirmReset,
+        R.string.adjustment_reset_title,
+        R.string.adjustment_reset,
+        text = R.string.adjustment_reset_text,
+    ) { viewModel.reset() }
 }
 
 @Composable

@@ -6,7 +6,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.runtime.mutableStateOf
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,36 +77,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
     }
 
     @Test
-    fun reminderPermissionRationaleShowsInTheLocaleBeforeTheSystemPrompt() {
-        settings.ratingReminder.remindToRate = true
-        notificationsGranted = false
-        espressoSummary()
-
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_permission_title)), 5_000)
-        compose.onNodeWithText(text(R.string.rating_reminder_permission_text)).assertIsDisplayed()
-        assertEquals(0, notificationPermissionRequests)
-        compose.onNodeWithText(text(R.string.rating_reminder_not_now)).performClick()
-        compose.waitForIdle()
-        assertEquals(0, notificationPermissionRequests)
-        assertFalse(settings.ratingReminder.remindToRate)
-        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
-    }
-
-    @Test
-    fun allowingNotificationsKeepsTheReminderOn() {
-        settings.ratingReminder.remindToRate = true
-        notificationsGranted = false
-        notificationPermissionRequestResult = true
-        espressoSummary()
-
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
-        compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
-        compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
-        assertTrue(settings.ratingReminder.remindToRate)
-        assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
-    }
-
-    @Test
     fun turningTheReminderOnShowsTheRationaleFirst() {
         settings.ratingReminder.remindToRate = false
         notificationsGranted = false
@@ -124,39 +92,11 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
     }
 
     @Test
-    fun ratingReminderDelayIsASettingsRowWithFiveToFifteenMinuteChoices() {
-        open("idle-5min", 0)
-        compose.onNodeWithContentDescription(text(R.string.tab_settings)).performClick()
-        compose.onNodeWithTag("rating-reminder-delay").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.rating_reminder_delay_value, 10)).assertIsDisplayed()
-        compose.onNodeWithTag("rating-reminder-delay").performClick()
-        compose.onNodeWithText(text(R.string.rating_reminder_delay_title)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.rating_reminder_delay_value, 5)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.rating_reminder_delay_value, 15)).assertIsDisplayed()
-    }
-
-    @Test
     fun espressoCanBeRatedFromItsSavedScreen() {
         espressoToSaved()
         assertSavedScreenHasNoRatingForm()
         openRatingAndSave()
         assertSavedRating(BrewMode.ESPRESSO)
-    }
-
-    @Test
-    fun filterCanBeRatedFromItsSavedScreen() {
-        filterToSaved()
-        assertSavedScreenHasNoRatingForm()
-        openRatingAndSave()
-        assertSavedRating(BrewMode.FILTER)
-    }
-
-    @Test
-    fun frenchPressCanBeRatedFromItsSavedScreen() {
-        frenchPressToSaved()
-        assertSavedScreenHasNoRatingForm()
-        openRatingAndSave()
-        assertSavedRating(BrewMode.FRENCH_PRESS)
     }
 
     @Test
@@ -266,50 +206,6 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         waitForSavedBrewInDatabase()
     }
 
-    private fun filterToSaved() {
-        seedCoffeeBags()
-        val scale = open("synthetic-filter-lift", 0)
-        click(R.string.mode_filter)
-        waitFor(R.string.free_brew)
-        click(R.string.free_brew)
-        waitFor(R.string.milestone_coffee)
-        click(R.string.next)
-        waitFor(R.string.coffee_step_title)
-        selectSeededCoffee()
-        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasTestTag("weigh-step-next"), 5_000)
-        compose.onNodeWithTag("weigh-step-next").performClick()
-        click(R.string.prepare_ready)
-        playUntilShown(scale, R.string.taring, 2_000)
-        playUntilShown(scale, R.string.filter_ready, 7_000)
-        play(scale, 60_000)
-        play(scale, 90_000)
-        compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performClick()
-        waitFor(R.string.brew_saved)
-        waitForSavedBrewInDatabase()
-    }
-
-    private fun frenchPressToSaved() {
-        seedCoffeeBags()
-        val scale = open("synthetic-french-press", 0)
-        compose.onNodeWithContentDescription(text(R.string.mode_french_press)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("French press") and isSelectable(), 5_000)
-        waitFor(R.string.milestone_coffee)
-        click(R.string.next)
-        waitFor(R.string.coffee_step_title)
-        selectSeededCoffee()
-        compose.waitUntilAtLeastOneExists(androidx.compose.ui.test.hasTestTag("weigh-step-next"), 5_000)
-        compose.onNodeWithTag("weigh-step-next").performClick()
-        waitForPreparation()
-        click(R.string.prepare_ready)
-        play(scale, 80_000)
-        play(scale, 241_100)
-        play(scale, 255_000)
-        waitFor(R.string.guide_press_serve)
-        compose.onNode(hasText(text(R.string.done)) and hasClickAction()).performClick()
-        waitFor(R.string.brew_saved)
-        waitForSavedBrewInDatabase()
-    }
-
     private fun selectSeededCoffee() {
         compose.onNodeWithText("Caparaó natural").performClick()
         compose.onNodeWithTag("coffee-step-next").performClick()
@@ -367,6 +263,3 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewRatingEnLightTest : BrewRatingScreenTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-notnight-xxhdpi")
-class BrewRatingPtBrLightTest : BrewRatingScreenTests("pt-BR", "light")

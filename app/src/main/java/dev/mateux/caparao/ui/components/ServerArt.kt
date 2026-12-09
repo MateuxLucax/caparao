@@ -1,32 +1,14 @@
 package dev.mateux.caparao.ui.components
 
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.PathParser
+
+internal fun pathOf(commands: String): Path = PathParser().parsePathString(commands).toPath()
 
 internal object ServerArt {
-    fun bodyPath(top: Float = 60.5f): Path = Path().apply {
-        moveTo(46f, top)
-        lineTo(74f, top)
-        lineTo(74f, 64f)
-        quadraticTo(74f, 66.5f, 75.5f, 68.5f)
-        lineTo(84.5f, 81f)
-        quadraticTo(87f, 84.5f, 87f, 88f)
-        lineTo(87f, 90f)
-        quadraticTo(87f, 96.5f, 80.5f, 96.5f)
-        lineTo(39.5f, 96.5f)
-        quadraticTo(33f, 96.5f, 33f, 90f)
-        lineTo(33f, 88f)
-        quadraticTo(33f, 84.5f, 35.5f, 81f)
-        lineTo(44.5f, 68.5f)
-        quadraticTo(46f, 66.5f, 46f, 64f)
-        close()
-    }
+    fun bodyPath(top: Float): Path = pathOf("M46 $top L74 $top L74 64 Q74 66.5 75.5 68.5 L84.5 81 Q87 84.5 87 88 L87 90 Q87 96.5 80.5 96.5 L39.5 96.5 Q33 96.5 33 90 L33 88 Q33 84.5 35.5 81 L44.5 68.5 Q46 66.5 46 64 Z")
 
-    fun handlePath(): Path = Path().apply {
-        moveTo(74f, 69.5f)
-        lineTo(89f, 69.5f)
-        quadraticTo(96f, 69.5f, 96f, 76.5f)
-        lineTo(96f, 80f)
-        quadraticTo(96f, 87f, 89f, 87f)
-        lineTo(83f, 87f)
-    }
+    val body by lazy { bodyPath(top = 60.5f) }
+
+    val handle by lazy { pathOf("M74 69.5 L89 69.5 Q96 69.5 96 76.5 L96 80 Q96 87 89 87 L83 87") }
 }
