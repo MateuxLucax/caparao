@@ -228,15 +228,16 @@ private fun DrawScope.drawGlow(top: Float, bottom: Float, fromTop: Boolean, hues
     val ramp = listOf(0f to 0f, 0.45f to a * 0.25f, 0.8f to a * 0.7f, 1f to a)
     val stops = (if (fromTop) ramp.reversed().map { (f, v) -> 1f - f to v } else ramp)
         .map { (f, v) -> f to Color.Black.copy(alpha = v) }.toTypedArray()
-    val area = Size(size.width, bottom - top)
+    val bleed = 2f
+    val layerTop = top - bleed
+    val area = Size(size.width, bottom - top + bleed * 2)
     drawIntoCanvas { canvas ->
-        canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset(0f, top), area), Paint())
-        drawRect(hue, topLeft = Offset(0f, top), size = area)
-        val bleed = 2f
+        canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset(0f, layerTop), area), Paint())
+        drawRect(hue, topLeft = Offset(0f, layerTop), size = area)
         drawRect(
             Brush.verticalGradient(*stops, startY = top, endY = bottom),
-            topLeft = Offset(0f, top - bleed),
-            size = Size(size.width, bottom - top + bleed * 2),
+            topLeft = Offset(0f, layerTop),
+            size = area,
             blendMode = BlendMode.DstIn,
         )
         canvas.restore()
