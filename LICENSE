@@ -1,28 +1,12 @@
 Caparaó
 Copyright (c) 2026 MateuxLucax. All rights reserved.
 
-This software, including its source code, assets, designs, text and documentation (the "Software"), is proprietary.
-Its source is published for reference only.
+This software, including its source code, assets, designs, text and documentation, belongs to the copyright holder.
 
-1. Official builds. You may install and use, for your own use, the builds of the app that the copyright holder
-   publishes on Google Play or as signed APKs in this repository's Releases. Google Play installs are also covered by
-   Google Play's terms.
+No one may copy, modify, distribute, publish, sublicense, sell or create derivative works of it, in whole or in part,
+without the copyright holder's express written permission.
 
-2. Everything else is reserved. Without the copyright holder's prior written permission, you may not copy, modify,
-   merge, publish, distribute, sublicense or sell the Software, create derivative works of it, in whole or in part, or
-   build and distribute your own version of the app. No other right is granted, by implication, estoppel or otherwise.
+The software is provided "as is", without warranty of any kind. To the extent permitted by applicable law, the
+copyright holder is not liable for any claim, damages or other liability arising from it or its use.
 
-3. GitHub. Because this repository is public, GitHub's Terms of Service (section D.5, "License Grant to Other Users")
-   let GitHub users view it and use, display, perform and reproduce it by forking, through GitHub's service and as its
-   functionality permits. That grant applies only within GitHub and gives no other right.
-
-4. Earlier versions. The Software up to and including commit 2ba3bacd2b8b8b918e027555bb90a7d73e0322ae (2026-12-09)
-   and release v1.0.115 was published under the MIT License, and copies already received under it keep that license.
-   Every later change is covered only by this notice.
-
-5. Third-party components keep their own licenses.
-
-6. No warranty. To the extent permitted by applicable law, the Software is provided "as is", without warranty of any
-   kind, and the copyright holder is not liable for any claim, damages or other liability arising from it or its use.
-
-To ask for permission, open an issue at https://github.com/MateuxLucax/caparao/issues.
+Third-party components included in this repository keep their own licenses.
