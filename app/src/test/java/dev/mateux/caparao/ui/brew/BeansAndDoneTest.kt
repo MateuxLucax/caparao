@@ -1,5 +1,10 @@
 package dev.mateux.caparao.ui.brew
 
+import androidx.compose.ui.test.assertIsDisplayed
+import dev.mateux.caparao.model.Brew
+import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.R
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,18 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.waitUntilAtLeastOneExists
-import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.mateux.caparao.R
-import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +31,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class BeansAndDoneTest {
     @get:Rule
@@ -42,7 +38,7 @@ class BeansAndDoneTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val resolver = context.contentResolver
-    private val locale get() = context.resources.configuration.locales[0]
+    private val locale = context.resources.configuration.locales[0]
     private val haptics = mutableListOf<HapticFeedbackType>()
     private val haptic = object : HapticFeedback {
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {

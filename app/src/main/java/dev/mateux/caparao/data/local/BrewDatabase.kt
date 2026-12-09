@@ -14,6 +14,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
@@ -151,18 +152,13 @@ abstract class BrewDatabase : RoomDatabase() {
         const val NAME = "caparao.db"
 
         fun open(context: Context): BrewDatabase = Room.databaseBuilder(context, BrewDatabase::class.java, NAME)
-            .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+            .addMigrations(*MIGRATIONS)
             .addCallback(SeedBuiltInRecipes)
             .build()
 
-        val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN tasting_notes TEXT NOT NULL DEFAULT '[]'")
-            }
-        }
-
-        val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
-            override fun migrate(db: SupportSQLiteDatabase) {
+        val MIGRATIONS = arrayOf(
+            sqlMigration(9, "ALTER TABLE coffee_bags ADD COLUMN tasting_notes TEXT NOT NULL DEFAULT '[]'"),
+            Migration(10, 11) { db ->
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS bag_recipe_adjustments (" +
                         "bag_id TEXT NOT NULL, recipe_id TEXT NOT NULL, grind INTEGER, " +
@@ -189,20 +185,15 @@ abstract class BrewDatabase : RoomDatabase() {
                     "CREATE INDEX IF NOT EXISTS index_bag_recipe_adjustment_history_bag_id_recipe_id_changed_at " +
                         "ON bag_recipe_adjustment_history (bag_id, recipe_id, changed_at)",
                 )
-            }
-        }
-
-        val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE brews ADD COLUMN taste TEXT")
-                db.execSQL("ALTER TABLE brews ADD COLUMN tasting_notes_found TEXT NOT NULL DEFAULT '[]'")
-                db.execSQL("ALTER TABLE brews ADD COLUMN rated_at INTEGER")
-                db.execSQL("UPDATE brews SET rated_at = started_at + duration_ms")
-            }
-        }
-
-        val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
-            override fun migrate(db: SupportSQLiteDatabase) {
+            },
+            sqlMigration(
+                11,
+                "ALTER TABLE brews ADD COLUMN taste TEXT",
+                "ALTER TABLE brews ADD COLUMN tasting_notes_found TEXT NOT NULL DEFAULT '[]'",
+                "ALTER TABLE brews ADD COLUMN rated_at INTEGER",
+                "UPDATE brews SET rated_at = started_at + duration_ms",
+            ),
+            Migration(12, 13) { db ->
                 db.execSQL("ALTER TABLE recipe_steps RENAME TO recipe_steps_old")
                 db.execSQL("ALTER TABLE recipes RENAME TO recipes_old")
                 db.execSQL(
@@ -240,33 +231,28 @@ abstract class BrewDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE recipe_steps_old")
                 db.execSQL("DROP TABLE recipes_old")
-            }
-        }
+            },
+            sqlMigration(
+                13,
+                "CREATE TABLE IF NOT EXISTS coffee_use_entries (id TEXT NOT NULL, bag_id TEXT NOT NULL, grams INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(id), FOREIGN KEY(bag_id) REFERENCES coffee_bags(id) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                "CREATE INDEX IF NOT EXISTS index_coffee_use_entries_bag_id ON coffee_use_entries (bag_id)",
+            ),
+            sqlMigration(14, "ALTER TABLE coffee_bags ADD COLUMN caffeine_mg_per_gram INTEGER"),
+            sqlMigration(
+                15,
+                "ALTER TABLE coffee_bags ADD COLUMN country TEXT",
+                "ALTER TABLE coffee_bags ADD COLUMN region TEXT",
+                "ALTER TABLE coffee_bags ADD COLUMN farm TEXT",
+                "ALTER TABLE coffee_bags ADD COLUMN variety TEXT",
+                "ALTER TABLE coffee_bags ADD COLUMN process TEXT",
+                "ALTER TABLE coffee_bags ADD COLUMN altitude_meters INTEGER",
+                "UPDATE coffee_bags SET region = origin WHERE origin IS NOT NULL",
+                "ALTER TABLE coffee_bags DROP COLUMN origin",
+            ),
+        )
 
-        val MIGRATION_13_14 = object : androidx.room.migration.Migration(13, 14) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS coffee_use_entries (id TEXT NOT NULL, bag_id TEXT NOT NULL, grams INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(id), FOREIGN KEY(bag_id) REFERENCES coffee_bags(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_coffee_use_entries_bag_id ON coffee_use_entries (bag_id)")
-            }
-        }
-
-        val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN caffeine_mg_per_gram INTEGER")
-            }
-        }
-
-        val MIGRATION_15_16 = object : androidx.room.migration.Migration(15, 16) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN country TEXT")
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN region TEXT")
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN farm TEXT")
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN variety TEXT")
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN process TEXT")
-                db.execSQL("ALTER TABLE coffee_bags ADD COLUMN altitude_meters INTEGER")
-                db.execSQL("UPDATE coffee_bags SET region = origin WHERE origin IS NOT NULL")
-                db.execSQL("ALTER TABLE coffee_bags DROP COLUMN origin")
-            }
+        private fun sqlMigration(from: Int, vararg statements: String) = Migration(from, from + 1) { db ->
+            statements.forEach(db::execSQL)
         }
 
         private fun String.toGrinderNumber(): Int? = try {
