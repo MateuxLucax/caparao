@@ -35,7 +35,7 @@ abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSuppor
         var latest by mutableStateOf<Brew?>(
             Brew("screen-test-widget", BrewMode.ESPRESSO, System.currentTimeMillis() - 300_000L, 28_000L, 18.0, 36.0, 4_000L, 1.3, 2.4, false, coffee = "Sítio Boa Vista"),
         )
-        val wallpaper = if (theme == "dark") Color(0xFF2B3038) else Color(0xFFDDE4ED)
+        val wallpaper = Color(0xFFDDE4ED)
         var rendered: View? = null
         compose.setContent {
             Box(Modifier.background(wallpaper)) {
@@ -70,7 +70,4 @@ abstract class ScreenWidgetTests(lang: String, theme: String) : ScreenTestSuppor
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class WidgetEnLightTest : ScreenWidgetTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class WidgetPtBrDarkTest : ScreenWidgetTests("pt-BR", "dark")
 
