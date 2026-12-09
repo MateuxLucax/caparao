@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.testTag
@@ -147,15 +148,18 @@ fun EnergyBrewSurface(
         drawGlow(level - 44.dp.toPx(), level + 2.dp.toPx(), fromTop = false, hues, t, (if (dark) 0.5f else 0.6f) * hz)
         drawPath(fill, hues.liquid)
         val washHeight = size.height * 0.25f
-        drawRect(
-            Brush.verticalGradient(
-                listOf(hues.first.copy(alpha = (if (dark) 0.28f else 0.22f) * hz), Color.Transparent),
-                startY = level,
-                endY = level + washHeight,
-            ),
-            topLeft = Offset(0f, level),
-            size = Size(size.width, washHeight),
-        )
+        val washTop = level - 2.dp.toPx()
+        clipPath(fill) {
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(hues.first.copy(alpha = (if (dark) 0.28f else 0.22f) * hz), Color.Transparent),
+                    startY = washTop,
+                    endY = washTop + washHeight,
+                ),
+                topLeft = Offset(0f, washTop),
+                size = Size(size.width, washHeight),
+            )
+        }
         val tip = curve.lastOrNull()?.let { Offset(g.x(it.atMs), g.y(it.weightGrams)) } ?: Offset(g.x(elapsedMs), level)
         if (state == SurfaceState.POURING) drawBloom(tip, hues, t, if (dark) 0.45f else 0.55f)
         if (state != SurfaceState.DONE && target > 0 && showMark) {
@@ -175,7 +179,7 @@ fun EnergyBrewSurface(
             }
             drawPath(line, colors.primary, style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        if (state == SurfaceState.POURING || state == SurfaceState.SETTLING) {
+        if (curve.isNotEmpty() && (state == SurfaceState.POURING || state == SurfaceState.SETTLING)) {
             drawCircle(colors.surface.copy(alpha = 0.5f), 8.dp.toPx(), tip)
             drawCircle(colors.primary, 4.dp.toPx(), tip)
             drawCircle(colors.surface, 4.dp.toPx(), tip, style = Stroke(1.5.dp.toPx()))

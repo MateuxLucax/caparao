@@ -503,26 +503,33 @@ internal fun ReviewCards(form: BagForm, onEdit: (CoffeeStep) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
     StepHeading(CoffeeStep.REVIEW, R.string.coffee_step_review_title)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainer)) {
-        EnergyHaze(HazeState.DONE, Modifier.fillMaxWidth().height(48.dp), fromTop = true)
-        Column(Modifier.padding(start = Spacing.larger, end = Spacing.larger, bottom = Spacing.larger)) {
-            Text(form.name.ifBlank { "–" }, style = MaterialTheme.typography.headlineMedium.merge(flex(650)))
-            form.roaster.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant) }
+    val empty = stringResource(R.string.coffee_step_empty)
+    val edit = stringResource(R.string.edit)
+    val origin = listOf(form.country, form.region, form.farm, form.variety, form.process,
+        form.altitudeMeters.takeIf(String::isNotBlank)?.let { stringResource(R.string.coffee_altitude_value, it) }.orEmpty())
+    val weight = RecipeForm.number(form.weight)?.let { "${wholeGrams(it, locale)} g" }.orEmpty()
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer)
+            .clickable(onClickLabel = edit) { onEdit(CoffeeStep.COFFEE) }
+            .padding(Spacing.larger)
+            .testTag("coffee-review-coffee"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
+    ) {
+        Text(form.name.ifBlank { "–" }, style = MaterialTheme.typography.headlineMedium.merge(flex(650)), color = colors.onPrimaryContainer)
+        form.roaster.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer) }
+        listOfNotNull(form.country.takeIf(String::isNotBlank), weight.takeIf(String::isNotBlank)).takeIf { it.isNotEmpty() }?.let {
+            Text(it.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer.copy(alpha = 0.75f), modifier = Modifier.padding(top = Spacing.small))
         }
     }
-    val empty = stringResource(R.string.coffee_step_empty)
     val parts = listOf(
-        CoffeeStep.COFFEE to listOf(form.name, form.roaster),
-        CoffeeStep.ORIGIN to listOf(form.country, form.region, form.farm, form.variety, form.process,
-            form.altitudeMeters.takeIf(String::isNotBlank)?.let { stringResource(R.string.coffee_altitude_value, it) }.orEmpty()),
+        CoffeeStep.ORIGIN to origin,
         CoffeeStep.BAG to listOf(
             form.roastedAt?.let(::roastDay).orEmpty(),
-            RecipeForm.number(form.weight)?.let { "${wholeGrams(it, locale)} g" }.orEmpty(),
+            weight,
             form.caffeineMgPerGram.takeIf { it.isNotBlank() && it != "10" }?.let { "$it mg/g" }.orEmpty(),
         ),
         CoffeeStep.TASTING to form.tastingNotes + form.notes,
     )
-    val edit = stringResource(R.string.edit)
     GroupedRows {
         parts.forEachIndexed { i, (step, values) ->
             val summary = values.map(String::trim).filter(String::isNotEmpty).joinToString(" · ").ifEmpty { empty }

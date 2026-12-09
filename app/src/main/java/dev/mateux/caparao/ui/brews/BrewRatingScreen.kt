@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -207,10 +207,12 @@ private fun TasteSlider(taste: BrewTaste?, onTaste: (BrewTaste) -> Unit) {
                 CookieBadge(
                     "",
                     size = 36.dp,
-                    container = if (index >= 0) colors.primary else colors.surfaceContainerHighest,
+                    container = if (index >= 0) colors.primary else colors.outline,
                 )
             },
-            track = { sliderState: SliderState -> SliderDefaults.Track(sliderState = sliderState) },
+            track = { _: SliderState ->
+                Box(Modifier.fillMaxWidth().height(16.dp).background(colors.surfaceContainerHighest, CircleShape))
+            },
         )
         Row(Modifier.fillMaxWidth()) {
             Tastes.forEachIndexed { i, (value, label) ->

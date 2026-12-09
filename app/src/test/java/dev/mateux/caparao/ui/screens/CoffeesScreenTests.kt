@@ -179,7 +179,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("coffee-next").performClick()
         waitFor(R.string.coffee_step_review_title)
         compose.onNodeWithTag("coffee-save-now").assertDoesNotExist()
-        compose.onNodeWithTag("coffee-review-coffee").assert(hasText("Mantiqueira · Torra Alta", substring = true))
+        compose.onNodeWithTag("coffee-review-coffee").assert(hasText("Mantiqueira", substring = true)).assert(hasText("Torra Alta", substring = true))
         compose.onNodeWithTag("coffee-review-origin").assert(hasText(text(R.string.coffee_step_empty), substring = true))
         compose.onNodeWithTag("coffee-review-bag").assert(hasText("250 g", substring = true))
         compose.onNodeWithTag("coffee-review-tasting").assert(hasText(text(R.string.tasting_chocolate), substring = true))

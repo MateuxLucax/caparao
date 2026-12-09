@@ -171,7 +171,7 @@ fun ModeArt(mode: BrewMode?, modifier: Modifier = Modifier, size: Dp = 96.dp, @D
                     translationX = -size.toPx() * 0.1f + sin(clock.floatValue * 0.6f) * size.toPx() * 0.03f
                     translationY = -size.toPx() * 0.08f
                 }
-                .drawBehind { drawCircle(scheme.primary.copy(alpha = 0.55f), blendMode = blend) },
+                .drawBehind { drawCircle(scheme.primaryContainer, blendMode = blend) },
         )
         Box(
             Modifier.size(size * 0.74f).align(Alignment.Center)
@@ -179,8 +179,8 @@ fun ModeArt(mode: BrewMode?, modifier: Modifier = Modifier, size: Dp = 96.dp, @D
                     translationX = size.toPx() * 0.1f
                     translationY = size.toPx() * 0.08f + cos(clock.floatValue * 0.5f) * size.toPx() * 0.03f
                 }
-                .background(hues.second.copy(alpha = 0.6f), MaterialShapes.Cookie9Sided.toShape()),
+                .background(hues.second.copy(alpha = 0.45f), MaterialShapes.Cookie9Sided.toShape()),
         )
-        Icon(painterResource(icon), null, Modifier.size(size * 0.4f).align(Alignment.Center), tint = scheme.onSurface)
+        Icon(painterResource(icon), null, Modifier.size(size * 0.4f).align(Alignment.Center), tint = scheme.onPrimaryContainer)
     }
 }

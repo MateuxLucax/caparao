@@ -135,9 +135,9 @@ fun ScalePanel(weightGrams: Double?, modifier: Modifier = Modifier, height: Dp =
     val live = weightGrams != null
     val grams = weightGrams ?: 0.0
     Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        if (live) {
-            EnergyBrewSurface(SurfaceState.WAITING, grams, max(grams * 1.6, 400.0), emptyList(), emptyList(), Modifier.matchParentSize(), showMark = false)
-        } else {
+        if (live && grams >= 0.5) {
+            EnergyBrewSurface(SurfaceState.SETTLING, grams, max(grams * 1.6, 400.0), emptyList(), emptyList(), Modifier.matchParentSize(), showMark = false)
+        } else if (!live && haze == HazeState.THINK) {
             EnergyHaze(haze, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (haze == HazeState.THINK) 80.dp else 56.dp))
         }
         HugeNumber(

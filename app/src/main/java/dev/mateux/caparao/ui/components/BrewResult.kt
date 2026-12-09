@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,7 +45,6 @@ import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.theme.LocalEnergyHues
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import java.util.Locale
@@ -175,7 +175,6 @@ fun OverlapChart(samples: List<BrewSample>, brew: Brew, target: BrewTarget, modi
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
-    val hues = LocalEnergyHues.current
     val description = chartDescription(brew, target, locale)
     val drawIn = rememberDrawIn(samples.size)
     val endMs = max(max(brew.durationMs, target.plan.maxOfOrNull { it.atMs } ?: 0L), target.maxMs ?: 0L).coerceAtLeast(1_000L) * 1.06
@@ -201,8 +200,11 @@ fun OverlapChart(samples: List<BrewSample>, brew: Brew, target: BrewTarget, modi
         val reveal = size.width * drawIn.value
         clipRect(right = reveal) {
             if (actual.size >= 2) {
-                drawPath(area(actual), colors.primary.copy(alpha = 0.32f), blendMode = blend)
-                drawPath(curvePath(actual), hues.second.copy(alpha = 0.35f), style = Stroke(10.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(
+                    area(actual),
+                    Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.38f), colors.primary.copy(alpha = 0.06f)), startY = actual.minOf { it.y }, endY = size.height),
+                    blendMode = blend,
+                )
                 drawPath(curvePath(actual), colors.primary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -82,9 +83,9 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         compose.onNodeWithText("Caparaó natural · Melitta 102").assertIsDisplayed()
         compose.onNodeWithTag("suggestion-from").assertTextEquals("22")
         compose.onNodeWithTag("suggestion-to").assertTextEquals("23")
-        compose.onNodeWithText(context.getString(R.string.suggestion_time_over, "03:21", 21, "02:30", "03:00")).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.suggestion_taste_bitter)).assertIsDisplayed()
-        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.suggestion_notes, 2, 0, 2)).assertIsDisplayed()
+        compose.onNodeWithTag("suggestion-time").assert(hasText("03:21", substring = true)).assert(hasText(context.getString(R.string.suggestion_time_slow, 21, "02:30", "03:00"), substring = true))
+        compose.onNodeWithTag("suggestion-taste").assert(hasText(text(R.string.brew_taste_bitter), substring = true))
+        compose.onNodeWithTag("suggestion-notes").assert(hasText(context.getString(R.string.suggestion_notes_value, 0, 2), substring = true))
         compose.onNodeWithText(text(R.string.suggestion_keeps_grind)).performScrollTo().assertIsDisplayed()
         click(R.string.suggestion_save)
         waitForSuggestionClosed()
@@ -128,7 +129,7 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
         val c = text(R.string.unit_celsius)
         compose.onNodeWithTag("suggestion-from").assertTextEquals("93 $c")
         compose.onNodeWithTag("suggestion-to").assertTextEquals("94 $c")
-        compose.onNodeWithText(context.getString(R.string.suggestion_time_on, "02:45", "02:30", "03:00")).assertIsDisplayed()
+        compose.onNodeWithTag("suggestion-time").assert(hasText(context.getString(R.string.suggestion_time_on_target, "02:30", "03:00"), substring = true))
         compose.onNodeWithText(text(R.string.suggestion_keeps_temp)).performScrollTo().assertIsDisplayed()
         click(R.string.suggestion_save)
         waitForSuggestionClosed()
@@ -140,8 +141,8 @@ abstract class BrewSuggestionScreenTests(lang: String, theme: String) : ScreenTe
     fun oppositeSignalsLeadToTheAdjustmentScreen() {
         rate(120, R.string.brew_taste_bitter)
         waitFor(R.string.suggestion_opposite)
-        compose.onNodeWithText(context.getString(R.string.suggestion_time_under, "02:00", 30, "02:30", "03:00")).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.suggestion_taste_bitter)).assertIsDisplayed()
+        compose.onNodeWithTag("suggestion-time").assert(hasText(context.getString(R.string.suggestion_time_fast, 30, "02:30", "03:00"), substring = true))
+        compose.onNodeWithTag("suggestion-taste").assert(hasText(text(R.string.brew_taste_bitter), substring = true))
         compose.onNodeWithTag("suggestion-to").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.suggestion_save)).assertDoesNotExist()
         click(R.string.suggestion_edit_adjustment)

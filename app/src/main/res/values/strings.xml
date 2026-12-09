@@ -486,7 +486,7 @@
     <string name="coffee_package_section">Bag</string>
     <string name="coffee_notes_section">Notes</string>
     <string name="coffee_edit">Edit coffee</string>
-    <string name="coffee_read_label">Read label</string>
+    <string name="coffee_read_label">Scan label</string>
     <string name="coffee_label_review">From the label</string>
     <string name="coffee_read_another_side">Read another side</string>
     <string name="coffee_label_nothing_new">Nothing new on this side.</string>
@@ -599,16 +599,13 @@
     <string name="suggestion_grind_finer">Grind finer</string>
     <string name="suggestion_temp_hotter">Hotter water</string>
     <string name="suggestion_temp_cooler">Cooler water</string>
-    <string name="suggestion_opposite">Time and taste disagree</string>
-    <string name="suggestion_opposite_text">No change this time. Adjust it by hand if you want.</string>
-    <string name="suggestion_why">Why</string>
-    <string name="suggestion_time_over">%1$s, %2$d s over the target (%3$s–%4$s)</string>
-    <string name="suggestion_time_under">%1$s, %2$d s under the target (%3$s–%4$s)</string>
-    <string name="suggestion_time_on">%1$s, on target (%2$s–%3$s)</string>
-    <string name="suggestion_taste_sour">Tasted sour</string>
-    <string name="suggestion_taste_balanced">Tasted balanced</string>
-    <string name="suggestion_taste_bitter">Tasted bitter</string>
-    <plurals name="suggestion_notes"><item quantity="one">%1$d of %2$d note found</item><item quantity="other">%1$d of %2$d notes found</item></plurals>
+    <string name="suggestion_opposite">Leave it for now</string>
+    <string name="suggestion_opposite_text">Time and taste point different ways. Brew it once more, or change the recipe yourself.</string>
+    <string name="suggestion_time_slow">%1$d s slow · aim %2$s–%3$s</string>
+    <string name="suggestion_time_fast">%1$d s fast · aim %2$s–%3$s</string>
+    <string name="suggestion_time_on_target">On time · aim %1$s–%2$s</string>
+    <string name="suggestion_notes_label">Notes</string>
+    <string name="suggestion_notes_value">%1$d of %2$d</string>
     <string name="suggestion_keeps_grind">Water temperature and dose stay the same.</string>
     <string name="suggestion_keeps_temp">Grind and dose stay the same.</string>
     <string name="suggestion_save">Save for this coffee</string>
@@ -645,8 +642,8 @@
         <item quantity="one">%1$d off</item>
         <item quantity="other">%1$d off</item>
     </plurals>
-    <string name="coffee_start_title">Start with the label</string>
-    <string name="coffee_start_text">The phone reads the bag and fills in what it can. Nothing is sent and no photo is kept.</string>
+    <string name="coffee_start_title">Scan the bag</string>
+    <string name="coffee_start_text">Point the camera at the label and we’ll fill in what we can read. The photo isn’t saved or sent.</string>
     <string name="coffee_fill_by_hand">Fill in by hand</string>
     <string name="coffee_save_now">Save now</string>
     <string name="coffee_step_coffee_text">Only name and roaster are required.</string>

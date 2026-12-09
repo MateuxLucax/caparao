@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -89,12 +90,14 @@ import dev.mateux.caparao.ui.onboarding.OnboardingScreen
 import dev.mateux.caparao.ui.recipes.RecipeEditorScreen
 import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
 import dev.mateux.caparao.ui.recipes.RecipesScreen
+import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.SettingsScreen
 import dev.mateux.caparao.ui.settings.CaptureViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.SettingsDetail
 import dev.mateux.caparao.ui.settings.SettingsDetailScreen
+import dev.mateux.caparao.ui.theme.LocalEnergyHues
 import dev.mateux.caparao.ui.theme.ModeTheme
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
@@ -440,6 +443,9 @@ private fun Tabs(
         shortcutTab?.let { tab = it; onShortcutTabConsumed() }
     }
     val scale: HomeViewModel = viewModel(factory = viewModelFactory)
+    val recipes: RecipesViewModel = viewModel(factory = viewModelFactory)
+    val recipeMode by recipes.mode.collectAsStateWithLifecycle()
+    ModeTheme(recipeMode.takeIf { tab == Tab.RECIPES }) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollConnection),
         topBar = {
@@ -465,7 +471,10 @@ private fun Tabs(
                 exit = slideOutVertically(Motion.standardOrSnap<IntOffset>(reducedMotion)) { it } +
                     shrinkVertically(Motion.standardOrSnap<IntSize>(reducedMotion)),
             ) {
-                ShortNavigationBar(Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() }) {
+                ShortNavigationBar(
+                    Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() },
+                    containerColor = if (tab == Tab.HOME) LocalEnergyHues.current.liquid else ShortNavigationBarDefaults.containerColor,
+                ) {
                     Tab.entries.forEach { entry ->
                         ShortNavigationBarItem(
                             selected = tab == entry,
@@ -483,7 +492,7 @@ private fun Tabs(
             when (shown) {
                 Tab.HOME -> HomeScreen(scale, actions, onBrew, modifier, onRate = onRate)
                 Tab.RECIPES -> RecipesScreen(
-                    viewModel(factory = viewModelFactory),
+                    recipes,
                     onOpen = { onRecipe(RecipeEditorViewModel.Target.Edit(it.id)) },
                     onNew = { onRecipe(RecipeEditorViewModel.Target.New(it)) },
                     modifier,
@@ -494,6 +503,7 @@ private fun Tabs(
                 Tab.ANALYTICS -> AnalyticsScreen(viewModel(factory = viewModelFactory), modifier, onStartBrew = { tab = Tab.HOME })
             }
         }
+    }
     }
 }
 
