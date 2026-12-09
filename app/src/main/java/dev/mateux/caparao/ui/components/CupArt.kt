@@ -47,13 +47,12 @@ object CupArt {
         val scale = min(box.width / SERVER_VIEW_WIDTH, box.height / SERVER_VIEW_HEIGHT)
         val left = box.left + (box.width - SERVER_VIEW_WIDTH * scale) / 2f - SERVER_VIEW_LEFT * scale
         val top = box.top + (box.height - SERVER_VIEW_HEIGHT * scale) / 2f - SERVER_VIEW_TOP * scale
-        val bodyPath = ServerArt.bodyPath()
+        val bodyPath = ServerArt.body
         val fillFraction = fill.coerceIn(0f, 1.1f)
         val waterTop = SERVER_BOTTOM - (SERVER_BOTTOM - SERVER_FILL_TOP) * SERVER_TARGET_FILL * fillFraction
         translate(left, top) {
             scale(scale, pivot = Offset.Zero) {
-                val handlePath = ServerArt.handlePath()
-                drawPath(handlePath, handle, style = Stroke(width = 4.5f, cap = StrokeCap.Round))
+                drawPath(ServerArt.handle, handle, style = Stroke(width = 4.5f, cap = StrokeCap.Round))
                 drawPath(bodyPath, body)
                 clipPath(bodyPath) {
                     if (fillFraction > 0f) {
