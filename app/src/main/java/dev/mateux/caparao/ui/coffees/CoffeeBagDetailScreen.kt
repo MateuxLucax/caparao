@@ -109,7 +109,7 @@ fun CoffeeBagDetailScreen(
     val brews by viewModel.brews.collectAsStateWithLifecycle()
     val adjustments by viewModel.recipeAdjustments.collectAsStateWithLifecycle()
     val useEntries by viewModel.useEntries.collectAsStateWithLifecycle()
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val confirmDelete = rememberSaveable { mutableStateOf(false) }
     var logDialog by rememberSaveable { mutableStateOf(false) }
     var gramsInput by rememberSaveable { mutableStateOf("") }
     var removedEntry by remember { mutableStateOf<dev.mateux.caparao.data.local.CoffeeUseEntry?>(null) }
@@ -140,7 +140,7 @@ fun CoffeeBagDetailScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
-                                onClick = { menu = false; confirmDelete = true },
+                                onClick = { menu = false; confirmDelete.value = true },
                             )
                         }
                     }
@@ -188,16 +188,13 @@ fun CoffeeBagDetailScreen(
             }
         }
     }
-    if (confirmDelete) {
-        ConfirmDialog(
-            title = R.string.delete_coffee_title,
-            text = R.string.delete_coffee_text,
-            confirmLabel = R.string.delete,
-            onConfirm = { confirmDelete = false; viewModel.delete(); onClose() },
-            onDismiss = { confirmDelete = false },
-            destructive = true,
-        )
-    }
+    ConfirmDialog(
+        confirmDelete,
+        R.string.delete_coffee_title,
+        R.string.delete,
+        text = R.string.delete_coffee_text,
+        destructive = true,
+    ) { viewModel.delete(); onClose() }
     if (logDialog) AlertDialog(
         onDismissRequest = { logDialog = false },
         title = { Text(stringResource(R.string.coffee_log_used)) },

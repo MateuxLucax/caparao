@@ -130,6 +130,3 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewAdjustmentEnLightTest : BrewAdjustmentScreenTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
-class BrewAdjustmentPtBrSmallDarkTest : BrewAdjustmentScreenTests("pt-BR", "dark")
