@@ -1,4 +1,8 @@
 package dev.mateux.caparao.ui.screens
+import dev.mateux.caparao.model.Recipe
+import dev.mateux.caparao.model.RecipeStep
+import dev.mateux.caparao.model.StepKind
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction

@@ -1,4 +1,7 @@
 package dev.mateux.caparao.ui.screens
+import android.provider.Settings
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
