@@ -1,6 +1,14 @@
 package dev.mateux.caparao.ui.components
 
 import android.graphics.BlurMaskFilter
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.mateux.caparao.model.ScaleState
+import kotlin.math.PI
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -295,4 +303,38 @@ fun planOf(steps: List<RecipeStep>): List<PlanPoint> {
         grams = target
     }
     return points
+}
+
+@Composable
+fun SendSweep(sent: Boolean, modifier: Modifier = Modifier) {
+    val hues = LocalEnergyHues.current
+    var wasSent by remember { mutableStateOf(sent) }
+    var sweeping by remember { mutableStateOf(false) }
+    LaunchedEffect(sent) {
+        if (sent && !wasSent) sweeping = true
+        wasSent = sent
+    }
+    if (!sweeping) return
+    val still = animationsOff()
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (!still) progress.animateTo(1f, tween(1100, easing = LinearEasing)) }
+    Canvas(modifier.testTag("send-sweep")) {
+        if (still || progress.value >= 1f) return@Canvas
+        val band = size.width * 0.45f
+        val x = -band + (size.width + band) * progress.value
+        val fade = sin(progress.value * PI.toFloat())
+        drawRect(
+            Brush.horizontalGradient(
+                listOf(Color.Transparent, hues.first.copy(alpha = 0.35f * fade), hues.second.copy(alpha = 0.45f * fade), hues.third.copy(alpha = 0.35f * fade), Color.Transparent),
+                startX = x, endX = x + band,
+            ),
+        )
+    }
+}
+
+fun scaleHaze(scale: ScaleState): HazeState? = when (scale) {
+    ScaleState.Searching -> HazeState.IDLE
+    ScaleState.Connecting -> HazeState.THINK
+    is ScaleState.Connected -> HazeState.DONE
+    else -> null
 }

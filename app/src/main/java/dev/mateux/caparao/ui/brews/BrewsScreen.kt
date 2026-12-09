@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.EnergyHaze
 import dev.mateux.caparao.ui.components.ModeBadge
+import dev.mateux.caparao.ui.components.SendSweep
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -241,24 +242,27 @@ private fun BrewRow(line: BrewLine, shape: Shape, onClick: () -> Unit, onRate: (
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Row(Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.large, end = if (onRate != null) Spacing.medium else Spacing.large), verticalAlignment = Alignment.CenterVertically) {
-            ModeBadge(brew.mode)
-            Spacer(Modifier.width(Spacing.large))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-                Text(title, style = MaterialTheme.typography.titleMedium.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(numbers, style = MaterialTheme.typography.bodyMedium.merge(TabularFlex))
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(Spacing.medium))
-            if (onRate != null) {
-                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onRate) { Text(stringResource(R.string.brew_rate)) }
-            } else {
-                brew.rating?.let { rating ->
-                    val stars = stringResource(R.string.rating_stars, rating)
-                    Row(Modifier.clearAndSetSemantics { contentDescription = stars }, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_star), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(Spacing.tiny))
-                        Text(rating.toString(), style = MaterialTheme.typography.titleMedium.merge(Figure))
+        Box {
+            SendSweep(brew.syncedAt != null, Modifier.matchParentSize())
+            Row(Modifier.padding(start = Spacing.large, top = Spacing.large, bottom = Spacing.large, end = if (onRate != null) Spacing.medium else Spacing.large), verticalAlignment = Alignment.CenterVertically) {
+                ModeBadge(brew.mode)
+                Spacer(Modifier.width(Spacing.large))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium.merge(RowTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(numbers, style = MaterialTheme.typography.bodyMedium.merge(TabularFlex))
+                    Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(Spacing.medium))
+                if (onRate != null) {
+                    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onRate) { Text(stringResource(R.string.brew_rate)) }
+                } else {
+                    brew.rating?.let { rating ->
+                        val stars = stringResource(R.string.rating_stars, rating)
+                        Row(Modifier.clearAndSetSemantics { contentDescription = stars }, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_star), contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(Spacing.tiny))
+                            Text(rating.toString(), style = MaterialTheme.typography.titleMedium.merge(Figure))
+                        }
                     }
                 }
             }

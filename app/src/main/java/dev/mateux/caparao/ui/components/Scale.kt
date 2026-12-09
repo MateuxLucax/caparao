@@ -130,7 +130,7 @@ fun CopyLogButton(log: List<String>) {
 }
 
 @Composable
-fun ScalePanel(weightGrams: Double?, modifier: Modifier = Modifier, height: Dp = 200.dp) {
+fun ScalePanel(weightGrams: Double?, modifier: Modifier = Modifier, height: Dp = 200.dp, haze: HazeState = HazeState.IDLE) {
     val locale = LocalConfiguration.current.locales[0]
     val live = weightGrams != null
     val grams = weightGrams ?: 0.0
@@ -138,7 +138,7 @@ fun ScalePanel(weightGrams: Double?, modifier: Modifier = Modifier, height: Dp =
         if (live) {
             EnergyBrewSurface(SurfaceState.WAITING, grams, max(grams * 1.6, 400.0), emptyList(), emptyList(), Modifier.matchParentSize(), showMark = false)
         } else {
-            EnergyHaze(HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp))
+            EnergyHaze(haze, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (haze == HazeState.THINK) 80.dp else 56.dp))
         }
         HugeNumber(
             Format.grams(grams, locale),

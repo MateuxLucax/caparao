@@ -53,6 +53,8 @@ import dev.mateux.caparao.ui.components.CopyLogButton
 import dev.mateux.caparao.ui.components.EnergyBrewSurface
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.ScalePanel
+import dev.mateux.caparao.ui.components.scaleHaze
+import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.SegmentedProgress
 import dev.mateux.caparao.ui.components.SurfaceState
 import dev.mateux.caparao.ui.format.label
@@ -229,7 +231,7 @@ private fun ConnectScale(viewModel: OnboardingViewModel, actions: AppActions) {
     LaunchedEffect(Unit) { if (state.scale is ScaleState.Failed || state.scale == ScaleState.Idle) viewModel.retry() }
     val scale = state.scale
     StepTitle(R.string.connect_scale_title, if (scale is ScaleState.Connected) R.string.connect_scale_live else R.string.connect_scale_text)
-    ScalePanel(state.reading?.weightGrams?.takeIf { scale is ScaleState.Connected }, height = 220.dp)
+    ScalePanel(state.reading?.weightGrams?.takeIf { scale is ScaleState.Connected }, height = 220.dp, haze = scaleHaze(scale) ?: HazeState.IDLE)
     when (scale) {
         is ScaleState.Connected -> Text(
             stringResource(R.string.scale_connected),

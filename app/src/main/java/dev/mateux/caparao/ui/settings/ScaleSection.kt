@@ -22,6 +22,8 @@ import dev.mateux.caparao.ui.components.CookieBadge
 import dev.mateux.caparao.ui.components.CopyLogButton
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.ScalePanel
+import dev.mateux.caparao.ui.components.scaleHaze
+import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.format.title
@@ -32,7 +34,7 @@ internal fun ScaleSection(viewModel: ScaleStatusViewModel, actions: AppActions) 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scale = state.scale
     DetailTitle(stringResource(if (scale is ScaleState.Failed) scale.error.title else scale.label))
-    ScalePanel(state.reading?.weightGrams?.takeIf { scale is ScaleState.Connected })
+    ScalePanel(state.reading?.weightGrams?.takeIf { scale is ScaleState.Connected }, haze = scaleHaze(scale) ?: HazeState.IDLE)
     if (scale is ScaleState.Failed) ScaleErrorCard(scale.error, scale.retrying, actions, viewModel::reconnect)
     (scale as? ScaleState.Connected)?.battery?.let { battery ->
         TonalRow {

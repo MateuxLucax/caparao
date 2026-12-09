@@ -63,6 +63,7 @@ import dev.mateux.caparao.ui.components.CookieShape
 import dev.mateux.caparao.ui.components.EnergyHaze
 import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.groupedShape
+import dev.mateux.caparao.ui.components.scaleHaze
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.format.message
@@ -215,7 +216,7 @@ private fun ScaleCard(scale: ScaleState, permissionGranted: Boolean, onClick: ()
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer)
             .clickable(role = Role.Button, onClick = onClick).testTag("settings-scale"),
     ) {
-        EnergyHaze(HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp))
+        EnergyHaze(scaleHaze(scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp))
         Row(
             Modifier.fillMaxWidth().padding(start = Spacing.large, end = Spacing.large, top = Spacing.large, bottom = Spacing.extraLarge),
             verticalAlignment = Alignment.CenterVertically,

@@ -70,6 +70,7 @@ import dev.mateux.caparao.ui.components.GroupedRows
 import dev.mateux.caparao.ui.components.HazeState
 import dev.mateux.caparao.ui.components.HugeNumber
 import dev.mateux.caparao.ui.components.ModeArt
+import dev.mateux.caparao.ui.components.scaleHaze
 import dev.mateux.caparao.ui.components.ScaleErrorCard
 import dev.mateux.caparao.ui.components.StepperRow
 import dev.mateux.caparao.ui.components.Subline
@@ -127,7 +128,7 @@ private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> 
         if (connected) {
             EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
         } else if (searching) {
-            EnergyHaze(HazeState.THINK, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
+            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
         }
         Column(
             Modifier.fillMaxSize().padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium),
