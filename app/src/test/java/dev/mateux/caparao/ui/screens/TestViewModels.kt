@@ -61,7 +61,7 @@ internal fun testViewModels(
             initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
             initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
             initializer { AnalyticsViewModel(brews, bags.bags, settings.analytics) }
-            initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
+            initializer { CoffeeBagsViewModel(bags, adjustments = adjustments, brews = brews.brews) }
             initializer { BrewsViewModel(brews, bags.bags, settings.sync.syncStatus) {} }
             initializer { ServerViewModel(settings.server, settings.sync, checkServer, {}, {}, localNetwork = localNetwork) }
         },
