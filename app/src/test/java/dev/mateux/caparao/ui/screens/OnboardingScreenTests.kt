@@ -2,6 +2,7 @@ package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -55,7 +56,7 @@ abstract class ScreenOnboardingTests(lang: String, theme: String) : ScreenTestSu
         tapBack()
         click(R.string.tab_recipes)
         compose.onAllNodesWithText("V60").onFirst().performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
         compose.waitForIdle()
     }
 

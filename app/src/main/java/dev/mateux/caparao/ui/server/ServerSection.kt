@@ -7,7 +7,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import dev.mateux.caparao.ui.components.tonalFieldColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,7 +89,7 @@ private fun ServerFields(
         refused -> stringResource(R.string.url_http_not_local)
         else -> null
     }
-    OutlinedTextField(
+    TextField(
         value = url,
         onValueChange = onUrlChange,
         label = { Text(stringResource(R.string.server_url)) },
@@ -96,9 +99,10 @@ private fun ServerFields(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
+        colors = tonalFieldColors(),
     )
-    OutlinedTextField(
+    TextField(
         value = token,
         onValueChange = onTokenChange,
         label = { Text(stringResource(R.string.server_token)) },
@@ -111,7 +115,8 @@ private fun ServerFields(
             }
         },
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
+        colors = tonalFieldColors(),
     )
 }
 

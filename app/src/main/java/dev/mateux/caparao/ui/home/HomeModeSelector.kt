@@ -31,10 +31,10 @@ private data class HomeModeOption(
 )
 
 private val homeModeOptions = listOf(
-    HomeModeOption(null, R.drawable.ic_scale, R.string.mode_manual, R.string.home_mode_manual_accessibility),
-    HomeModeOption(BrewMode.FILTER, R.drawable.ic_coffee_maker, R.string.mode_filter, R.string.mode_filter),
-    HomeModeOption(BrewMode.ESPRESSO, R.drawable.ic_coffee, R.string.mode_espresso, R.string.mode_espresso),
-    HomeModeOption(BrewMode.FRENCH_PRESS, R.drawable.ic_french_press, R.string.mode_french_press_short, R.string.mode_french_press),
+    HomeModeOption(null, R.drawable.ic_mode_manual, R.string.mode_manual, R.string.home_mode_manual_accessibility),
+    HomeModeOption(BrewMode.FILTER, R.drawable.ic_mode_filter, R.string.mode_filter, R.string.mode_filter),
+    HomeModeOption(BrewMode.ESPRESSO, R.drawable.ic_mode_espresso, R.string.mode_espresso, R.string.mode_espresso),
+    HomeModeOption(BrewMode.FRENCH_PRESS, R.drawable.ic_mode_press, R.string.mode_french_press_short, R.string.mode_french_press),
 )
 
 @Composable

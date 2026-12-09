@@ -1,4 +1,4 @@
-package dev.mateux.caparao.ui.widget
+package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode

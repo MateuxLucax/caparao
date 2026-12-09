@@ -65,11 +65,12 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.ui.components.BrewChart
-import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.BrewHero
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
+import dev.mateux.caparao.ui.components.OverlapChart
+import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.ui.components.RatioTarget
-import dev.mateux.caparao.ui.components.ScaleReadout
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
@@ -275,8 +276,6 @@ fun BrewScreen(
     }
 }
 
-private const val PAUSED_RING_ALPHA = 0.45f
-
 private const val TARE_LINK_DELAY_MS = 5_000L
 
 @Composable
@@ -302,148 +301,23 @@ private const val ROLL_MS = 600
 
 @Composable
 private fun LiveStep(state: BrewUiState, viewModel: BrewViewModel, guided: Boolean, onConfirmStop: () -> Unit) {
-    var wasPaused by remember { mutableStateOf(false) }
     if (state.phase == BrewPhase.PAUSED) {
-        wasPaused = true
-        FilterPausedStep(state, viewModel::stop)
+        PausedStep(state, viewModel::stop)
         return
     }
     if (guided) {
         GuidedStep(state, onDone = { if (state.mode == BrewMode.FRENCH_PRESS && !state.frenchPressDeadlineReached) onConfirmStop() else viewModel.stop() })
         return
     }
-    val brewing = state.phase == BrewPhase.BREWING
-    Column(
-        Modifier.fillMaxSize().padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        val espresso = state.mode == BrewMode.ESPRESSO
-        GuideHeader(guideStage(state.mode, state.step, state.phase), espresso = espresso)
-        if (!state.connected) {
-            val dropped = state.mode == BrewMode.FRENCH_PRESS && brewing
-            Text(stringResource(if (dropped) R.string.guide_scale_dropped else R.string.scale_needed), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            ScaleReadout(
-                weightGrams = state.weightGrams,
-                flowGramsPerSecond = state.flowGramsPerSecond,
-                timerSeconds = (state.elapsedMs / 1000).toInt(),
-                timerRunning = brewing,
-                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(0.85f),
-                ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
-                started = when (state.mode) {
-                    BrewMode.ESPRESSO, BrewMode.FILTER -> brewing || state.phase == BrewPhase.DONE
-                    BrewMode.FRENCH_PRESS -> true
-                },
-                rolling = (espresso || state.mode == BrewMode.FILTER) && state.phase == BrewPhase.TARING,
-                respectMotionSetting = state.mode == BrewMode.FILTER,
-                initialRingAlpha = if (wasPaused) PAUSED_RING_ALPHA else 1f,
-                flowCue = espresso,
-                timerText = if (espresso && state.phase == BrewPhase.TARING) stringResource(R.string.taring) else null,
-                timerColor = when (state.window) {
-                    BrewUiState.Window.INSIDE -> MaterialTheme.colorScheme.tertiary
-                    BrewUiState.Window.PAST -> MaterialTheme.colorScheme.error
-                    else -> null
-                },
-            )
-            state.recipe?.let { recipe ->
-                val min = recipe.targetMinMs
-                val max = recipe.targetMaxMs
-                when (state.mode) {
-                    BrewMode.ESPRESSO -> if (min != null && max != null) {
-                        Text(
-                            stringResource(R.string.guide_window, (min / 1000).toString(), (max / 1000).toString()),
-                            Modifier.padding(top = Spacing.small),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    BrewMode.FILTER, BrewMode.FRENCH_PRESS -> Unit
-                }
-            }
-        }
-        when (state.phase) {
-            BrewPhase.WAITING_FOR_CUP -> {
-                var offerTare by remember { mutableStateOf(false) }
-                LaunchedEffect(Unit) { delay(TARE_LINK_DELAY_MS); offerTare = true }
-                Box(Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), contentAlignment = Alignment.Center) {
-                    if (offerTare && espresso) {
-                        TextButton(onClick = viewModel::armNow, shapes = ButtonDefaults.shapes(), enabled = state.connected) { Text(stringResource(R.string.tare_now)) }
-                    }
-                }
-            }
-            BrewPhase.BREWING -> Button(onClick = viewModel::stop, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
-                Text(
-                    stringResource(
-                        when (state.mode) {
-                            BrewMode.ESPRESSO -> R.string.stop
-                            BrewMode.FILTER, BrewMode.FRENCH_PRESS -> R.string.done
-                        },
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            BrewPhase.TARING -> if (state.tareTimedOut) {
-                TareFailed(connected = state.connected, onRetry = viewModel::retryTare)
-            } else {
-                Spacer(Modifier.height(ButtonDefaults.MediumContainerHeight))
-            }
-            else -> Spacer(Modifier.height(ButtonDefaults.MediumContainerHeight))
+    var offerTare by remember { mutableStateOf(false) }
+    LaunchedEffect(state.phase == BrewPhase.WAITING_FOR_CUP) {
+        offerTare = false
+        if (state.phase == BrewPhase.WAITING_FOR_CUP) {
+            delay(TARE_LINK_DELAY_MS)
+            offerTare = true
         }
     }
-}
-
-@Composable
-private fun FilterPausedStep(state: BrewUiState, onDone: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.filter_paused), style = MaterialTheme.typography.titleLargeEmphasized)
-            Text(
-                stringResource(R.string.filter_paused_hint),
-                Modifier.padding(top = Spacing.extraSmall),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            ScaleReadout(
-                weightGrams = state.weightGrams,
-                flowGramsPerSecond = 0.0,
-                timerSeconds = (state.elapsedMs / 1000).toInt(),
-                timerRunning = false,
-                modifier = Modifier.padding(top = Spacing.medium).widthIn(max = 320.dp).fillMaxWidth(0.85f),
-                ratio = RatioTarget(state.ratio, state.targetRatio, state.ratioProgress, state.onTarget),
-                started = true,
-                ringAlpha = PAUSED_RING_ALPHA,
-            )
-            state.pauseRemainingMs?.takeIf { it in 1L..10_000L }?.let { remaining ->
-                Text(
-                    stringResource(R.string.filter_finishing_in, Format.timer(((remaining + 999) / 1_000).toInt())),
-                    Modifier.padding(top = Spacing.extraSmall),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-@Composable
-private fun TareFailed(connected: Boolean, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(R.string.tare_failed_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.tare_failed_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes(), enabled = connected) {
-            Text(stringResource(R.string.retry), style = MaterialTheme.typography.titleMedium)
-        }
-    }
+    UnguidedStep(state, viewModel::stop, viewModel::armNow, viewModel::retryTare, offerTare)
 }
 
 @Composable
@@ -458,53 +332,33 @@ private fun SummaryStep(
     val brew = state.saved ?: return
     val confirmDiscard = rememberSaveable { mutableStateOf(false) }
     ConfirmDialog(confirmDiscard, R.string.discard_brew_title, R.string.discard, destructive = true) { onDiscard() }
+    val target = remember(state.recipe) { BrewTarget.of(state.recipe) }
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.extraLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.large, Alignment.CenterVertically),
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large),
     ) {
-        val still = animationsOff()
-        val open = remember { Animatable(if (still) 1f else 0.85f) }
-        LaunchedEffect(Unit) { open.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-        Column(
-            Modifier.graphicsLayer { scaleX = open.value; scaleY = open.value; alpha = ((open.value - 0.85f) / 0.15f).coerceIn(0f, 1f) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.large),
-        ) {
-            Text(stringResource(R.string.brew_saved), style = MaterialTheme.typography.headlineMedium)
-            if (brew.interrupted) {
-                Text(stringResource(R.string.brew_interrupted), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-            }
-            val espressoResult = brew.mode == BrewMode.ESPRESSO
-            BrewNumbers(brew, countUp = espressoResult)
-            if (espressoResult && state.curve.isNotEmpty()) {
-                BrewChart(
-                    state.curve,
-                    brew.durationMs,
-                    "${stringResource(R.string.brew_detail_weight)} (${stringResource(R.string.unit_grams)})",
-                    "${stringResource(R.string.brew_detail_flow)} (${stringResource(R.string.unit_grams_per_second)})",
-                    Modifier.fillMaxWidth().testTag("brew-curve"),
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        BrewHero(brew, target, title = stringResource(R.string.brew_saved))
+        if (brew.interrupted) StageNote(stringResource(R.string.brew_interrupted), color = MaterialTheme.colorScheme.error)
+        if (state.curve.isNotEmpty()) OverlapChart(state.curve, brew, target)
+        BrewTiles(brew, target)
+        TonalRow {
+            Column(Modifier.weight(1f).padding(vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 Text(stringResource(R.string.brew_remind_to_rate), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.brew_rate_reminder_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = remindToRate, onCheckedChange = onRemindToRate, modifier = Modifier.testTag("remind-to-rate"))
+            Switch(checked = remindToRate, onCheckedChange = onRemindToRate, modifier = Modifier.padding(end = Spacing.small).testTag("remind-to-rate"))
         }
-        Spacer(Modifier.height(Spacing.small))
-        FilledTonalButton(
-            onClick = { onRateNow(brew) },
-            modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
-            shapes = ButtonDefaults.shapes(),
-        ) { Text(stringResource(R.string.brew_rate_now), style = MaterialTheme.typography.titleMedium) }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard.value = true }, modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)) { Text(stringResource(R.string.discard)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FilledTonalButton(
+                onClick = { onRateNow(brew) },
+                modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight),
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(R.string.brew_rate_now), style = MaterialTheme.typography.titleMedium) }
+            Button(onClick = onDone, modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight), shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard.value = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.discard)) }
     }
 }
 

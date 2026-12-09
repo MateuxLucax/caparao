@@ -1,6 +1,6 @@
 package dev.mateux.caparao.ui.screens
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
+import dev.mateux.caparao.ui.theme.Palette
+import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -27,7 +27,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.model.BrewPhase
-import dev.mateux.caparao.ui.components.BrewNumbers
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
 import dev.mateux.caparao.ui.brew.BrewStep
 import dev.mateux.caparao.ui.brew.BrewUiState
 import dev.mateux.caparao.ui.brew.GuidedStep
@@ -47,6 +48,9 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
+    @Test
+    fun pressStagesFollowTheSteepAndTheDeadline() = pressStages()
+
     @Test
     fun guideCountdownCoversWaitSwirlAndSteep() {
         val cases = listOf(
@@ -99,8 +103,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
                 ) {}
             }
         }
-        compose.onNodeWithTag("steep-press").assertIsDisplayed()
-        compose.onNodeWithTag("steep-shape").assertIsDisplayed()
+        compose.onNodeWithTag("steep-clock").assertIsDisplayed()
         compose.onNodeWithTag("steep-progress").assertIsDisplayed()
         compose.onAllNodesWithTag("countdown-ring").assertCountEquals(0)
         compose.onNodeWithText(Format.timer(240)).assertIsDisplayed()
@@ -162,8 +165,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         listOf(0 to true, 1 to false, 2 to true, 3 to false).forEach { (index, shown) ->
             current = state(index)
             compose.waitForIdle()
-            compose.onAllNodes(hasTestTag("flow-chart-no-target")).assertCountEquals(if (shown) 1 else 0)
-            compose.onAllNodesWithText(context.getString(R.string.guide_flow, Format.flow(3.0, locale))).assertCountEquals(if (shown) 1 else 0)
+            compose.onAllNodesWithText(context.getString(R.string.flow_value, Format.flow(3.0, locale)), substring = true).assertCountEquals(if (shown) 1 else 0)
         }
     }
 
@@ -171,7 +173,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
     fun frenchPressSummaryHidesTheAverageFlow() {
         fun brew(mode: BrewMode) = Brew("avg-flow-${mode.name}", mode, 0L, 240_000L, 20.0, 300.0, null, 1.25, 0.0, false)
         var current by mutableStateOf(brew(BrewMode.FRENCH_PRESS))
-        compose.setContent { AppTheme { BrewNumbers(current) } }
+        compose.setContent { AppTheme { BrewTiles(current, BrewTarget()) } }
         compose.onNodeWithText(text(R.string.label_time)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.label_flow_avg)).assertCountEquals(0)
 
@@ -194,7 +196,6 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         waitForPreparation()
         assertMilestone(R.string.milestone_prepare_press)
         val beanWeighTares = scale.tareCommands
-        compose.onNodeWithTag("press-picture").assertIsDisplayed()
         listOf("rdt", "grind", "grounds", "press-scale").forEachIndexed { index, tag ->
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
             if (index < 3) compose.onNodeWithTag("prep-next").performClick()
@@ -274,7 +275,7 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
         compose.onAllNodesWithText(text(R.string.guide_remove_press)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.guide_time_up)).assertCountEquals(0)
         val bitmap = compose.onNodeWithTag("brew-screen").captureFreshImage().asAndroidBitmap()
-        val deadlineColors = listOf(dynamicLightColorScheme(context).errorContainer, dynamicDarkColorScheme(context).errorContainer).map { it.toArgb() }
+        val deadlineColors = listOf(colorScheme(Palette.BRAND, dark = false).errorContainer, colorScheme(Palette.BRAND, dark = true).errorContainer).map { it.toArgb() }
         assertTrue(
             "the deadline error color is off while the press is being confirmed",
             (0 until bitmap.height).none { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) in deadlineColors } },

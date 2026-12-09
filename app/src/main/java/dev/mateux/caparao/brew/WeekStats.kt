@@ -1,13 +1,13 @@
-package dev.mateux.caparao.ui.widget
+package dev.mateux.caparao.brew
 
 import dev.mateux.caparao.model.Brew
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-internal data class WeekStats(val days: List<LocalDate>, val counts: List<Int>, val brews: Int, val grams: Double, val liters: Double)
+data class WeekStats(val days: List<LocalDate>, val counts: List<Int>, val brews: Int, val grams: Double, val liters: Double)
 
-internal fun weekStats(brews: List<Brew>, today: LocalDate, zone: ZoneId): WeekStats {
+fun weekStats(brews: List<Brew>, today: LocalDate, zone: ZoneId): WeekStats {
     val days = List(7) { today.minusDays((6 - it).toLong()) }
     val start = days.first().atStartOfDay(zone).toInstant().toEpochMilli()
     val end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()

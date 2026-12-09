@@ -1,4 +1,8 @@
 package dev.mateux.caparao.ui.screens
+import dev.mateux.caparao.model.BrewTaste
+import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assert
@@ -113,15 +117,15 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.coffee_country) + ":", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Fazenda X", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Fazenda X", substring = true).assertIsDisplayed()
-        click(R.string.edit)
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).assertIsDisplayed()
         compose.onNodeWithTag("coffee-segment-origin").performClick()
         waitFor(R.string.coffee_step_origin_title)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).performScrollTo().performTextReplacement("Alta")
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_region))).assertTextContains("Alta")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).performScrollTo().performTextReplacement("3001")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_altitude))).assertTextContains("")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_altitude))).performScrollTo().performTextReplacement("3001")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_altitude))).assertTextContains("")
     }
 
     @Test
@@ -152,7 +156,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.coffee_step_origin_title)
         compose.onNodeWithTag("coffee-skip").performClick()
         waitFor(R.string.coffee_step_bag_title)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("250")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).assertTextContains("250")
         compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
         compose.onNodeWithTag("coffee-next").performClick()
         waitFor(R.string.coffee_step_tasting_title)
@@ -160,7 +164,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("coffee-next").performClick()
         waitFor(R.string.coffee_step_review_title)
         compose.onNodeWithTag("coffee-save-now").assertDoesNotExist()
-        compose.onNodeWithTag("coffee-review-coffee").assert(hasText("Mantiqueira · Torra Alta", substring = true))
+        compose.onNodeWithTag("coffee-review-coffee").assert(hasText("Mantiqueira", substring = true)).assert(hasText("Torra Alta", substring = true))
         compose.onNodeWithTag("coffee-review-origin").assert(hasText(text(R.string.coffee_step_empty), substring = true))
         compose.onNodeWithTag("coffee-review-bag").assert(hasText("250 g", substring = true))
         compose.onNodeWithTag("coffee-review-tasting").assert(hasText(text(R.string.tasting_chocolate), substring = true))
@@ -207,9 +211,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Café Aurora")
         compose.onNodeWithTag("coffee-segment-bag").performClick()
         waitFor(R.string.coffee_step_bag_title)
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).assertTextContains("340")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).assertTextContains("340")
         compose.onNodeWithText(context.getString(R.string.coffee_weight_from_roaster, "Café Aurora")).assertIsDisplayed()
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_weight))).performTextReplacement("1000")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.coffee_weight))).performTextReplacement("1000")
         compose.onNodeWithTag("coffee-weight-from").assertDoesNotExist()
     }
 
@@ -259,11 +263,12 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun aCustomTastingNoteCanBeAddedRemovedAndSavedFromTheDraft() {
         openCoffeeBag(withBrew = false)
-        click(R.string.edit)
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNodeWithTag("coffee-segment-tasting").performClick()
         waitFor(R.string.coffee_step_tasting_title)
 
+        compose.onNodeWithText(text(R.string.coffee_add_other_note)).performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_tasting_notes)))
             .performScrollTo().performTextReplacement("Blueberry")
         compose.onNodeWithContentDescription(text(R.string.coffee_add_tasting_note)).performScrollTo().performClick()
@@ -318,20 +323,53 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     
     @Test
+    fun coffeeBagSummary() {
+        val now = System.currentTimeMillis()
+        fun tasted(id: String, vararg found: String) = runBlocking {
+            brews.save(
+                Brew(
+                    id, BrewMode.FILTER, now - 1_000, 185_000, 20.0, 300.0, null, 1.6, 4.0, interrupted = false, recipeName = "Melitta 102",
+                    bagId = "bag-1", rating = 4, taste = BrewTaste.BITTER, tastingNotesFound = found.toList(), ratedAt = now,
+                ),
+                emptyList(),
+            )
+        }
+        runBlocking {
+            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel", "Orange")))
+        }
+        tasted("t1", "Caramel")
+        tasted("t2", "Caramel", "Orange")
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
+        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        waitFor(R.string.coffee_summary_rating)
+        val notes = { of: Int ->
+            listOf(context.getString(R.string.coffee_note_count, "Caramel", of, of), context.getString(R.string.coffee_note_count, "Orange", 1, of))
+        }
+        notes(2).forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithText(text(R.string.coffee_tends_bitter)).assertDoesNotExist()
+        compose.onAllNodesWithText("Melitta 102", substring = true).assertCountEquals(2)
+        tasted("t3", "Caramel")
+        waitFor(R.string.coffee_tends_bitter)
+        notes(3).forEach { compose.onNodeWithText(it).assertExists() }
+    }
+
+    @Test
     fun coffeeBagDetail() {
         openCoffeeBag()
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.coffee_roasted_days, 12, 12), substring = true).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.rating_stars, 4)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.mode_filter), substring = true).performClick()
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onAllNodes(hasContentDescription(text(R.string.back))).onLast().performClick()
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "232", "250")), 5_000)
-        click(R.string.coffee_mark_finished)
-        waitFor(R.string.coffee_mark_open)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "232", "250")), 5_000)
+        coffeeMenu(R.string.coffee_mark_finished)
+        waitFor(R.string.coffee_finished)
         compose.onNodeWithText(text(R.string.coffee_finished)).assertIsDisplayed()
-        click(R.string.coffee_mark_open)
-        waitFor(R.string.coffee_mark_finished)
-        click(R.string.edit)
+        coffeeMenu(R.string.coffee_mark_open)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "232", "250")), 5_000)
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNode(hasSetTextAction() and hasText("Caparaó natural")).assertIsDisplayed()
     }
@@ -354,8 +392,11 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
                 )
             }
         }
-        openCoffee("Estimate coffee")
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "220", "250")), 5_000)
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Estimate coffee", substring = true), 5_000)
+        compose.onNodeWithText("Estimate coffee", substring = true).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "220", "250")), 5_000)
         val estimateText = context.resources.getQuantityString(R.plurals.coffee_days_left, 1, 1)
         compose.waitUntilAtLeastOneExists(hasText(estimateText.substringBefore("1"), substring = true), 5_000)
         compose.onNodeWithText(estimateText.substringBefore("1"), substring = true).assertIsDisplayed()
@@ -368,14 +409,14 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.coffee_log_used)).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("18")
         compose.onNodeWithText(text(R.string.save)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "214", "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "214", "250")), 5_000)
         compose.onNodeWithText(text(R.string.coffee_used_outside_app)).performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.coffee_remove_use)).onLast().performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.coffee_remove_use_title)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.coffee_remove_use)).onLast().performClick()
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "232", "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "232", "250")), 5_000)
         compose.onNodeWithText(text(R.string.coffee_use_undo)).performClick()
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "214", "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "214", "250")), 5_000)
         compose.onNodeWithText(text(R.string.coffee_log_used)).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("233")
         compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
@@ -397,7 +438,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText(text(R.string.adjustment_none)).assertIsDisplayed()
 
         compose.onNodeWithText("Espresso Oster").performClick()
-        waitFor(R.string.adjustment_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("adjustment-grind"), 5_000)
         val finer = text(R.string.adjustment_less, text(R.string.recipe_grind))
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(finer), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
@@ -481,13 +522,13 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeBagDeleteAsksFirst() {
         openCoffeeBag()
-        click(R.string.delete)
+        coffeeMenu(R.string.delete)
         waitFor(R.string.delete_coffee_title)
         compose.onNodeWithText(text(R.string.delete_coffee_text)).assertIsDisplayed()
         clickLast(R.string.cancel)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.delete_coffee_title)).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText(text(R.string.edit)).assertIsDisplayed()
-        click(R.string.delete)
+        compose.onNodeWithTag("coffee-detail").assertIsDisplayed()
+        coffeeMenu(R.string.delete)
         waitFor(R.string.delete_coffee_title)
         clickLast(R.string.delete)
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Caparaó natural", substring = true).fetchSemanticsNodes().isEmpty() }
@@ -496,7 +537,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeEditorAsksBeforeDiscarding() {
         openCoffeeBag()
-        click(R.string.edit)
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Outra torra")
         Espresso.pressBack()
@@ -508,18 +549,18 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         waitFor(R.string.discard_changes_title)
         clickLast(R.string.discard)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText(text(R.string.edit)).assertIsDisplayed()
+        compose.onNodeWithTag("coffee-detail").assertIsDisplayed()
     }
 
     @Test
     fun coffeeEditorBackAsksOnlyWithEdits() {
         openCoffeeBag()
-        click(R.string.edit)
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onAllNodes(hasContentDescription(text(R.string.close))).onLast().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText(text(R.string.edit)).assertIsDisplayed()
-        click(R.string.edit)
+        compose.onNodeWithTag("coffee-detail").assertIsDisplayed()
+        coffeeMenu(R.string.edit)
         waitFor(R.string.coffee_edit)
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Outra torra")
         compose.onAllNodes(hasContentDescription(text(R.string.close))).onLast().performClick()
@@ -542,8 +583,8 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "232", "250")).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "12", "250")).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "232", "250")).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "12", "250")).assertIsDisplayed()
         compose.onAllNodesWithText(context.resources.getQuantityString(R.plurals.coffee_brew_count, 1, 1), substring = true).assertCountEquals(2)
         compose.onNodeWithText("Bourbon amarelo", substring = true).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.coffees_finished_count, 1)).performScrollTo().performClick()
@@ -565,14 +606,80 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Half-used coffee"), 5_000)
-        compose.onNodeWithText(context.getString(R.string.coffee_left, "125", "250")).assertIsDisplayed()
-        compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "125", "250")).assertIsDisplayed()
+        compose.onNodeWithTag("coffee-bag-level", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Half-used coffee").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, "125", "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, "125", "250")), 5_000)
         compose.onNodeWithTag("coffee-bag-level").assertIsDisplayed()
     }
 
+    @Test
+    fun coffees() {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        kotlinx.coroutines.runBlocking {
+            val bags = CoffeeBagRepository(db.coffeeBags())
+            bags.save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", region = "Sul de Minas", variety = "Catuaí amarelo", process = "Natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
+            bags.save(CoffeeBag("bag-2", "Mantiqueira", roaster = "Sul de Minas", roastedAt = now - 40 * day, weightGrams = 500.0, finished = true, createdAt = now - 30 * day))
+        }
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
+        compose.onNodeWithText("Caparaó natural", substring = true).assertIsDisplayed()
+    }
+
+
+    @Test
+    fun aNearlyEmptyBagSaysHowLongItLasts() {
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = System.currentTimeMillis())) }
+        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4) }
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("coffee-running-low"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("coffee-running-low", useUnmergedTree = true).assertTextEquals(text(R.string.coffee_ends_today))
+        compose.onNodeWithContentDescription(context.getString(R.string.coffee_left, "10", "250")).assertIsDisplayed()
+    }
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
+
+@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
+class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
+
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
+class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
+    @Test
+    fun coffeeSummaryFits() {
+        val now = System.currentTimeMillis()
+        runBlocking {
+            CoffeeBagRepository(db.coffeeBags()).save(
+                CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel")),
+            )
+            repeat(3) { index ->
+                brews.save(
+                    Brew(
+                        "t$index", BrewMode.FILTER, now - (index + 1) * 1_000, 185_000, 20.0, 300.0, null, 1.6, 4.0,
+                        interrupted = false, recipeName = "Melitta 102", bagId = "bag-1", rating = 4,
+                        taste = BrewTaste.BALANCED, tastingNotesFound = listOf("Caramel"), ratedAt = now,
+                    ),
+                    emptyList(),
+                )
+            }
+        }
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
+        compose.onNodeWithText("Caparaó natural", substring = true).performClick()
+        waitFor(R.string.coffee_summary_rating)
+        val tendency = compose.onNodeWithText(text(R.string.coffee_tends_balanced))
+        tendency.assertIsDisplayed()
+        compose.waitForIdle()
+        val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+        val bounds = tendency.fetchSemanticsNode().boundsInRoot
+        assertTrue("tendency clipped at 320dp: right=${bounds.right} > $rootWidth", bounds.right <= rootWidth + 0.5f)
+        compose.onNodeWithText(text(R.string.coffee_summary_rating)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.coffee_note_count, "Caramel", 3, 3)).performScrollTo().assertIsDisplayed()
+    }
+}

@@ -47,6 +47,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
+import dev.mateux.caparao.ui.format.Format
+import kotlin.math.max
 import dev.mateux.caparao.model.ScaleError
 import dev.mateux.caparao.model.ScaleState
 import dev.mateux.caparao.ui.components.AppActions
@@ -56,30 +63,6 @@ import dev.mateux.caparao.ui.format.title
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
 import kotlinx.coroutines.launch
-
-@Composable
-fun ScaleStatusRow(state: ScaleState, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        when (state) {
-            is ScaleState.Connected -> Icon(painterResource(R.drawable.ic_bluetooth_connected), null, tint = MaterialTheme.colorScheme.primary)
-            ScaleState.Searching, ScaleState.Connecting -> LoadingIndicator(Modifier.size(20.dp))
-            is ScaleState.Failed -> Icon(painterResource(R.drawable.ic_error), null, tint = MaterialTheme.colorScheme.error)
-            ScaleState.Idle -> Icon(painterResource(R.drawable.ic_bluetooth_disabled), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(Spacing.small))
-        Text(
-            stringResource(state.label),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (state is ScaleState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
-        val battery = (state as? ScaleState.Connected)?.battery
-        if (battery != null) {
-            Icon(painterResource(R.drawable.ic_battery_full), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.battery_percent, battery.percent), style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-}
 
 @Composable
 fun ScaleStatusIcon(state: ScaleState, modifier: Modifier = Modifier) {
@@ -129,34 +112,12 @@ fun ScaleErrorCard(error: ScaleError, retrying: Boolean, actions: AppActions, on
 }
 
 @Composable
-fun SearchingLogo(searching: Boolean, modifier: Modifier = Modifier) {
-    val pulse = if (animationsOff()) 0.5f else {
-        val transition = rememberInfiniteTransition(label = "search")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "pulse").value
-    }
-    val ring = MaterialTheme.colorScheme.primary
-    Box(modifier.size(200.dp), contentAlignment = Alignment.Center) {
-        if (searching) {
-            Box(
-                Modifier
-                    .size(96.dp)
-                    .scale(1f + pulse * 1.0f)
-                    .alpha(1f - pulse)
-                    .clip(CircleShape)
-                    .drawBehind { drawCircle(ring.copy(alpha = 0.35f)) },
-            )
-        }
-        Logo(96.dp)
-    }
-}
-
-@Composable
 fun CopyLogButton(log: List<String>) {
     if (log.isEmpty()) return
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
+    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
         scope.launch {
             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Caparaó log", log.joinToString("\n"))))
             copied = true
@@ -165,5 +126,25 @@ fun CopyLogButton(log: List<String>) {
         Icon(painterResource(if (copied) R.drawable.ic_check_circle else R.drawable.ic_content_copy), null, Modifier.size(18.dp))
         Spacer(Modifier.size(Spacing.small))
         Text(stringResource(if (copied) R.string.log_copied else R.string.copy_log))
+    }
+}
+
+@Composable
+fun ScalePanel(weightGrams: Double?, modifier: Modifier = Modifier, height: Dp = 200.dp, haze: HazeState = HazeState.IDLE) {
+    val locale = LocalConfiguration.current.locales[0]
+    val live = weightGrams != null
+    val grams = weightGrams ?: 0.0
+    Box(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        if (live && grams >= 0.5) {
+            EnergyBrewSurface(SurfaceState.SETTLING, grams, max(grams * 1.6, 400.0), emptyList(), emptyList(), Modifier.matchParentSize(), showMark = false)
+        } else if (!live && haze == HazeState.THINK) {
+            EnergyHaze(haze, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (haze == HazeState.THINK) 80.dp else 56.dp))
+        }
+        HugeNumber(
+            Format.grams(grams, locale),
+            stringResource(R.string.unit_grams),
+            Modifier.padding(Spacing.large).testTag("scale-panel-weight"),
+            color = if (live) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        )
     }
 }

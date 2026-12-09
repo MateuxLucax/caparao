@@ -11,6 +11,9 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import dev.mateux.caparao.ui.theme.LocalChromeExperiment
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
@@ -83,19 +86,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             val shortcut by requestedShortcut.collectAsStateWithLifecycle()
             val ratingBrewId by requestedRating.collectAsStateWithLifecycle()
+            val chromeExperiment = remember { debugHooks.chromeExperiment(applicationContext) }
             AppTheme {
-                App(
-                    container.viewModels,
-                    container.scale,
-                    container.settings.onboarding.onboardingDone,
-                    actions,
-                    BuildConfig.VERSION_NAME,
-                    shortcut = shortcut,
-                    onShortcutConsumed = ::shortcutConsumed,
-                    ratingBrewId = ratingBrewId,
-                    onRatingConsumed = ::ratingConsumed,
-                    entryStoreProvider = navEntryStoreProvider,
-                )
+                CompositionLocalProvider(LocalChromeExperiment provides chromeExperiment) {
+                    App(
+                        container.viewModels,
+                        container.scale,
+                        container.settings.onboarding.onboardingDone,
+                        actions,
+                        BuildConfig.VERSION_NAME,
+                        shortcut = shortcut,
+                        onShortcutConsumed = ::shortcutConsumed,
+                        ratingBrewId = ratingBrewId,
+                        onRatingConsumed = ::ratingConsumed,
+                        entryStoreProvider = navEntryStoreProvider,
+                    )
+                }
             }
         }
     }

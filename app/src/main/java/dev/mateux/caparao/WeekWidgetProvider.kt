@@ -17,8 +17,8 @@ import android.view.View
 import android.widget.RemoteViews
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.ui.MainActivity
-import dev.mateux.caparao.ui.widget.WeekStats
-import dev.mateux.caparao.ui.widget.weekStats
+import dev.mateux.caparao.brew.WeekStats
+import dev.mateux.caparao.brew.weekStats
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZoneId

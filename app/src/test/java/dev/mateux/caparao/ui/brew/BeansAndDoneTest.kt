@@ -1,5 +1,16 @@
 package dev.mateux.caparao.ui.brew
 
+import androidx.compose.ui.test.assertIsDisplayed
+import dev.mateux.caparao.model.Brew
+import dev.mateux.caparao.ui.format.Format
+import dev.mateux.caparao.R
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onNodeWithTag
+import dev.mateux.caparao.ui.components.BrewHero
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +38,7 @@ class BeansAndDoneTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val resolver = context.contentResolver
+    private val locale = context.resources.configuration.locales[0]
     private val haptics = mutableListOf<HapticFeedbackType>()
     private val haptic = object : HapticFeedback {
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
@@ -105,5 +117,28 @@ class BeansAndDoneTest {
         compose.runOnIdle { weight.value = 18.0 }
         compose.waitForIdle()
         assertEquals(0, buzzes())
+    }
+
+    private fun espressoBrew(yieldGrams: Double) = Brew(
+        id = "done-brew",
+        mode = BrewMode.ESPRESSO,
+        startedAt = 0L,
+        durationMs = 27_350L,
+        doseGrams = 18.0,
+        yieldGrams = yieldGrams,
+        timeToFirstDropMs = 6_420L,
+        flowAvgGramsPerSecond = 1.3,
+        flowPeakGramsPerSecond = 2.1,
+        interrupted = false,
+    )
+
+    @Test
+    fun theSavedBrewShowsItsYieldRatioDoseAndTime() {
+        val brew = espressoBrew(yieldGrams = 36.35)
+        compose.setContent { AppTheme { Column { BrewHero(brew, BrewTarget()); BrewTiles(brew, BrewTarget()) } } }
+        compose.onNodeWithTag("brew-yield").assertTextContains(Format.grams(36.35, locale), substring = true)
+        compose.onNodeWithText(context.getString(R.string.ratio_value, Format.ratio(brew.ratio, locale))).assertIsDisplayed()
+        compose.onNodeWithText("${Format.grams(18.0, locale)} ${context.getString(R.string.unit_grams)}").assertIsDisplayed()
+        compose.onNodeWithText(Format.timer(27)).assertIsDisplayed()
     }
 }

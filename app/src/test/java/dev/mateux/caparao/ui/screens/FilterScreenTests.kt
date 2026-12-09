@@ -40,10 +40,6 @@ import dev.mateux.caparao.ui.brew.GuidedStep
 import dev.mateux.caparao.ui.brew.DEFAULT_RINSE_GRAMS
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ScaleReadout
-import dev.mateux.caparao.ui.components.readableOn
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
 import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,7 +105,7 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
         compose.onAllNodes(hasText(" ${text(R.string.unit_grams)} →", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.waitForIdle()
     }
 
@@ -130,7 +126,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         compose.onNodeWithContentDescription(
             context.getString(R.string.milestone_and_step, text(R.string.milestone_prepare), text(R.string.prep_rdt_title)),
         ).assertIsDisplayed()
-        compose.onNodeWithTag("filter-picture").assertIsDisplayed()
         compose.onNodeWithTag("prep-dose").assertIsDisplayed()
         listOf("rdt", "grind", "dripper", "rinse", "grounds").forEachIndexed { index, tag ->
             compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-$tag"), 5_000)
@@ -231,76 +226,6 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
     }
 
     @Test
-    fun guidedCupAndWeightFollowStepRatioBandsInBothModes() {
-        val target = 100.0
-        val cases = listOf(
-            94.9 to RatioBand.BELOW,
-            95.0 to RatioBand.AT,
-            105.0 to RatioBand.AT,
-            105.1 to RatioBand.ABOVE,
-        )
-        fun state(mode: BrewMode, weight: Double) = BrewUiState(
-            mode = mode,
-            step = BrewStep.LIVE,
-            phase = BrewPhase.BREWING,
-            weightGrams = weight,
-            recipe = Recipe(
-                id = "guided-cup-${mode.name}", name = "Cup color", mode = mode,
-                method = if (mode == BrewMode.FRENCH_PRESS) "French press" else "V60",
-                doseGrams = 15.0, targetRatio = 16.0,
-                steps = listOf(RecipeStep(StepKind.POUR, target, 0)), createdAt = 0, updatedAt = 0,
-            ),
-            guide = StepState(0, (weight / target).toFloat(), null, Pace.BEHIND, 11_000, null),
-        )
-
-        var current by mutableStateOf(state(BrewMode.FILTER, 94.9))
-        var expectedCup = Color.Unspecified
-        var expectedWeight = Color.Unspecified
-        var expectedPace = Color.Unspecified
-        var expectedServerBody = Color.Unspecified
-        compose.setContent {
-            AppTheme {
-                val scheme = MaterialTheme.colorScheme
-                expectedCup = scheme.ringStroke(ratioBand(current.weightGrams, target), isSystemInDarkTheme())
-                expectedWeight = expectedCup.readableOn(scheme.surface)
-                expectedPace = scheme.onSurfaceVariant
-                expectedServerBody = scheme.surfaceContainerHighest
-                GuidedStep(current) {}
-            }
-        }
-
-        fun assertContainsColor(tag: String, color: Color) {
-            val bitmap = compose.onNodeWithTag(tag).captureFreshImage().asAndroidBitmap()
-            val expected = color.toArgb()
-            val found = (0 until bitmap.height).any { y -> (0 until bitmap.width).any { x -> bitmap.getPixel(x, y) == expected } }
-            assertTrue("$tag should render $color", found)
-        }
-
-        fun assertServerHasNoTargetMark() {
-            val bitmap = compose.onNodeWithTag("guided-cup").captureFreshImage().asAndroidBitmap()
-            val scale = bitmap.width / 80f
-            val x = ((65f - 26f) * scale).toInt()
-            val y = ((bitmap.height - 52f * scale) / 2f + (69.875f - 50f) * scale).toInt()
-            assertEquals(expectedServerBody.toArgb(), bitmap.getPixel(x, y))
-        }
-
-        listOf(BrewMode.FILTER, BrewMode.FRENCH_PRESS).forEach { mode ->
-            cases.forEach { (weight, band) ->
-                current = state(mode, weight)
-                compose.waitForIdle()
-                assertEquals(band, ratioBand(weight, target))
-                compose.onNodeWithTag("guided-server").assertIsDisplayed()
-                compose.onNodeWithTag("guided-cup").assertIsDisplayed()
-                assertContainsColor("guided-cup", expectedCup)
-                if (mode == BrewMode.FILTER && weight == 94.9) assertServerHasNoTargetMark()
-                assertContainsColor("guided-weight", expectedWeight)
-                assertContainsColor("guide-pace", expectedPace)
-                compose.onNodeWithText(context.getString(R.string.guide_behind, 11, text(R.string.unit_seconds))).assertIsDisplayed()
-            }
-        }
-    }
-
-    @Test
     fun filterDrawdownShowsThreeDrainTimeStatesAndOmitsTheBarWithoutARange() {
         val recipe = Recipe(
             id = "drain-time-screen", name = "Drain time", mode = BrewMode.FILTER, method = "V60",
@@ -368,21 +293,30 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
     }
 
     @Test
-    fun scaleReadoutResumesFromPauseWithItsNumbers() {
-        var paused by mutableStateOf(true)
-        compose.setContent {
-            AppTheme {
-                ScaleReadout(
-                    weightGrams = 142.0, flowGramsPerSecond = 0.0, timerSeconds = 74, timerRunning = !paused,
-                    started = true, ringAlpha = if (paused) 0.45f else 1f, initialRingAlpha = 0.45f,
-                )
-            }
-        }
-        compose.onNodeWithText("01:14").assertIsDisplayed()
-        paused = false
+    fun guidedPourShowsItsTargetAndTheLiveFlow() {
+        fun state(flow: Double) = BrewUiState(
+            mode = BrewMode.FILTER,
+            step = BrewStep.LIVE,
+            flowGramsPerSecond = flow,
+            weightGrams = 30.0,
+            recipe = Recipe(
+                id = "live-flow", name = "Live flow", mode = BrewMode.FILTER, method = "V60",
+                doseGrams = 15.0, targetRatio = 16.0,
+                steps = listOf(RecipeStep(StepKind.BLOOM, 45.0, 0)),
+                createdAt = 0, updatedAt = 0,
+            ),
+            guide = StepState(index = 0, progress = 0.5f, dueInMs = null, pace = Pace.ON_TIME, paceMs = 0, overshootGrams = null),
+        )
+
+        var current by mutableStateOf(state(2.0))
+        compose.setContent { AppTheme { GuidedStep(current) {} } }
+        compose.onNodeWithText(context.getString(R.string.guide_bloom, Format.grams(45.0, locale))).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.flow_value, Format.flow(2.0, locale)), substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertTextContains(Format.grams(30.0, locale), substring = true)
+
+        current = state(3.0)
         compose.waitForIdle()
-        compose.onNodeWithText("01:14").assertIsDisplayed()
-        compose.onNodeWithText(Format.grams(142.0, locale), substring = true).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.flow_value, Format.flow(3.0, locale)), substring = true).assertIsDisplayed()
     }
 
 }

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -42,8 +43,8 @@ fun EmptyState(@DrawableRes icon: Int, title: String, modifier: Modifier = Modif
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        Icon(painterResource(icon), contentDescription = null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        ModeArt(null, Modifier.testTag("empty-art"), size = 120.dp, icon = icon)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -66,9 +67,9 @@ val BrewMode.shortLabel: Int
 @get:DrawableRes
 val BrewMode.icon: Int
     get() = when (this) {
-        BrewMode.FILTER -> R.drawable.ic_coffee_maker
-        BrewMode.ESPRESSO -> R.drawable.ic_coffee
-        BrewMode.FRENCH_PRESS -> R.drawable.ic_french_press
+        BrewMode.FILTER -> R.drawable.ic_mode_filter
+        BrewMode.ESPRESSO -> R.drawable.ic_mode_espresso
+        BrewMode.FRENCH_PRESS -> R.drawable.ic_mode_press
     }
 
 @Composable

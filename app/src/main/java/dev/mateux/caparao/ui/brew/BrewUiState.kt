@@ -18,8 +18,13 @@ import dev.mateux.caparao.model.Recipe
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.brew.StepState
+import dev.mateux.caparao.ui.components.PlanPoint
+import dev.mateux.caparao.ui.components.planOf
 
 const val DEFAULT_RINSE_GRAMS = 50.0
+
+const val CURVE_STEP_MS = 250L
+
 
 val RINSE_GRAMS = 10.0..300.0
 
@@ -76,6 +81,7 @@ data class BrewUiState(
         elapsedMs = state.elapsedMs,
         drainWindow = state.drainWindow?.toWindow(),
         pauseRemainingMs = state.pauseRemainingMs,
+        curve = liveCurve(state),
         guide = state.guide?.takeIf { recipe != null || it.index >= 1 } ?: guide,
         freeSteps = if (recipe == null && state.guide != null) steps else freeSteps,
         frenchPressRemoved = state.frenchPressRemoved || frenchPressRemoved,
@@ -89,6 +95,32 @@ data class BrewUiState(
         frenchPressRemoved = state.frenchPressRemoved || frenchPressRemoved,
         frenchPressRemovalPending = state.frenchPressRemovalPending,
     )
+
+    private fun liveCurve(state: BrewReadingState): List<BrewSample> = when (state.phase) {
+        BrewPhase.BREWING, BrewPhase.PAUSED -> {
+            val last = curve.lastOrNull()
+            if (last != null && state.elapsedMs - last.atMs < CURVE_STEP_MS && state.elapsedMs >= last.atMs) {
+                curve
+            } else {
+                curve.filter { it.atMs < state.elapsedMs } + BrewSample(state.elapsedMs, state.weightGrams, state.flowGramsPerSecond)
+            }
+        }
+        BrewPhase.DONE -> curve
+        else -> emptyList()
+    }
+
+    val plan: List<PlanPoint>
+        get() {
+            val guided = recipe?.steps?.takeIf { it.isNotEmpty() } ?: freeSteps
+            if (guided.isNotEmpty()) return planOf(guided)
+            val yieldGrams = recipe?.targetYieldGrams ?: return emptyList()
+            val min = recipe.targetMinMs ?: return emptyList()
+            val max = recipe.targetMaxMs ?: min
+            return listOf(PlanPoint((min + max) / 2, yieldGrams))
+        }
+
+    val surfaceTarget: Double
+        get() = plan.maxOfOrNull { it.grams } ?: recipe?.targetYieldGrams ?: plannedWater ?: 0.0
 
     fun clearSessionMarkers(): BrewUiState = copy(frenchPressRemoved = false, frenchPressRemovalPending = false)
 

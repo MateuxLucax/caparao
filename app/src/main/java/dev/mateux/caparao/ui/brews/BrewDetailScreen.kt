@@ -1,7 +1,26 @@
 package dev.mateux.caparao.ui.brews
 
 import dev.mateux.caparao.ui.components.AppTopBar
-import dev.mateux.caparao.ui.components.BrewChart
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.mateux.caparao.model.Brew
+import dev.mateux.caparao.model.BrewTaste
+import dev.mateux.caparao.ui.components.BrewHero
+import dev.mateux.caparao.ui.components.BrewTarget
+import dev.mateux.caparao.ui.components.BrewTiles
+import dev.mateux.caparao.ui.components.OverlapChart
+import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.components.BrewNotesFields
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mateux.caparao.R
-import dev.mateux.caparao.ui.components.BrewNumbers
 import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.label
 import dev.mateux.caparao.ui.format.Format
@@ -44,49 +62,54 @@ fun BrewDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(
         topBar = {
             AppTopBar(
-                title = state.brew?.let { stringResource(it.mode.label) },
+                title = null,
                 onBack = onClose,
                 actions = {
                     if (state.brew != null) {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { onRate(state.brew!!.id) }) { Text(stringResource(R.string.brew_rate)) }
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete)) }
+                        Box {
+                            IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes()) {
+                                Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more_options))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.delete)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
+                                    onClick = { menu = false; confirmDelete = true },
+                                )
+                            }
+                        }
                     }
                 },
             )
         },
     ) { padding ->
         val brew = state.brew ?: return@Scaffold
+        val target = remember(state.recipe) { BrewTarget.of(state.recipe) }
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.larger),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium).testTag("brew-detail"),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
-            Text(
-                Format.dateTime(brew.startedAt, locale) + " · " +
-                    (brew.syncedAt?.let { stringResource(R.string.synced_at, Format.time(it, locale)) } ?: stringResource(R.string.local_only)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            BrewNumbers(brew)
-            NotesCard(state, viewModel)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
-                BrewChart(
-                    state.samples,
-                    brew.durationMs,
-                    "${stringResource(R.string.brew_detail_weight)} (${stringResource(R.string.unit_grams)})",
-                    "${stringResource(R.string.brew_detail_flow)} (${stringResource(R.string.unit_grams_per_second)})",
-                )
-                if (state.samples.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.brew_chart_origin),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            BrewHero(brew, target)
+            if (state.samples.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+                    OverlapChart(state.samples, brew, target)
+                    Text(stringResource(R.string.brew_chart_origin), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            BrewTiles(brew, target)
+            RatingRow(brew) { onRate(brew.id) }
+            NotesCard(state, viewModel)
+            Text(
+                brew.syncedAt?.let { stringResource(R.string.synced_at, Format.time(it, locale)) } ?: stringResource(R.string.local_only),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     if (confirmDelete) {
@@ -101,10 +124,41 @@ fun BrewDetailScreen(
 }
 
 @Composable
+private fun RatingRow(brew: Brew, onRate: () -> Unit) {
+    val taste = when (brew.taste) {
+        BrewTaste.SOUR -> R.string.brew_taste_sour
+        BrewTaste.BALANCED -> R.string.brew_taste_balanced
+        BrewTaste.BITTER -> R.string.brew_taste_bitter
+        null -> null
+    }
+    TonalRow {
+        Column(Modifier.weight(1f).padding(vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+            val rating = brew.rating
+            if (rating == null) {
+                Text(stringResource(R.string.brew_rating_none), style = MaterialTheme.typography.titleMedium)
+            } else {
+                val stars = stringResource(R.string.rating_stars, rating)
+                Text(
+                    "★".repeat(rating) + "☆".repeat((5 - rating).coerceAtLeast(0)),
+                    Modifier.semantics { contentDescription = stars },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            val details = listOfNotNull(taste?.let { stringResource(it) }) + brew.tastingNotesFound
+            if (details.isNotEmpty()) {
+                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        TextButton(onClick = onRate, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.brew_rate)) }
+    }
+}
+
+@Composable
 private fun NotesCard(state: BrewDetailUiState, viewModel: BrewDetailViewModel) {
     val brew = state.brew ?: return
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(Spacing.larger), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.brew_notes), style = MaterialTheme.typography.titleMedium)
             val form = state.notes
             if (form != null) {
@@ -120,7 +174,6 @@ private fun NotesCard(state: BrewDetailUiState, viewModel: BrewDetailViewModel) 
                 brew.coffee?.let { "${stringResource(R.string.brew_coffee)}: $it" },
                 brew.grind?.let { "${stringResource(R.string.recipe_grind)}: $it" },
                 brew.waterTempCelsius?.let { "${stringResource(R.string.recipe_temp)}: $it ${stringResource(R.string.unit_celsius)}" },
-                brew.rating?.let { "${stringResource(R.string.brew_rating)}: ${stringResource(R.string.rating_stars, it)}" },
                 brew.notes,
             )
             if (lines.isEmpty()) {

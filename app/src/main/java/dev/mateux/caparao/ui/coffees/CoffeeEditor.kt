@@ -28,6 +28,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -65,7 +66,6 @@ import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
-import dev.mateux.caparao.ui.theme.flex
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -90,12 +90,15 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
     val snackbar = remember { SnackbarHostState() }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     val photo = remember(photoPath) { photoPath?.let(::File) }
+    var reading by remember { mutableStateOf(false) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val captured = photo
         if (success && captured != null) scope.launch {
+            reading = true
             try {
                 viewModel.readLabel(captured, others.mapNotNull(CoffeeBag::roaster), defaultTastingNotes.map(context::getString))
             } finally {
+                reading = false
                 captured.delete()
                 photoPath = null
             }
@@ -155,7 +158,7 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
                 backLabel = if (leaves) R.string.close else R.string.back,
                 actions = {
                     if (step != CoffeeStep.START && step != CoffeeStep.REVIEW) {
-                        TextButton(onClick = { save() }, enabled = toSave != null, modifier = Modifier.testTag("coffee-save-now")) {
+                        FilledTonalButton(onClick = { save() }, enabled = toSave != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(end = Spacing.small).testTag("coffee-save-now")) {
                             Text(stringResource(if (viewModel.adding) R.string.coffee_save_now else R.string.save))
                         }
                     }
@@ -191,13 +194,13 @@ fun CoffeeEditorScreen(viewModel: CoffeeEditorViewModel, bagsViewModel: CoffeeBa
                 modifier = Modifier.fillMaxSize(),
             ) { shown ->
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.medium)
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium)
                         .testTag("coffee-step-${shown.name.lowercase()}"),
                     verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
                     when (shown) {
                         CoffeeStep.START -> StartStep(labelDraft.message, onRead = ::takeLabelPhoto, onByHand = viewModel::startCoffee)
-                        CoffeeStep.COFFEE -> CoffeeFields(viewModel, form, others, labelDraft, onLabelLine, onRead = ::takeLabelPhoto)
+                        CoffeeStep.COFFEE -> CoffeeFields(viewModel, form, others, labelDraft, reading, onLabelLine, onRead = ::takeLabelPhoto)
                         CoffeeStep.ORIGIN -> OriginFields(viewModel, form, others, labelDraft, onLabelLine)
                         CoffeeStep.BAG -> BagFields(viewModel, form, others, now = bagsViewModel::now)
                         CoffeeStep.TASTING -> TastingFields(viewModel, form, others, labelDraft, onLabelLine, tastingNote) { tastingNote = it }
@@ -234,34 +237,22 @@ private fun StepProgress(step: CoffeeStep, enabled: Boolean, onStep: (CoffeeStep
     val index = CoffeeStep.shown.indexOf(step)
     val description = stringResource(R.string.coffee_step_progress, index + 1, CoffeeStep.shown.size, stringResource(step.label))
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.larger).semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.extraLarge).semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }
             .testTag("coffee-step-progress"),
         horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
     ) {
         CoffeeStep.shown.forEachIndexed { i, segment ->
             val color by animateColorAsState(
-                when {
-                    i == index -> MaterialTheme.colorScheme.primary
-                    i < index -> MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                },
+                if (i <= index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                 Motion.standardOrSnap(still),
                 label = "coffee-step-segment",
             )
             val name = stringResource(segment.label)
-            Column(
+            Box(
                 Modifier.weight(1f).clickable(enabled = enabled && i != index, role = Role.Tab, onClickLabel = name) { onStep(segment) }
-                    .padding(vertical = Spacing.small).testTag("coffee-segment-${segment.name.lowercase()}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                    .padding(vertical = Spacing.medium).testTag("coffee-segment-${segment.name.lowercase()}"),
             ) {
-                Box(Modifier.fillMaxWidth().height(4.dp).background(color, CircleShape))
-                Text(
-                    name,
-                    style = MaterialTheme.typography.labelSmall.merge(if (i == index) flex(700) else flex(400)),
-                    color = if (i == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                Box(Modifier.fillMaxWidth().height(6.dp).background(color, CircleShape))
             }
         }
     }
@@ -291,7 +282,7 @@ private fun StepButtons(
             TextButton(onClick = onSkip, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("coffee-skip")) { Text(stringResource(R.string.skip)) }
         }
         Spacer(Modifier.weight(1f))
-        Button(onClick = onNext, enabled = nextEnabled, shapes = ButtonDefaults.shapes(), modifier = Modifier.widthIn(min = 112.dp).height(56.dp).testTag("coffee-next")) {
+        Button(onClick = onNext, enabled = nextEnabled, shapes = ButtonDefaults.shapes(), modifier = Modifier.widthIn(min = 136.dp).height(56.dp).testTag("coffee-next")) {
             Text(stringResource(if (fromReview) R.string.done else R.string.next), style = MaterialTheme.typography.titleMedium)
         }
     }

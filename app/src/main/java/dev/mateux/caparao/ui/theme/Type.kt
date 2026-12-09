@@ -54,9 +54,6 @@ val RowDetail = TextStyle(fontFamily = RobotoFlex)
 val SectionHeading = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.SemiBold)
 val Figure = TextStyle(fontFamily = RobotoFlex, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
 
-val WeightReadout = TextStyle(fontSize = 64.sp)
-val WeightReadoutLarge = TextStyle(fontSize = 120.sp)
-val ChartLabel = TextStyle(fontSize = 11.sp)
 val GuideLabel = TextStyle(letterSpacing = 0.sp)
 
 private val flexCache = mutableMapOf<Pair<Int, Int>, FontFamily>()
@@ -73,12 +70,4 @@ fun flex(weight: Int, width: Int = 100): TextStyle {
         )
     }
     return TextStyle(fontFamily = family, fontWeight = FontWeight(w), fontFeatureSettings = "tnum")
-}
-
-@Composable
-fun animatedFlex(weight: Int, width: Int = 100): TextStyle {
-    val spec = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
-    val w by animateFloatAsState(weight.toFloat(), spec, label = "wght")
-    val wd by animateFloatAsState(width.toFloat(), spec, label = "wdth")
-    return flex((w / 20).roundToInt() * 20, (wd / 5).roundToInt() * 5)
 }

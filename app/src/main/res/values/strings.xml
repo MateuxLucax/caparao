@@ -22,6 +22,7 @@
     <string name="scale_disconnected">Scale not connected</string>
     <string name="unit_grams">g</string>
     <string name="unit_grams_per_second">g/s</string>
+    <string name="flow_value" translatable="false">%1$s g/s</string>
     <string name="tare">Tare</string>
     <string name="mode_filter">Filter</string>
     <string name="mode_manual">Manual</string>
@@ -201,6 +202,20 @@
     <string name="label_first_drop">First drop</string>
     <string name="ratio_value">1:%1$s</string>
     <string name="target_ratio_value">Target 1:%1$s</string>
+    <string name="home_scale_eyebrow">Scale</string>
+    <string name="home_scale_searching">Looking for the scale…</string>
+    <string name="home_scale_searching_hint">Turn on the Dot and keep it near the phone.</string>
+    <string name="home_scale_connecting">Connecting…</string>
+    <string name="home_scale_connected">Scale connected</string>
+    <string name="home_scale_disconnected">Scale disconnected</string>
+    <string name="home_scale_lost">The scale turned off or went out of range. Reconnecting.</string>
+    <string name="home_reconnect">Reconnect</string>
+    <string name="free_save">Save brew</string>
+    <string name="free_save_summary">%1$s in %2$s · free brew</string>
+    <string name="free_no_coffee">No coffee</string>
+    <string name="free_ratio">Ratio 1:%1$s</string>
+    <string name="free_saved_eyebrow">Free brew · %1$s</string>
+    <string name="free_saved">Saved</string>
     <string name="scale_needed">Connect the scale to start a brew.</string>
     <string name="local_only">Only on this phone</string>
     <string name="synced_at">Synced %1$s</string>
@@ -248,12 +263,15 @@
     <string name="tab_recipes">Recipes</string>
     <string name="coffee_caffeine">Caffeine (mg per gram)</string>
     <string name="coffee_caffeine_hint">Estimate for this coffee. Use 10 mg/g for arabica and about 20 mg/g for robusta.</string>
+    <string name="analytics_today_eyebrow">Today · now %1$s</string>
+    <string name="analytics_caffeine_now">Caffeine now</string>
+    <string name="analytics_caffeine_short">Caffeine</string>
+    <string name="analytics_empty_line">Empty cup, clear head.</string>
+    <string name="analytics_chart_summary">Caffeine through the day: about %1$d mg now and about %2$d mg at bedtime. %3$s.</string>
     <string name="analytics_this_week">This week</string>
     <string name="analytics_last_week">Last week</string>
     <string name="analytics_brews">Brews</string>
     <string name="analytics_coffee">Coffee</string>
-    <string name="analytics_caffeine">Estimated caffeine</string>
-    <string name="analytics_today">Today</string>
     <string name="analytics_about_mg">About %1$d mg</string>
     <string name="analytics_bedtime">Bedtime</string>
     <string name="analytics_caffeine_left">At bedtime: about %1$d mg</string>
@@ -261,8 +279,9 @@
     <string name="analytics_over_50">Over 50 mg at bedtime</string>
     <string name="analytics_nothing_today">Nothing today yet</string>
     <string name="analytics_estimate_note">Caffeine amounts are estimates, not medical advice.</string>
-    <string name="analytics_chart_description">Caffeine through the day. At bedtime: about %1$d mg. %2$s.</string>
-    <string name="analytics_chart_reference">50 mg reference line.</string>
+    <string name="recipe_add_short">Recipe</string>
+    <string name="recipe_not_brewed">Not brewed yet</string>
+    <string name="recipe_brew">Brew</string>
     <string name="new_recipe">New recipe</string>
     <string name="edit_recipe">Edit recipe</string>
     <string name="no_recipes_title">No recipes yet.</string>
@@ -294,6 +313,12 @@
     <string name="step_sheet_title">Step %1$d</string>
     <string name="step_summary_weight">to %1$s g</string>
     <string name="recipe_notes">Notes</string>
+    <string name="recipe_eyebrow">Recipe</string>
+    <string name="recipe_save">Save recipe</string>
+    <string name="recipe_water_caption">of water</string>
+    <string name="recipe_yield_caption">of drink</string>
+    <string name="recipe_add_note">Add note</string>
+    <string name="recipe_error_method">Choose a method</string>
     <string name="recipe_steps">Steps</string>
     <string name="step_bloom">Bloom</string>
     <string name="step_pour">Pour</string>
@@ -352,6 +377,7 @@
     <string name="guide_press_serve">Press and serve</string>
     <string name="guide_press_serve_text">Pour into cups, then tap Done to finish the brew.</string>
     <string name="guide_window">Target %1$s–%2$s s</string>
+    <string name="guide_step_count">%1$s %2$d of %3$d</string>
     <string name="section_diagnostics">Diagnostics</string>
     <string name="diagnostics_on">Send diagnostics</string>
     <string name="diagnostics_text">When on, crashes and app events are sent. A brew capture also sends the recording with your phone model, Android version and app version. Brew notes, your server token and the scale address are never sent.</string>
@@ -402,6 +428,8 @@
     <string name="rating_reminder_permission_text">To remind you to rate this brew.</string>
     <string name="rating_reminder_allow_notifications">Allow notifications</string>
     <string name="rating_reminder_not_now">Not now</string>
+    <string name="brew_add_notes">Add notes</string>
+    <string name="brew_taste_unset">Not set</string>
     <string name="brew_how_was_it">How was it?</string>
     <string name="brew_taste">Taste</string>
     <string name="brew_taste_sour">Sour</string>
@@ -445,15 +473,20 @@
     <string name="ratio_more">More water</string>
     <string name="water_field">Water in ml</string>
     <string name="espresso_window">%1$s–%2$s s</string>
+    <string name="unit_mg" translatable="false">mg</string>
     <string name="unit_ml">ml</string>
     <string name="tab_coffees">Coffees</string>
+    <string name="coffees_eyebrow">On the shelf</string>
+    <plurals name="coffees_open"><item quantity="one">%d open bag</item><item quantity="other">%d open bags</item></plurals>
+    <string name="coffee_add_short">Coffee</string>
+    <string name="coffee_of_weight">of %1$s g</string>
     <string name="coffees_empty">No coffee on the shelf.</string>
     <string name="coffee_add">Add coffee</string>
     <string name="coffee_section">Coffee</string>
     <string name="coffee_package_section">Bag</string>
     <string name="coffee_notes_section">Notes</string>
     <string name="coffee_edit">Edit coffee</string>
-    <string name="coffee_read_label">Read label</string>
+    <string name="coffee_read_label">Scan label</string>
     <string name="coffee_label_review">From the label</string>
     <string name="coffee_read_another_side">Read another side</string>
     <string name="coffee_label_nothing_new">Nothing new on this side.</string>
@@ -506,7 +539,7 @@
     <string name="adjustment_tuned">tuned</string>
     <string name="adjustment_grind">Grind %1$s</string>
     <string name="adjustment_grind_recipe">Grind %1$s (recipe %2$s)</string>
-    <string name="adjustment_title">Adjustment</string>
+    <string name="adjustment_eyebrow">Adjustment · %1$s</string>
     <string name="adjustment_edit">Adjust</string>
     <string name="adjustment_recipe_value">recipe %1$s</string>
     <string name="adjustment_water">water %1$s g</string>
@@ -534,8 +567,10 @@
     <string name="tasting_floral">Floral</string>
     <string name="tasting_nuts">Nuts</string>
     <string name="coffee_no_brews">No brews with it yet.</string>
+    <string name="coffee_left_label">Left</string>
+    <string name="coffee_adjust">Adjust</string>
+    <string name="coffee_notes_found_title">Notes found</string>
     <string name="coffee_summary_rating">Average rating</string>
-    <string name="coffee_notes_found">Notes found: %1$s</string>
     <string name="coffee_note_count">%1$s %2$d of %3$d</string>
     <string name="coffee_tends_sour">Usually sour</string>
     <string name="coffee_tends_balanced">Usually balanced</string>
@@ -564,16 +599,13 @@
     <string name="suggestion_grind_finer">Grind finer</string>
     <string name="suggestion_temp_hotter">Hotter water</string>
     <string name="suggestion_temp_cooler">Cooler water</string>
-    <string name="suggestion_opposite">Time and taste disagree</string>
-    <string name="suggestion_opposite_text">No change this time. Adjust it by hand if you want.</string>
-    <string name="suggestion_why">Why</string>
-    <string name="suggestion_time_over">%1$s, %2$d s over the target (%3$s–%4$s)</string>
-    <string name="suggestion_time_under">%1$s, %2$d s under the target (%3$s–%4$s)</string>
-    <string name="suggestion_time_on">%1$s, on target (%2$s–%3$s)</string>
-    <string name="suggestion_taste_sour">Tasted sour</string>
-    <string name="suggestion_taste_balanced">Tasted balanced</string>
-    <string name="suggestion_taste_bitter">Tasted bitter</string>
-    <plurals name="suggestion_notes"><item quantity="one">%1$d of %2$d note found</item><item quantity="other">%1$d of %2$d notes found</item></plurals>
+    <string name="suggestion_opposite">Leave it for now</string>
+    <string name="suggestion_opposite_text">Time and taste point different ways. Brew it once more, or change the recipe yourself.</string>
+    <string name="suggestion_time_slow">%1$d s slow · aim %2$s–%3$s</string>
+    <string name="suggestion_time_fast">%1$d s fast · aim %2$s–%3$s</string>
+    <string name="suggestion_time_on_target">On time · aim %1$s–%2$s</string>
+    <string name="suggestion_notes_label">Notes</string>
+    <string name="suggestion_notes_value">%1$d of %2$d</string>
     <string name="suggestion_keeps_grind">Water temperature and dose stay the same.</string>
     <string name="suggestion_keeps_temp">Grind and dose stay the same.</string>
     <string name="suggestion_save">Save for this coffee</string>
@@ -610,12 +642,27 @@
         <item quantity="one">%1$d off</item>
         <item quantity="other">%1$d off</item>
     </plurals>
-    <string name="coffee_start_title">Start with the label</string>
-    <string name="coffee_start_text">The phone reads the bag and fills in what it can. Nothing is sent and no photo is kept.</string>
+    <string name="coffee_start_title">Scan the bag</string>
+    <string name="coffee_start_text">Point the camera at the label and we’ll fill in what we can read. The photo isn’t saved or sent.</string>
     <string name="coffee_fill_by_hand">Fill in by hand</string>
     <string name="coffee_save_now">Save now</string>
     <string name="coffee_step_coffee_text">Only name and roaster are required.</string>
     <string name="coffee_step_origin_title">Where is it from?</string>
+    <string name="coffee_step_eyebrow">%1$s · %2$d of %3$d</string>
+    <string name="coffee_optional">optional</string>
+    <string name="coffee_add_farm">Add farm</string>
+    <string name="coffee_add_other_note">Add another note</string>
+    <string name="coffee_add_note">Add note</string>
+    <string name="coffee_roast_today">Today</string>
+    <string name="coffee_roast_yesterday">Yesterday</string>
+    <string name="coffee_roast_pick">Pick a date</string>
+    <string name="coffee_arabica">Arabica</string>
+    <string name="coffee_robusta">Robusta</string>
+    <string name="coffee_caffeine_per_gram">About %1$s mg of caffeine per gram</string>
+    <plurals name="coffee_roasted_days_ago">
+        <item quantity="one">Roasted %1$d day ago</item>
+        <item quantity="other">Roasted %1$d days ago</item>
+    </plurals>
     <string name="coffee_step_optional">Optional</string>
     <string name="coffee_step_bag_title">About the bag</string>
     <string name="coffee_step_tasting_title">How does it taste?</string>
@@ -629,4 +676,18 @@
         <item quantity="one">Filled %1$d field from the label</item>
         <item quantity="other">Filled %1$d fields from the label</item>
     </plurals>
+    <string name="brew_hero_drink">of drink in %1$s</string>
+    <string name="brew_hero_water">of water in %1$s</string>
+    <string name="brew_hero_target">target %1$s</string>
+    <string name="brew_hero_first_drop">first drop %1$s</string>
+    <string name="brew_chart_target">%1$s from the target weight and %2$s from the target time</string>
+    <string name="brew_chart_free">%1$s in %2$s, no target to compare</string>
+    <string name="more_options">More options</string>
+    <string name="brew_rating_none">Not rated yet</string>
+    <string name="settings_sound_vibration">Sound and vibration</string>
+    <string name="battery">Battery</string>
+    <string name="time_hour">Hour</string>
+    <string name="time_minute">Minute</string>
+    <string name="settings_grayscale_chrome">Grayscale brew screen</string>
+    <string name="settings_grayscale_chrome_text">Debug only. Only the liquid, the curve and the timer keep the mode colour.</string>
 </resources>

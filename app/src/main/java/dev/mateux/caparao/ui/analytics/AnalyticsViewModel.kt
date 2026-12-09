@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.AnalyticsPrefs
+import dev.mateux.caparao.brew.weekStats
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.CoffeeBag
 import java.time.Instant
@@ -19,12 +20,16 @@ data class CoffeeSummary(val brews: Int = 0, val grams: Double = 0.0, val caffei
 data class AnalyticsState(
     val thisWeek: CoffeeSummary = CoffeeSummary(), val lastWeek: CoffeeSummary = CoffeeSummary(), val todayCaffeineMg: Int = 0,
     val caffeine: CaffeineEstimate = CaffeineEstimate(),
+    val days: List<LocalDate> = emptyList(),
+    val dayCounts: List<Int> = emptyList(),
+    val bedtimeMinutes: Int = AnalyticsPrefs.DEFAULT_BEDTIME_MINUTES,
 )
 
 data class CaffeinePoint(val hour: Double, val mg: Double)
 data class CaffeineEstimate(
     val todayBrews: Int = 0, val nowMg: Int = 0, val bedtimeMg: Int = 0, val lastCoffeeByMinutes: Int? = null,
     val points: List<CaffeinePoint> = emptyList(), val brewHours: List<Double> = emptyList(),
+    val nowHour: Double = 0.0, val bedtimeHour: Double = 23.0,
 )
 
 class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.flow.Flow<List<CoffeeBag>>, private val prefs: AnalyticsPrefs) : ViewModel() {
@@ -46,7 +51,11 @@ class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.fl
                 }.toInt())
             }
             val caffeine = caffeineEstimate(brews, byId, now, zone, bedtimeMinutes)
-            return AnalyticsState(summary(monday, today), summary(monday.minusDays(7), monday.minusDays(1)), summary(today, today).caffeineMg, caffeine)
+            val week = weekStats(brews, today, zone)
+            return AnalyticsState(
+                summary(monday, today), summary(monday.minusDays(7), monday.minusDays(1)), summary(today, today).caffeineMg, caffeine,
+                week.days, week.counts, bedtimeMinutes,
+            )
         }
 
         private fun caffeineEstimate(brews: List<Brew>, bags: Map<String, CoffeeBag>, now: Instant, zone: ZoneId, bedtimeMinutes: Int): CaffeineEstimate {
@@ -95,6 +104,8 @@ class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.fl
                 nowMg = amount(now).toInt(),
                 bedtimeMg = bedtimeMg, lastCoffeeByMinutes = cutoff,
                 points = points,
+                nowHour = localNow.hour + localNow.minute / 60.0,
+                bedtimeHour = (chartEnd.toLocalDate().toEpochDay() - today.toEpochDay()) * 24.0 + chartEnd.hour + chartEnd.minute / 60.0,
                 brewHours = relevant.filter { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() == today }.map { Instant.ofEpochMilli(it.startedAt).atZone(zone).let { local -> local.hour + local.minute / 60.0 } },
             )
         }

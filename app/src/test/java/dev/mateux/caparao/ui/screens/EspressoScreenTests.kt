@@ -1,4 +1,7 @@
 package dev.mateux.caparao.ui.screens
+import android.provider.Settings
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
@@ -66,7 +69,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.tab_brews)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntilAtLeastOneExists(hasText(" ${text(R.string.unit_grams)} →", substring = true), 5_000)
         compose.onAllNodes(hasText(" ${text(R.string.unit_grams)} →", substring = true))[0].performSemanticsAction(SemanticsActions.OnClick)
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.waitForIdle()
     }
 
@@ -142,9 +145,10 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithContentDescription(text(R.string.tab_settings)).performClick()
         compose.onNodeWithTag("prep-steps").performScrollTo().assert(hasText(text(R.string.settings_prep_steps_all), substring = true)).performClick()
         waitFor(R.string.settings_prep_steps_text)
-        compose.onAllNodesWithText(text(R.string.settings_prep_step_always)).assertCountEquals(3)
-        compose.onNodeWithTag("prep-espresso-wdt").assertIsOn().performClick()
+        compose.onAllNodesWithText(text(R.string.settings_prep_step_always), substring = true).assertCountEquals(1)
+        compose.onNodeWithTag("prep-espresso-wdt").performScrollTo().assertIsOn().performClick()
         compose.onNodeWithTag("prep-espresso-wdt").assertIsOff()
+        click(R.string.mode_filter)
         compose.onNodeWithTag("prep-filter-rinse").performScrollTo().assertIsOn()
         assertEquals(setOf("WDT"), settings.brew.hiddenPrepSteps(dev.mateux.caparao.model.BrewMode.ESPRESSO))
         Espresso.pressBack()
@@ -159,7 +163,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
-                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 4)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 4), substring = true).assertIsDisplayed()
                 compose.onNodeWithText(text(R.string.prep_wdt_title)).assertDoesNotExist()
                 if (i < 3) {
                     compose.onNodeWithTag("prep-next").performClick()
@@ -184,7 +188,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         listOf(R.string.prep_rdt_title, R.string.prep_grind_title, R.string.prep_wdt_title, R.string.prep_tamp_title, R.string.prep_puck_screen_title)
             .forEachIndexed { i, title ->
                 compose.onNodeWithText(text(title)).assertIsDisplayed()
-                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5)).assertIsDisplayed()
+                compose.onNodeWithText(text(R.string.prep_step_count, i + 1, 5), substring = true).assertIsDisplayed()
                 if (title == R.string.prep_grind_title) {
                     compose.onNodeWithTag("prep-grind").assertTextEquals("–")
                 } else {
@@ -229,7 +233,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-grind"), 5_000)
         compose.onNodeWithTag("prep-grind").assertTextContains("10")
         compose.onNodeWithText(text(R.string.adjustment_edit)).assertIsDisplayed().performClick()
-        waitFor(R.string.adjustment_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("adjustment-grind"), 5_000)
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)) )).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)), useUnmergedTree = true).performClick()
         click(R.string.save)
@@ -320,6 +324,87 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.mainClock.advanceTimeBy(5_100)
         compose.onNodeWithText(text(R.string.tare_now)).assertIsDisplayed().performClick()
         playUntilShown(scale, R.string.taring, 5_000)
+    }
+
+    @Test
+    fun espressoMotionStill() {
+        val scale = open("synthetic-espresso-guide", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        click(R.string.next)
+        click(R.string.prepare_ready)
+        compose.waitForIdle()
+        playUntilShown(scale, R.string.taring, 15_000)
+        compose.waitForIdle()
+        playUntilShown(scale, R.string.espresso_ready, 20_000)
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertIsDisplayed()
+        playUntilShown(scale, R.string.brewing_espresso, 60_000)
+        compose.waitForIdle()
+        compose.onNodeWithTag("live-weight").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.stop)).assertIsDisplayed()
+    }
+
+    @Test
+    fun portafilterStepsWithoutMotion() {
+        open("synthetic-espresso-guide", 0)
+        click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        click(R.string.next)
+        click(R.string.next)
+        waitForPreparation()
+        compose.onNodeWithTag("prep-next").performClick()
+        compose.onNodeWithTag("prep-step-grind").assertIsDisplayed()
+        tapBack()
+        compose.onNodeWithTag("prep-step-rdt").assertIsDisplayed()
+        walkPreparation()
+        compose.onNodeWithTag("prep-step-puck-screen").assertIsDisplayed()
+        compose.onNodeWithTag("prep-ready").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText(text(R.string.prepare_ready)).assertIsDisplayed()
+    }
+
+    @Test
+    fun espressoMotionAnimated() {
+        val before = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        try {
+            val scale = open("synthetic-espresso-guide", 0)
+            click(R.string.mode_espresso)
+            compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
+            compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+            click(R.string.next)
+            click(R.string.next)
+            click(R.string.prepare_ready)
+            compose.waitForIdle()
+            playUntilShown(scale, R.string.taring, 15_000)
+            compose.waitForIdle()
+            while (compose.onAllNodes(hasText("${Format.grams(0.0, locale)} ${text(R.string.unit_grams)}")).fetchSemanticsNodes().isEmpty()) {
+                check(scale.nowMs < 20_000) { "the weight never rolled to zero" }
+                compose.onNodeWithTag("live-weight").assertIsDisplayed()
+                play(scale, scale.nowMs + 100)
+                compose.waitForIdle()
+            }
+            compose.onNode(textMatching(Regex("\\d+[.,]\\d .+"))).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.taring)).assertIsDisplayed()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
+            playUntilShown(scale, R.string.espresso_ready, 20_000)
+            compose.waitForIdle()
+            compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
+            assertWeightAndTimerShown()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
+            playUntilShown(scale, R.string.brewing_espresso, 60_000)
+            compose.waitForIdle()
+            compose.onNode(hasContentDescription(text(R.string.milestone_shot))).assertIsDisplayed()
+            assertWeightAndTimerShown()
+            compose.onNodeWithTag("live-weight").assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.stop)).assertIsDisplayed()
+        } finally {
+            Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, before)
+        }
     }
 
 }

@@ -142,14 +142,23 @@ class AppContainer(context: Context) {
     val watch = WatchLink(AndroidWatchTransport(appContext), scope, scaleTimer, scale)
 
     private val viewModelFactory: ViewModelProvider.Factory = viewModelFactory {
-        initializer { HomeViewModel(scale, scaleTimer) }
+        initializer {
+            HomeViewModel(
+                scale, scaleTimer, brews, coffeeBags.bags,
+                onSaved = { id ->
+                    uploads.brewSaved(id)
+                    ratingReminders.update(id, settings.ratingReminder.remindToRate, settings.ratingReminder.ratingReminderDelayMinutes)
+                },
+                clock = brewClock,
+            )
+        }
         initializer { OnboardingViewModel(scale) { settings.onboarding.onboardingDone = true } }
         initializer { ScaleStatusViewModel(scale) }
         initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
         initializer { CaptureViewModel(captureWriter, settings.diagnostics, BuildConfig.SENTRY_DSN.isNotBlank()) }
-        initializer { RecipesViewModel(recipes) }
+        initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
         initializer { AnalyticsViewModel(brews, coffeeBags.bags, settings.analytics) }
-        initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments) }
+        initializer { CoffeeBagsViewModel(coffeeBags, adjustments = bagRecipeAdjustments, brews = brews.brews) }
         initializer { BrewsViewModel(brews, coffeeBags.bags, settings.sync.syncStatus, uploads::resendUnsynced) }
         initializer { ServerViewModel(settings.server, settings.sync, exporter::check, uploads::resendUnsynced, uploads::serverRemoved, localNetworkBlocked) }
     }
@@ -181,6 +190,7 @@ class AppContainer(context: Context) {
                     uploads.brewDeleted(id)
                     ratingReminders.cancelForBrew(id)
                 },
+                recipes = recipes,
             )
         },
         brewRating = { brewId ->

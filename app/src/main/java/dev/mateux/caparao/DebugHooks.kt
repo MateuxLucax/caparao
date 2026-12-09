@@ -1,6 +1,7 @@
 package dev.mateux.caparao
 
 import android.content.Context
+import dev.mateux.caparao.ui.theme.ChromeExperiment
 import android.content.Intent
 import android.os.Bundle
 import dev.mateux.caparao.data.scale.ScaleSource
@@ -14,4 +15,5 @@ interface DebugHooks {
     fun createScale(context: Context, scope: CoroutineScope): ScaleSetup? = null
     fun createLabelRecognizer(context: Context): LabelRecognizer? = null
     fun onActivityCreate(container: AppContainer) = Unit
+    fun chromeExperiment(context: Context): ChromeExperiment? = null
 }

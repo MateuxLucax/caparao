@@ -1,6 +1,14 @@
 package dev.mateux.caparao.ui.brew
 
 import dev.mateux.caparao.brew.PrepStep
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.sp
+import dev.mateux.caparao.ui.components.CookieBadge
+import dev.mateux.caparao.ui.components.EnergyBrewSurface
+import dev.mateux.caparao.ui.components.SurfaceState
+import dev.mateux.caparao.ui.components.EnergyHeader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -57,9 +65,6 @@ import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.components.DripperArt
-import dev.mateux.caparao.ui.components.MorphingShape
-import dev.mateux.caparao.ui.components.PortafilterArt.drawPortafilter
 import dev.mateux.caparao.ui.components.label
 
 import dev.mateux.caparao.ui.theme.Motion
@@ -100,46 +105,10 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val readyScale = remember { Animatable(1f) }
-    val pictureScale = remember { Animatable(1f) }
-    var seen by remember { mutableStateOf(index) }
-    LaunchedEffect(index) {
-        val forward = index > seen
-        seen = index
-        if (forward && !still) {
-            launch {
-                pictureScale.animateTo(1.06f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-                pictureScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            }
-            if (last) {
-                readyScale.snapTo(1.06f)
-                readyScale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
-            }
-        } else {
-            pictureScale.snapTo(1f)
-            readyScale.snapTo(1f)
-        }
-    }
-    Box(Modifier.fillMaxSize().padding(Spacing.extraLarge)) {
-      val compact = LocalConfiguration.current.screenHeightDp < 700
-      Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!compact) PrepPicture(state.mode, index, Modifier.padding(top = Spacing.extraSmall).size(128.dp).graphicsLayer { scaleX = pictureScale.value; scaleY = pictureScale.value })
-        val changeDose = stringResource(R.string.prep_dose_change)
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = MaterialTheme.shapes.small,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.padding(top = Spacing.small).clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
-        ) {
-            Text(
-                prepareStrip(state, locale),
-                Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (state.bagId != null && state.mode != BrewMode.FRENCH_PRESS) TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
+    val milestone = stringResource(guideStage(state.mode, BrewStep.PREPARE_PORTAFILTER, state.phase).label)
+    Box(Modifier.fillMaxSize()) {
+    EnergyBrewSurface(SurfaceState.WAITING, 0.0, 0.0, emptyList(), emptyList(), Modifier.matchParentSize())
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.extraLarge, vertical = Spacing.large)) {
         AnimatedContent(
             index,
             Modifier.weight(1f).fillMaxWidth(),
@@ -147,30 +116,48 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
             label = "prep step",
         ) { shown ->
             val step = steps[shown]
-            Column(
-                Modifier.fillMaxSize().testTag("prep-step-${step.tag}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("prep-step-${step.tag}")) {
+                EnergyHeader(
+                    "$milestone · ${stringResource(R.string.prep_step_count, shown + 1, steps.size)}",
+                    stringResource(step.title),
+                    titleSize = 28.sp,
+                ) {
+                    CookieBadge("${shown + 1}/${steps.size}", Modifier.testTag("prep-step-count"), size = 56.dp)
+                }
+                step.text(state.mode)?.let { StageNote(stringResource(it)) }
+                if (step == PrepStep.GRIND) GrindTweak(state, actions)
+                if (step == PrepStep.GRIND && state.mode == BrewMode.FRENCH_PRESS && state.recipe != null) {
+                    StageNote(stringResource(R.string.prep_this_brew_only))
+                }
+                if (step == PrepStep.RINSE) RinseWater(state, actions)
+            }
+        }
+        val changeDose = stringResource(R.string.prep_dose_change)
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.weight(1f, fill = false).clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = changeDose, role = Role.Button) { choosingDose = true }.testTag("prep-dose"),
             ) {
                 Text(
-                    stringResource(R.string.prep_step_count, shown + 1, steps.size),
-                    Modifier.testTag("prep-step-count"),
+                    prepareStrip(state, locale),
+                    Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall.merge(flex(700, 85)), textAlign = TextAlign.Center)
-                step.text(state.mode)?.let {
-                    Text(stringResource(it), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
-                if (step == PrepStep.GRIND) GrindTweak(state, actions)
-                if (step == PrepStep.GRIND && state.mode == BrewMode.FRENCH_PRESS && state.recipe != null) {
-                    Text(stringResource(R.string.prep_this_brew_only), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (step == PrepStep.RINSE) RinseWater(state, actions, compact)
+            }
+            if (state.bagId != null && state.mode != BrewMode.FRENCH_PRESS) {
+                TextButton(onClick = onEditAdjustment, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.adjustment_edit)) }
             }
         }
-        Button(
-            onClick = {
+        BigButton(
+            stringResource(if (last) R.string.prepare_ready else R.string.next),
+            {
                 if (last) {
                     onReady()
                 } else {
@@ -178,54 +165,12 @@ private fun PreparationScreens(state: BrewUiState, onNext: () -> Unit, onReady: 
                     onNext()
                 }
             },
-            modifier = Modifier.testTag(if (last) "prep-ready" else "prep-next").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                .graphicsLayer { scaleX = readyScale.value; scaleY = readyScale.value },
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(stringResource(if (last) R.string.prepare_ready else R.string.next), style = MaterialTheme.typography.titleMedium)
-        }
-      }
+            Modifier.testTag(if (last) "prep-ready" else "prep-next"),
+        )
+    }
     }
     if (choosingDose) {
         DoseSheet(state, onUse = { choosingDose = false; actions.changeDose(it) }, onDismiss = { choosingDose = false })
-    }
-}
-
-@Composable
-private fun PrepPicture(mode: BrewMode, index: Int, modifier: Modifier) = when (mode) {
-    BrewMode.ESPRESSO -> PortafilterPicture(index, modifier)
-    BrewMode.FILTER -> FilterPicture(index + 1, modifier)
-    BrewMode.FRENCH_PRESS -> MorphingShape(index, modifier.testTag("press-picture"), MaterialTheme.colorScheme.primaryContainer) {
-        Icon(painterResource(R.drawable.ic_french_press), null, Modifier.fillMaxSize().padding(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-}
-
-@Composable
-private fun PortafilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    MorphingShape(checkedCount, modifier.testTag("portafilter-picture"), colors.primaryContainer) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawPortafilter(metal = colors.primary, handle = colors.onPrimaryContainer)
-        }
-    }
-}
-
-@Composable
-private fun FilterPicture(checkedCount: Int, modifier: Modifier = Modifier) {
-    val still = animationsOff()
-    val visible = DripperArt.visibleParts(checkedCount)
-    val reveal = DripperArt.parts.map { part ->
-        animateFloatAsState(
-            targetValue = if (part in visible) 1f else 0f,
-            animationSpec = if (still) snap() else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-            label = "filter ${part.name.lowercase(Locale.ROOT)}",
-        ).value
-    }
-    val colors = MaterialTheme.colorScheme
-    MorphingShape(checkedCount, modifier.testTag("filter-picture"), colors.primaryContainer) {
-        Canvas(Modifier.fillMaxSize()) {
-            with(DripperArt) { drawDripper(reveal, colors.primary, colors.onPrimaryContainer) }
-        }
     }
 }
 

@@ -1,4 +1,30 @@
 package dev.mateux.caparao.ui.coffees
+import dev.mateux.caparao.ui.components.TonalRow
+import dev.mateux.caparao.ui.components.StatTile
+import dev.mateux.caparao.ui.components.Subline
+import dev.mateux.caparao.ui.components.ModeBadge
+import dev.mateux.caparao.ui.components.LiquidLevel
+import dev.mateux.caparao.ui.components.HugeNumber
+import dev.mateux.caparao.ui.components.GroupedRows
+import dev.mateux.caparao.ui.components.EnergyHeader
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,10 +83,8 @@ import dev.mateux.caparao.model.BrewTaste
 import dev.mateux.caparao.model.CoffeeBag
 import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.ConfirmDialog
-import dev.mateux.caparao.ui.components.LabeledValue
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
-import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.components.wholeGrams
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.RowTitle
@@ -70,7 +95,7 @@ import java.util.Locale
 import java.util.Date
 import java.text.DateFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CoffeeBagDetailScreen(
     onEdit: () -> Unit,
@@ -89,6 +114,7 @@ fun CoffeeBagDetailScreen(
     var gramsInput by rememberSaveable { mutableStateOf("") }
     var removedEntry by remember { mutableStateOf<dev.mateux.caparao.data.local.CoffeeUseEntry?>(null) }
     var confirmRemove by remember { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val gramsFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -96,74 +122,69 @@ fun CoffeeBagDetailScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            AppTopBar(title = bag?.let { listOfNotNull(it.name, it.roaster).joinToString(" · ") }, onBack = onClose)
+            AppTopBar(
+                title = null,
+                onBack = onClose,
+                actions = {
+                    val current = bag ?: return@AppTopBar
+                    Box {
+                        IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes()) {
+                            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more_options))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (current.finished) R.string.coffee_mark_open else R.string.coffee_mark_finished)) },
+                                onClick = { menu = false; viewModel.setFinished(!current.finished) },
+                            )
+                            DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = { menu = false; onEdit() })
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.delete)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
+                                onClick = { menu = false; confirmDelete.value = true },
+                            )
+                        }
+                    }
+                },
+            )
         },
     ) { padding ->
         val current = bag ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(Spacing.larger),
+            Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium).testTag("coffee-detail"),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
-            Roast(current)
-            if (current.tastingNotes.isNotEmpty()) {
-                Text(
-                    "${stringResource(R.string.coffee_tasting_profile)}: ${current.tastingNotes.joinToString(" · ")}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (current.finished) {
-                Text(stringResource(R.string.coffee_finished), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text(
-                    stringResource(R.string.coffee_left, wholeGrams(current.leftGrams, locale), wholeGrams(current.weightGrams, locale)),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                estimatedDaysLeft(current.leftGrams, brews, System.currentTimeMillis(), useEntries.map { it.grams to it.createdAt })?.let { days ->
-                    Text(
-                        if (days == 0) stringResource(R.string.coffee_ends_today)
-                        else pluralStringResource(R.plurals.coffee_days_left, days, days),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                CoffeeBagLevelBar(current.leftGrams, current.weightGrams)
-                OutlinedButton(onClick = { gramsInput = ""; logDialog = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_log_used)) }
-            }
+            Heading(current)
+            BagLevel(current, brews, useEntries, locale, onLog = { gramsInput = ""; logDialog = true }, onOpenAnotherBag = onOpenAnotherBag)
             if (useEntries.isNotEmpty()) {
-                Text(stringResource(R.string.coffee_used_outside_app), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
-                useEntries.forEach { entry ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(entry.createdAt))} · ${entry.grams} ${stringResource(R.string.unit_grams)}", Modifier.weight(1f))
-                        TextButton(onClick = { confirmRemove = entry.id }) { Text(stringResource(R.string.coffee_remove_use)) }
+                SectionLabel(R.string.coffee_used_outside_app)
+                GroupedRows {
+                    useEntries.forEachIndexed { index, entry ->
+                        TonalRow(index = index, count = useEntries.size) {
+                            Text(
+                                "${DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(entry.createdAt))} · ${entry.grams} ${stringResource(R.string.unit_grams)}",
+                                Modifier.weight(1f).padding(vertical = Spacing.small),
+                            )
+                            TextButton(onClick = { confirmRemove = entry.id }) { Text(stringResource(R.string.coffee_remove_use)) }
+                        }
                     }
                 }
             }
             if (current.brewCount > 0) Summary(current, remember(current.tastingNotes, brews) { CoffeeSummary.of(current.tastingNotes, brews) }, locale)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                OutlinedButton(onClick = { viewModel.setFinished(!current.finished) }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(if (current.finished) R.string.coffee_mark_open else R.string.coffee_mark_finished))
-                }
-                OutlinedButton(onClick = onEdit, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.edit)) }
-            }
-            OutlinedButton(onClick = onOpenAnotherBag, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.coffee_open_another_bag))
-            }
             if (adjustments.isNotEmpty()) {
-                Text(stringResource(R.string.adjustments_title), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                SectionLabel(R.string.adjustments_title)
+                GroupedRows {
                     adjustments.forEachIndexed { index, row ->
-                        AdjustmentLine(row, locale, segmentedShape(index, adjustments.size)) { onOpenAdjustment(row.recipe.id) }
+                        AdjustmentLine(row, locale, index, adjustments.size) { onOpenAdjustment(row.recipe.id) }
                     }
                 }
             }
-            Text(stringResource(R.string.tab_brews), style = MaterialTheme.typography.titleMedium.merge(SectionHeading))
+            SectionLabel(R.string.tab_brews)
             if (brews.isEmpty()) {
                 Text(stringResource(R.string.coffee_no_brews), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            brews.forEach { brew -> BrewLine(brew, locale) { onOpenBrew(brew.id) } }
-            TextButton(onClick = { confirmDelete.value = true }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            GroupedRows {
+                brews.forEachIndexed { index, brew -> BrewLine(brew, locale, index, brews.size) { onOpenBrew(brew.id) } }
             }
         }
     }
@@ -217,10 +238,31 @@ fun CoffeeBagDetailScreen(
 }
 
 @Composable
-private fun Roast(bag: CoffeeBag) {
+private fun SectionLabel(@StringRes title: Int) {
+    Text(
+        stringResource(title),
+        Modifier.padding(top = Spacing.small).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium.merge(SectionHeading),
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun Heading(bag: CoffeeBag) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { System.currentTimeMillis() }
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    EnergyHeader(
+        listOfNotNull(bag.region ?: bag.country, bag.variety, bag.process).joinToString(" · "),
+        bag.name,
+        Modifier.semantics { heading() },
+        titleSize = 32.sp,
+    )
+    val byline = listOfNotNull(
+        bag.roaster,
+        bag.daysSinceRoast(now)?.let { pluralStringResource(R.plurals.coffee_roasted_days, it.toInt(), it.toInt()) },
+    )
+    if (byline.isNotEmpty()) Subline(byline.joinToString(" · "), Modifier.padding(top = 0.dp))
     val details = buildList {
         bag.country?.let { add("${stringResource(R.string.coffee_country)}: $it") }
         bag.region?.let { add("${stringResource(R.string.coffee_region)}: $it") }
@@ -229,52 +271,114 @@ private fun Roast(bag: CoffeeBag) {
         bag.process?.let { add("${stringResource(R.string.coffee_process)}: $it") }
         bag.altitudeMeters?.let { add(stringResource(R.string.coffee_altitude_value, java.text.NumberFormat.getIntegerInstance(locale).format(it))) }
         bag.roastedAt?.let { add(stringResource(R.string.coffee_roasted_on, roastDay(it))) }
-        bag.daysSinceRoast(now)?.let { add(pluralStringResource(R.plurals.coffee_roasted_days, it.toInt(), it.toInt())) }
     }
-    if (details.isNotEmpty()) {
-        Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = dim)
+    if (details.isNotEmpty()) Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = dim)
+    if (bag.tastingNotes.isNotEmpty()) {
+        Text("${stringResource(R.string.coffee_tasting_profile)}: ${bag.tastingNotes.joinToString(" · ")}", style = MaterialTheme.typography.bodyMedium, color = dim)
     }
 }
 
 @Composable
-private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
-    Card(Modifier.fillMaxWidth().testTag("coffee-summary"), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                bag.averageRating?.let { Stat(R.string.coffee_summary_rating, Format.oneDecimal(it, locale)) }
-                Stat(R.string.tab_brews, bag.brewCount.toString())
-                summary.tendency?.let {
-                    Stat(
-                        R.string.brew_taste,
-                        stringResource(
-                            when (it) {
-                                BrewTaste.SOUR -> R.string.coffee_tends_sour
-                                BrewTaste.BALANCED -> R.string.coffee_tends_balanced
-                                BrewTaste.BITTER -> R.string.coffee_tends_bitter
-                            },
-                        ),
-                    )
+private fun BagLevel(
+    bag: CoffeeBag,
+    brews: List<Brew>,
+    useEntries: List<dev.mateux.caparao.data.local.CoffeeUseEntry>,
+    locale: Locale,
+    onLog: () -> Unit,
+    onOpenAnotherBag: () -> Unit,
+) {
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Box {
+            if (!bag.finished) {
+                val level = stringResource(R.string.coffee_left, wholeGrams(bag.leftGrams, locale), wholeGrams(bag.weightGrams, locale))
+                LiquidLevel(
+                    (bag.leftGrams / bag.weightGrams).toFloat(),
+                    Modifier.matchParentSize().testTag("coffee-bag-level").semantics {
+                        contentDescription = level
+                        progressBarRangeInfo = ProgressBarRangeInfo(bag.leftGrams.toFloat(), 0f..bag.weightGrams.toFloat().coerceAtLeast(1f))
+                    },
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                )
+            }
+            Column(Modifier.fillMaxWidth().padding(Spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                if (bag.finished) {
+                    Text(stringResource(R.string.coffee_finished), style = MaterialTheme.typography.titleMedium, color = dim)
+                } else {
+                    Text(stringResource(R.string.coffee_left_label), style = MaterialTheme.typography.labelLarge, color = dim)
+                    Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.Bottom) {
+                        HugeNumber(wholeGrams(bag.leftGrams, locale), null, size = 64.sp)
+                        Text(
+                            stringResource(R.string.coffee_of_weight, wholeGrams(bag.weightGrams, locale)),
+                            Modifier.padding(start = Spacing.small, bottom = Spacing.medium),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = dim,
+                        )
+                    }
+                    estimatedDaysLeft(bag.leftGrams, brews, System.currentTimeMillis(), useEntries.map { it.grams to it.createdAt })?.let { days ->
+                        Text(
+                            if (days == 0) stringResource(R.string.coffee_ends_today) else pluralStringResource(R.plurals.coffee_days_left, days, days),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    if (!bag.finished) {
+                        Button(onClick = onLog, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_log_used)) }
+                    }
+                    TextButton(onClick = onOpenAnotherBag, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_open_another_bag)) }
                 }
             }
-            if (summary.notesFound.isNotEmpty()) {
-                val notes = summary.notesFound.map { stringResource(R.string.coffee_note_count, it.note, it.found, summary.tasted) }
-                Text(
-                    stringResource(R.string.coffee_notes_found, notes.joinToString(" · ")),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Summary(bag: CoffeeBag, summary: CoffeeSummary, locale: Locale) {
+    Column(Modifier.fillMaxWidth().testTag("coffee-summary"), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            bag.averageRating?.let { StatTile(stringResource(R.string.coffee_summary_rating), Format.oneDecimal(it, locale)) }
+            StatTile(stringResource(R.string.tab_brews), bag.brewCount.toString())
+            summary.tendency?.let {
+                StatTile(
+                    stringResource(R.string.brew_taste),
+                    stringResource(
+                        when (it) {
+                            BrewTaste.SOUR -> R.string.coffee_tends_sour
+                            BrewTaste.BALANCED -> R.string.coffee_tends_balanced
+                            BrewTaste.BITTER -> R.string.coffee_tends_bitter
+                        },
+                    ),
                 )
+            }
+        }
+        if (summary.notesFound.isNotEmpty()) {
+            Text(stringResource(R.string.coffee_notes_found_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                summary.notesFound.forEach { note ->
+                    val full = note.found == summary.tasted
+                    Text(
+                        stringResource(R.string.coffee_note_count, note.note, note.found, summary.tasted),
+                        Modifier
+                            .background(if (full) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                            .padding(horizontal = Spacing.medium, vertical = Spacing.small),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (full) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Stat(@StringRes label: Int, value: String) {
-    LabeledValue(stringResource(label), value, Modifier.semantics(mergeDescendants = true) {}, valueStyle = MaterialTheme.typography.titleLarge.merge(Figure))
-}
-
-@Composable
-private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, onClick: () -> Unit) {
+private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, index: Int, count: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val adjustment = row.adjustment
     val summary = buildList {
@@ -285,12 +389,9 @@ private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, 
         adjustment?.waterTempCelsius?.let { add("$it ${stringResource(R.string.unit_celsius)}") }
         adjustment?.doseGrams?.let { add("${Format.grams(it, locale)} ${stringResource(R.string.unit_grams)}") }
     }.joinToString(" · ").ifEmpty { stringResource(R.string.adjustment_none) }
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).clickable(onClick = onClick).padding(horizontal = Spacing.large, vertical = Spacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+    TonalRow(index = index, count = count, onClick = onClick) {
+        ModeBadge(row.recipe.mode, size = 36.dp)
+        Column(Modifier.weight(1f).padding(vertical = Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Text(row.recipe.name, style = MaterialTheme.typography.titleMedium.merge(RowTitle))
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
@@ -302,11 +403,12 @@ private fun AdjustmentLine(row: RecipeAdjustment, locale: Locale, shape: Shape, 
                 color = colors.onTertiaryContainer,
             )
         }
+        Text(stringResource(R.string.coffee_adjust), Modifier.padding(end = Spacing.small), style = MaterialTheme.typography.labelLarge, color = colors.primary)
     }
 }
 
 @Composable
-private fun BrewLine(brew: Brew, locale: Locale, onClick: () -> Unit) {
+private fun BrewLine(brew: Brew, locale: Locale, index: Int, count: Int, onClick: () -> Unit) {
     val g = stringResource(R.string.unit_grams)
     val taste = when (brew.taste) {
         BrewTaste.SOUR -> R.string.brew_taste_sour
@@ -314,26 +416,25 @@ private fun BrewLine(brew: Brew, locale: Locale, onClick: () -> Unit) {
         BrewTaste.BITTER -> R.string.brew_taste_bitter
         null -> null
     }
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Row(Modifier.padding(Spacing.large), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(brew.mode.icon), contentDescription = null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(Spacing.large))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-                Text(
-                    (brew.recipeName ?: stringResource(brew.mode.label)) + " · " + Format.dateTime(brew.startedAt, locale),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    listOfNotNull(
-                        "${Format.grams(brew.doseGrams, locale)} $g → ${Format.grams(brew.yieldGrams, locale)} $g",
-                        Format.timer((brew.durationMs / 1000).toInt()),
-                        taste?.let { stringResource(it) },
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            brew.rating?.let { Text(stringResource(R.string.rating_stars, it), style = MaterialTheme.typography.bodyMedium.merge(Figure)) }
+    TonalRow(index = index, count = count, onClick = onClick) {
+        ModeBadge(brew.mode, size = 36.dp)
+        Column(Modifier.weight(1f).padding(vertical = Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+            Text(
+                (brew.recipeName ?: stringResource(brew.mode.label)) + " · " + Format.dateTime(brew.startedAt, locale),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                listOfNotNull(
+                    "${Format.grams(brew.doseGrams, locale)} $g → ${Format.grams(brew.yieldGrams, locale)} $g",
+                    Format.timer((brew.durationMs / 1000).toInt()),
+                    taste?.let { stringResource(it) },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        brew.rating?.let {
+            Text(stringResource(R.string.rating_stars, it), Modifier.padding(end = Spacing.small), style = MaterialTheme.typography.bodyMedium.merge(Figure), color = MaterialTheme.colorScheme.primary)
         }
     }
 }
