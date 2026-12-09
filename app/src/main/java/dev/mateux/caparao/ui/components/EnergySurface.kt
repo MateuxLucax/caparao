@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -217,7 +218,7 @@ private fun DrawScope.drawHaze(path: Path, hues: EnergyHues, t: Float, alpha: Fl
         strokeCap = StrokeCap.Round
         this.alpha = alpha.coerceIn(0f, 1f)
         brush.applyTo(size, this, this.alpha)
-        asFrameworkPaint().maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+        nativePaint.maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
     }
     drawIntoCanvas { it.drawPath(path, paint) }
 }
@@ -232,7 +233,7 @@ private fun DrawScope.drawBloom(at: Offset, hues: EnergyHues, t: Float, alpha: F
             center = at,
             radius = radius,
         ).applyTo(size, this, alpha)
-        asFrameworkPaint().maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+        nativePaint.maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
     }
     drawIntoCanvas { it.drawCircle(at, radius, paint) }
 }
