@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.CardDefaults
@@ -42,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -332,7 +332,7 @@ private fun BagLevel(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     if (!bag.finished) {
-                        FilledTonalButton(onClick = onLog, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_log_used)) }
+                        Button(onClick = onLog, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_log_used)) }
                     }
                     TextButton(onClick = onOpenAnotherBag, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.coffee_open_another_bag)) }
                 }

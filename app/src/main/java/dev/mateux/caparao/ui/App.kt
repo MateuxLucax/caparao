@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -97,7 +98,6 @@ import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.SettingsDetail
 import dev.mateux.caparao.ui.settings.SettingsDetailScreen
-import dev.mateux.caparao.ui.theme.LocalEnergyHues
 import dev.mateux.caparao.ui.theme.ModeTheme
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
@@ -473,7 +473,7 @@ private fun Tabs(
             ) {
                 ShortNavigationBar(
                     Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() },
-                    containerColor = if (tab == Tab.HOME) LocalEnergyHues.current.liquid else ShortNavigationBarDefaults.containerColor,
+                    containerColor = if (tab == Tab.HOME) Color.Transparent else ShortNavigationBarDefaults.containerColor,
                 ) {
                     Tab.entries.forEach { entry ->
                         ShortNavigationBarItem(
@@ -490,7 +490,12 @@ private fun Tabs(
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         AnimatedContent(tab, transitionSpec = { Motion.fadeThrough() }, label = "tab") { shown ->
             when (shown) {
-                Tab.HOME -> HomeScreen(scale, actions, onBrew, modifier, onRate = onRate)
+                Tab.HOME -> HomeScreen(
+                    scale, actions, onBrew,
+                    Modifier.padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding),
+                    onRate = onRate,
+                    bottomInset = padding.calculateBottomPadding(),
+                )
                 Tab.RECIPES -> RecipesScreen(
                     recipes,
                     onOpen = { onRecipe(RecipeEditorViewModel.Target.Edit(it.id)) },

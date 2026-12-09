@@ -235,7 +235,13 @@ private fun DrawScope.drawGlow(top: Float, bottom: Float, fromTop: Boolean, hues
     drawIntoCanvas { canvas ->
         canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset(0f, top), area), Paint())
         drawRect(hue, topLeft = Offset(0f, top), size = area)
-        drawRect(Brush.verticalGradient(*stops, startY = top, endY = bottom), topLeft = Offset(0f, top), size = area, blendMode = BlendMode.DstIn)
+        val bleed = 2f
+        drawRect(
+            Brush.verticalGradient(*stops, startY = top, endY = bottom),
+            topLeft = Offset(0f, top - bleed),
+            size = Size(size.width, bottom - top + bleed * 2),
+            blendMode = BlendMode.DstIn,
+        )
         canvas.restore()
     }
 }

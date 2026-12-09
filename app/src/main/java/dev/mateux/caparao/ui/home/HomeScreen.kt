@@ -94,15 +94,15 @@ internal fun suggestedDose(mode: BrewMode, water: Double): Double {
 }
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode) -> Unit, modifier: Modifier = Modifier, onRate: (String) -> Unit = {}) {
+fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode) -> Unit, modifier: Modifier = Modifier, onRate: (String) -> Unit = {}, bottomInset: Dp = 0.dp) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var saving by rememberSaveable { mutableStateOf<List<Double>?>(null) }
     val saved = state.saved
     Box(modifier.fillMaxSize()) {
         if (saved != null) {
-            Saved(saved, state, onRate = { onRate(saved.id); viewModel.closeSaved() }, onDone = viewModel::closeSaved)
+            Saved(saved, state, bottomInset, onRate = { onRate(saved.id); viewModel.closeSaved() }, onDone = viewModel::closeSaved)
         } else {
-            Live(state, actions, onBrew, viewModel, onSave = { saving = listOf(state.brewedGrams, (state.reading?.timerSeconds ?: 0).toDouble()) })
+            Live(state, actions, onBrew, viewModel, bottomInset, onSave = { saving = listOf(state.brewedGrams, (state.reading?.timerSeconds ?: 0).toDouble()) })
         }
     }
     saving?.let { (water, seconds) ->
@@ -111,7 +111,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: AppActions, onBrew: (BrewMode)
 }
 
 @Composable
-private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> Unit, viewModel: HomeViewModel, onSave: () -> Unit) {
+private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> Unit, viewModel: HomeViewModel, bottomInset: Dp, onSave: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val connected = state.scale is ScaleState.Connected
     val reading = state.reading
@@ -128,10 +128,10 @@ private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> 
         if (connected) {
             EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
         } else if (searching) {
-            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
+            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
         }
         Column(
-            Modifier.fillMaxSize().padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium),
+            Modifier.fillMaxSize().padding(bottom = bottomInset).padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             HomeModeSelector(connected, onBrew)
@@ -194,12 +194,12 @@ private fun Disconnected(retrying: Boolean, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun Saved(brew: Brew, state: HomeUiState, onRate: () -> Unit, onDone: () -> Unit) {
+private fun Saved(brew: Brew, state: HomeUiState, bottomInset: Dp, onRate: () -> Unit, onDone: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val g = stringResource(R.string.unit_grams)
     Box(Modifier.fillMaxSize().testTag("free-saved")) {
         EnergyBrewSurface(SurfaceState.DONE, brew.yieldGrams, autoScale(brew.yieldGrams), emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
-        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.extraLarge, vertical = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        Column(Modifier.fillMaxSize().padding(bottom = bottomInset).padding(horizontal = Spacing.extraLarge, vertical = Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             EnergyHeader(
                 stringResource(R.string.free_saved_eyebrow, Format.timer((brew.durationMs / 1000).toInt())),
                 stringResource(R.string.free_saved),
