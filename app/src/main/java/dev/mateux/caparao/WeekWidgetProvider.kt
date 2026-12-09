@@ -1,8 +1,6 @@
 package dev.mateux.caparao
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,19 +25,8 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
-class WeekWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) = refresh(context, manager, appWidgetIds)
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) = refresh(context, manager, intArrayOf(appWidgetId))
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH || intent.action in CONFIGURATION_ACTIONS) {
-            val manager = AppWidgetManager.getInstance(context)
-            refresh(context, manager, manager.getAppWidgetIds(ComponentName(context, WeekWidgetProvider::class.java)))
-        }
-    }
-
-    private fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        if (ids.isEmpty()) return
+class WeekWidgetProvider : RefreshingWidgetProvider(ACTION_REFRESH) {
+    override fun refresh(context: Context, manager: AppWidgetManager, ids: IntArray) {
         refreshInBackground(context, TAG, timeoutMs = 2_000) { container ->
             val brews = container.brews.brews.first()
             val density = context.resources.displayMetrics.density
@@ -109,9 +96,6 @@ class WeekWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val TAG = "WeekWidget"
         private const val ACTION_REFRESH = "dev.mateux.caparao.widget.WEEK_REFRESH"
-        private val CONFIGURATION_ACTIONS = setOf(Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_CONFIGURATION_CHANGED)
-        fun requestRefresh(context: Context) {
-            if (AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, WeekWidgetProvider::class.java)).isNotEmpty()) context.sendBroadcast(Intent(context, WeekWidgetProvider::class.java).setAction(ACTION_REFRESH))
-        }
+        fun requestRefresh(context: Context) = requestRefresh(context, WeekWidgetProvider::class.java, ACTION_REFRESH)
     }
 }

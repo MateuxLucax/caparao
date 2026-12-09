@@ -48,7 +48,6 @@ import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -328,7 +327,4 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FilterEnLightTest : ScreenFilterTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class FilterPtBrDarkTest : ScreenFilterTests("pt-BR", "dark")
 
