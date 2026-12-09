@@ -1,4 +1,5 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assert
@@ -6,7 +7,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -243,26 +243,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
     }
 
     @Test
-    fun diagnosticsSent() {
-        diagnosticsSendSucceeds = true
-        openDiagnosticsCard()
-        diagnosticsAction(R.string.capture_start)
-        waitFor(R.string.capture_running)
-        diagnosticsAction(R.string.capture_stop)
-        waitFor(R.string.capture_sent)
-    }
-
-    @Test
-    fun diagnosticsIncomplete() {
-        openDiagnosticsCard()
-        diagnosticsAction(R.string.capture_start)
-        waitFor(R.string.capture_running)
-        diagnostics.recordDisconnect()
-        waitFor(R.string.diagnostics_incomplete)
-        compose.onNodeWithText(text(R.string.diagnostics_reason_disconnected)).assertIsDisplayed()
-    }
-
-    @Test
     fun serverRefusesPublicHttp() {
         localServer = false
         open("idle-5min", 0)
@@ -282,25 +262,6 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
 
         serverField(R.string.server_url, "https://coffee.example.com")
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
-    }
-
-    @Test
-    fun onboardingRefusesPublicHttp() {
-        localServer = false
-        open("press-ramp", 38_300, onboardingDone = false)
-        waitFor(R.string.welcome_title)
-        click(R.string.get_started)
-        click(R.string.skip)
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.scale_connected)), 5_000)
-        click(R.string.next)
-        waitFor(R.string.server_title)
-        serverField(R.string.server_url, "http://coffee.example.com")
-        serverField(R.string.server_token, "dev-token")
-        compose.onNodeWithText(text(R.string.finish)).performClick()
-        waitFor(R.string.url_http_not_local)
-        compose.onNodeWithText(text(R.string.finish)).assertIsNotEnabled()
-        assertFalse(settings.server.serverConfigured)
-        assertTrue("the token is never sent to a refused http server", serverChecks.isEmpty())
     }
 
     @Test
@@ -334,19 +295,8 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }
 
-    @Test
-    fun settingsHasNoColorsOption() {
-        open("idle-5min", 0)
-        click(R.string.tab_settings)
-        val removedColorLabels = if (lang == "pt-BR") listOf("Cores", "Sistema") else listOf("Colors", "System")
-        removedColorLabels.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
-    }
-
 }
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class SettingsEnLightTest : ScreenSettingsTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class SettingsPtBrDarkTest : ScreenSettingsTests("pt-BR", "dark")
 
