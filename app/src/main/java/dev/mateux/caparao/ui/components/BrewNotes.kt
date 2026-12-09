@@ -1,5 +1,8 @@
 package dev.mateux.caparao.ui.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -82,8 +85,9 @@ fun BrewNotesFields(form: NotesForm, bags: List<CoffeeBag>, onChange: (NotesForm
 fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
     val still = animationsOff()
     val haptic = LocalHapticFeedback.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.brew_rating), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Text(stringResource(R.string.brew_rating), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         (1..5).forEach { star ->
             val filled = rating != null && star <= rating
             val pop = remember { Animatable(1f) }
@@ -97,17 +101,18 @@ fun BrewRating(rating: Int?, onRate: (Int?) -> Unit) {
                     }
                 }
             }
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+            IconButton(shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(56.dp), onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onRate(if (rating == star) null else star)
             }) {
                 Icon(
                     painterResource(if (filled) R.drawable.ic_star else R.drawable.ic_star_outline),
                     contentDescription = stringResource(R.string.rating_stars, star),
-                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                    modifier = Modifier.size(40.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
         }
+    }
     }
 }

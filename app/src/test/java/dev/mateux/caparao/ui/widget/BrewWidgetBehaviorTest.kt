@@ -9,6 +9,9 @@ import dev.mateux.caparao.ui.components.LauncherShortcut
 import dev.mateux.caparao.ui.components.icon
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import androidx.core.graphics.ColorUtils
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,9 +37,9 @@ class BrewWidgetBehaviorTest {
 
     @Test
     fun methodIconMatchesLastBrew() {
-        assertEquals(R.drawable.ic_coffee, BrewMode.ESPRESSO.icon)
-        assertEquals(R.drawable.ic_coffee_maker, BrewMode.FILTER.icon)
-        assertEquals(R.drawable.ic_french_press, BrewMode.FRENCH_PRESS.icon)
+        assertEquals(R.drawable.ic_mode_espresso, BrewMode.ESPRESSO.icon)
+        assertEquals(R.drawable.ic_mode_filter, BrewMode.FILTER.icon)
+        assertEquals(R.drawable.ic_mode_press, BrewMode.FRENCH_PRESS.icon)
     }
 
     @Test
@@ -53,4 +56,27 @@ class BrewWidgetBehaviorTest {
 
     private fun localized(context: Context, locale: Locale): Context =
         context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale) })
+
+    @Test
+    fun modeWidgetColoursKeepTextReadableInLightAndDark() {
+        val base: Context = ApplicationProvider.getApplicationContext()
+        listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES).forEach { night ->
+            val context = base.createConfigurationContext(Configuration(base.resources.configuration).apply { uiMode = night or (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) })
+            listOf(BrewMode.FILTER, BrewMode.FRENCH_PRESS).forEach { mode ->
+                val colors = checkNotNull(widgetColors(mode))
+                val pairs = listOf(
+                    R.color.widget_primary_text to colors.background,
+                    R.color.widget_secondary_text to colors.background,
+                    colors.iconForeground to colors.iconContainer,
+                    colors.actionText to colors.actionBackground,
+                )
+                pairs.forEach { (foreground, background) ->
+                    val ratio = ColorUtils.calculateContrast(context.getColor(foreground), context.getColor(background))
+                    assertTrue("$mode night=$night ${context.resources.getResourceEntryName(foreground)} is $ratio", ratio >= 4.5)
+                }
+            }
+        }
+        assertNull(widgetColors(BrewMode.ESPRESSO))
+        assertNull(widgetColors(null))
+    }
 }

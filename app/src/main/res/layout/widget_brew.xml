@@ -10,6 +10,7 @@
     android:paddingHorizontal="12dp"
     android:paddingVertical="8dp">
     <FrameLayout
+        android:id="@+id/widget_icon_frame"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:background="@drawable/widget_icon_container">
@@ -19,7 +20,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
-            android:src="@drawable/ic_coffee_maker"
+            android:src="@drawable/ic_mode_manual"
             android:tint="@color/widget_icon_foreground"
             tools:ignore="UseAppTint" />
     </FrameLayout>

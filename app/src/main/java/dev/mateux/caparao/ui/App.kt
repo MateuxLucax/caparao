@@ -16,6 +16,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -89,12 +91,14 @@ import dev.mateux.caparao.ui.onboarding.OnboardingScreen
 import dev.mateux.caparao.ui.recipes.RecipeEditorScreen
 import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
 import dev.mateux.caparao.ui.recipes.RecipesScreen
+import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import dev.mateux.caparao.ui.settings.SettingsScreen
 import dev.mateux.caparao.ui.settings.CaptureViewModel
 import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
 import dev.mateux.caparao.ui.server.ServerViewModel
 import dev.mateux.caparao.ui.settings.SettingsDetail
 import dev.mateux.caparao.ui.settings.SettingsDetailScreen
+import dev.mateux.caparao.ui.theme.ModeTheme
 import dev.mateux.caparao.ui.theme.Motion
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.animationsOff
@@ -250,41 +254,55 @@ private fun Main(
                     onDispose { if (openBrew.value === open) openBrew.value = null }
                 }
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
-                    BrewScreen(
-                        brew,
-                        onClose = close,
-                        onRate = { backStack.add(Destination.Rating(it)) },
-                        onEditAdjustment = { bagId, recipeId -> backStack.add(Destination.Adjustment(bagId, recipeId)) },
-                        actions = actions,
-                    )
+                    ModeTheme(shown.mode) {
+                        BrewScreen(
+                            brew,
+                            onClose = close,
+                            onRate = { backStack.add(Destination.Rating(it)) },
+                            onEditAdjustment = { bagId, recipeId -> backStack.add(Destination.Adjustment(bagId, recipeId)) },
+                            actions = actions,
+                        )
+                    }
                 }
             }
             entry<Destination.Detail> { shown ->
-                BrewDetailScreen(
-                    viewModel(key = "detail-${shown.id}") { viewModels.brewDetail(shown.id) },
-                    onRate = { backStack.add(Destination.Rating(it)) },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val detail = viewModel(key = "detail-${shown.id}") { viewModels.brewDetail(shown.id) }
+                val state by detail.uiState.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewDetailScreen(
+                        detail,
+                        onRate = { backStack.add(Destination.Rating(it)) },
+                        onClose = { backStack.popEntry(shown) },
+                    )
+                }
             }
             entry<Destination.Rating> { shown ->
-                BrewRatingScreen(
-                    viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) },
-                    onClose = { backStack.popEntry(shown) },
-                    onSuggest = {
-                        backStack.add(Destination.Suggestion(shown.id))
-                        backStack.remove(shown)
-                    },
-                )
+                val rating = viewModel(key = "rating-${shown.id}") { viewModels.brewRating(shown.id) }
+                val state by rating.uiState.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewRatingScreen(
+                        rating,
+                        onClose = { backStack.popEntry(shown) },
+                        onSuggest = {
+                            backStack.add(Destination.Suggestion(shown.id))
+                            backStack.remove(shown)
+                        },
+                    )
+                }
             }
             entry<Destination.Suggestion> { shown ->
-                BrewSuggestionScreen(
-                    viewModel(key = "suggestion-${shown.id}") { viewModels.brewSuggestion(shown.id) },
-                    onEditAdjustment = { bagId, recipeId ->
-                        backStack.add(Destination.Adjustment(bagId, recipeId))
-                        backStack.remove(shown)
-                    },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val suggestion = viewModel(key = "suggestion-${shown.id}") { viewModels.brewSuggestion(shown.id) }
+                val state by suggestion.state.collectAsStateWithLifecycle()
+                ModeTheme(state.brew?.mode) {
+                    BrewSuggestionScreen(
+                        suggestion,
+                        onEditAdjustment = { bagId, recipeId ->
+                            backStack.add(Destination.Adjustment(bagId, recipeId))
+                            backStack.remove(shown)
+                        },
+                        onClose = { backStack.popEntry(shown) },
+                    )
+                }
             }
             entry<Destination.Coffee> { shown ->
                 val detail = viewModel(key = "coffee-${shown.id}") { viewModels.coffeeBag(shown.id) }
@@ -311,12 +329,13 @@ private fun Main(
                 }
             }
             entry<Destination.Adjustment> { shown ->
-                CoffeeAdjustmentScreen(
-                    viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}") {
-                        viewModels.coffeeAdjustment(CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
-                    },
-                    onClose = { backStack.popEntry(shown) },
-                )
+                val adjustment = viewModel(key = "adjustment-${shown.bagId}-${shown.recipeId}") {
+                    viewModels.coffeeAdjustment(CoffeeAdjustmentViewModel.Target(shown.bagId, shown.recipeId))
+                }
+                val state by adjustment.state.collectAsStateWithLifecycle()
+                ModeTheme(state.recipe?.mode) {
+                    CoffeeAdjustmentScreen(adjustment, onClose = { backStack.popEntry(shown) })
+                }
             }
             entry<Destination.Recipe> { shown ->
                 CompositionLocalProvider(LocalSystemBack provides rememberSystemBack(shown, backActions)) {
@@ -424,6 +443,9 @@ private fun Tabs(
         shortcutTab?.let { tab = it; onShortcutTabConsumed() }
     }
     val scale: HomeViewModel = viewModel(factory = viewModelFactory)
+    val recipes: RecipesViewModel = viewModel(factory = viewModelFactory)
+    val recipeMode by recipes.mode.collectAsStateWithLifecycle()
+    ModeTheme(recipeMode.takeIf { tab == Tab.RECIPES }) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollConnection),
         topBar = {
@@ -449,7 +471,10 @@ private fun Tabs(
                 exit = slideOutVertically(Motion.standardOrSnap<IntOffset>(reducedMotion)) { it } +
                     shrinkVertically(Motion.standardOrSnap<IntSize>(reducedMotion)),
             ) {
-                ShortNavigationBar(Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() }) {
+                ShortNavigationBar(
+                    Modifier.onSizeChanged { bottomBarHeight = it.height.toFloat() },
+                    containerColor = if (tab == Tab.HOME) Color.Transparent else ShortNavigationBarDefaults.containerColor,
+                ) {
                     Tab.entries.forEach { entry ->
                         ShortNavigationBarItem(
                             selected = tab == entry,
@@ -465,18 +490,25 @@ private fun Tabs(
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         AnimatedContent(tab, transitionSpec = { Motion.fadeThrough() }, label = "tab") { shown ->
             when (shown) {
-                Tab.HOME -> HomeScreen(scale, actions, onBrew, modifier)
+                Tab.HOME -> HomeScreen(
+                    scale, actions, onBrew,
+                    Modifier.padding(top = padding.calculateTopPadding()).consumeWindowInsets(padding),
+                    onRate = onRate,
+                    bottomInset = padding.calculateBottomPadding(),
+                )
                 Tab.RECIPES -> RecipesScreen(
-                    viewModel(factory = viewModelFactory),
+                    recipes,
                     onOpen = { onRecipe(RecipeEditorViewModel.Target.Edit(it.id)) },
                     onNew = { onRecipe(RecipeEditorViewModel.Target.New(it)) },
                     modifier,
+                    onBrew = onBrew,
                 )
                 Tab.COFFEES -> CoffeesScreen(viewModel(factory = viewModelFactory), onOpen = onCoffee, onAdd = onCoffeeAdd, modifier = modifier)
                 Tab.BREWS -> BrewsScreen(viewModel(factory = viewModelFactory), actions, onOpen = { onOpen(it.id) }, onRate = { onRate(it.id) }, onOpenSettings = onSettingsHome, modifier = modifier)
-                Tab.ANALYTICS -> AnalyticsScreen(viewModel(factory = viewModelFactory), modifier)
+                Tab.ANALYTICS -> AnalyticsScreen(viewModel(factory = viewModelFactory), modifier, onStartBrew = { tab = Tab.HOME })
             }
         }
+    }
     }
 }
 

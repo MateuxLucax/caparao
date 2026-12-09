@@ -1,5 +1,10 @@
 package dev.mateux.caparao.ui.screens
 
+import dev.mateux.caparao.model.ScaleReading
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.test.assertTextContains
+import dev.mateux.caparao.model.ScaleError
+import org.junit.Assert.assertNull
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -97,6 +102,7 @@ abstract class AppScreensTest {
     private var localServerGate: CompletableDeferred<Unit>? = null
     private val checked = mutableListOf<Pair<String, String>>()
     private val diagnostics = CaptureWriter(context.cacheDir.resolve("app-screen-tests-${System.nanoTime()}"), scope)
+    private var now = 0L
 
     private fun factory(
         scale: ScaleSource,
@@ -110,6 +116,90 @@ abstract class AppScreensTest {
             localNetwork = { localServerGate?.await(); localServer },
             brews = brews, recipes = recipes, onboardingDone = onboardingDone, clock = clock,
         )
+    }
+
+    private fun manualBrew(scale: FakeScaleSource, grams: Double, seconds: Int) {
+        compose.onNodeWithContentDescription(text(R.string.timer_start)).performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.timer_pause)), 5_000)
+        (1..10).forEach { step ->
+            now += 300
+            scale.send(ScaleReading(grams * step / 10, 2.0, seconds * step / 10, overload = false))
+            compose.waitForIdle()
+        }
+        compose.onNodeWithContentDescription(text(R.string.timer_pause)).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("home-save"), 5_000)
+    }
+
+    @Test
+    fun manualHomeFollowsTheScaleFromSearchingToDisconnected() {
+        val scale = FakeScaleSource().apply { state.value = ScaleState.Searching }
+        compose.setContent { AppTheme { App(factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test") } }
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.home_scale_searching)), 5_000)
+        compose.onNodeWithText(text(R.string.home_scale_searching_hint)).assertIsDisplayed()
+
+        scale.state.value = ScaleState.Connecting
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.home_scale_connecting)), 5_000)
+
+        scale.state.value = ScaleState.Connected(battery = null)
+        scale.send(ScaleReading(0.0, 0.0, 0, overload = false))
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.home_scale_connected)), 5_000)
+        compose.onNodeWithTag("energy-surface").assertExists()
+
+        manualBrew(scale, 180.0, 150)
+        compose.onNodeWithTag("live-weight").assertTextContains(Format.grams(180.0, context.resources.configuration.locales[0]), substring = true)
+        compose.onNodeWithTag("live-timer").assertTextContains(Format.timer(150))
+
+        compose.onNodeWithContentDescription(text(R.string.timer_reset)).performClick()
+        scale.send(ScaleReading(180.0, 0.0, 0, overload = false))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("home-save")).fetchSemanticsNodes().isEmpty() }
+
+        scale.state.value = ScaleState.Failed(ScaleError.CONNECTION_LOST, retrying = false)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.home_scale_disconnected)), 5_000)
+        compose.onNodeWithText(text(R.string.home_scale_lost)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.home_reconnect)).performClick()
+        assertEquals(listOf("stop", "start"), scale.commands.takeLast(2))
+    }
+
+    @Test
+    fun aPausedManualBrewSavesAsAFreeBrewAndCanBeRated() {
+        runBlocking { coffeeBags.save(CoffeeBag("bag-free", "Mantiqueira", weightGrams = 250.0, createdAt = 0)) }
+        val scale = FakeScaleSource().apply { state.value = ScaleState.Connected(battery = null) }
+        compose.setContent { AppTheme { App(factory(scale, clock = { now }), scale, onboardingDone = true, actions, "1.0-test") } }
+        scale.send(ScaleReading(0.0, 0.0, 0, overload = false))
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.home_scale_connected)), 5_000)
+        manualBrew(scale, 182.4, 166)
+        scale.send(ScaleReading(0.0, 0.0, 166, overload = false))
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("home-save").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("free-save-confirm"), 5_000)
+        compose.onNodeWithText(text(R.string.discard)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("free-save-confirm")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("home-save").assertIsDisplayed()
+        assertFalse("timer reset" in scale.commands)
+
+        compose.onNodeWithTag("home-save").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("free-save-confirm"), 5_000)
+        compose.onAllNodes(hasText(text(R.string.mode_filter)) and isSelectable()).onLast().performClick()
+        compose.onNodeWithText(text(R.string.free_no_coffee)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Mantiqueira"), 5_000)
+        compose.onNodeWithText("Mantiqueira").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.adjustment_more, text(R.string.recipe_dose))).performClick()
+        compose.onNodeWithTag("free-save-confirm").performClick()
+
+        compose.waitUntilAtLeastOneExists(hasTestTag("free-saved"), 5_000)
+        compose.waitUntil(5_000) { runBlocking { brews.latest() } != null }
+        val brew = runBlocking { brews.latest()!! }
+        assertEquals(BrewMode.FILTER, brew.mode)
+        assertEquals(182.4, brew.yieldGrams, 1e-9)
+        assertEquals(166_000L, brew.durationMs)
+        assertEquals(12.0, brew.doseGrams, 1e-9)
+        assertEquals("bag-free", brew.bagId)
+        assertNull(brew.recipeId)
+        assertTrue(runBlocking { brews.samples(brew.id) }.size > 1)
+
+        compose.onNodeWithText(text(R.string.brew_rate_now)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.brew_how_was_it)), 5_000)
     }
 
     @After
@@ -292,6 +382,8 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.local_only), substring = true).assertExists()
         compose.onNodeWithText(brewRow).performClick()
 
+        compose.waitUntilAtLeastOneExists(hasTestTag("brew-detail"), 5_000)
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.delete)), 5_000)
         compose.onNodeWithText(text(R.string.delete)).performClick()
         compose.onNodeWithText(text(R.string.delete_brew_title)).assertExists()
@@ -337,11 +429,11 @@ abstract class AppScreensTest {
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Ethiopia"), 5_000)
         compose.onNodeWithText("Ethiopia").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         compose.onNode(hasText(text(R.string.mode_espresso), substring = true) and hasClickAction()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.coffee_mark_finished)).assertExists()
+        compose.onNodeWithTag("coffee-detail").assertExists()
 
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNode(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).assertExists()
@@ -392,7 +484,7 @@ abstract class AppScreensTest {
         compose.onNodeWithText(text(R.string.tab_coffees)).performClick()
         compose.waitUntilAtLeastOneExists(hasText("Ethiopia"), 5_000)
         compose.onNodeWithText("Ethiopia").performClick()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         val dose = "${Format.grams(18.0, context.resources.configuration.locales[0])} ${text(R.string.unit_grams)}"
         compose.onNodeWithText(dose, substring = true).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.edit_notes)), 5_000)
@@ -404,7 +496,7 @@ abstract class AppScreensTest {
 
         compose.onNodeWithText(text(R.string.save)).assertExists()
         androidx.test.espresso.Espresso.pressBack()
-        compose.waitUntilAtLeastOneExists(hasText(text(R.string.coffee_mark_finished)), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-detail"), 5_000)
         androidx.test.espresso.Espresso.pressBack()
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasText(text(R.string.tab_coffees)) and isSelectable() and isSelected()).fetchSemanticsNodes().isNotEmpty()
@@ -427,12 +519,12 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.no_recipes_title)), 5_000)
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.onNodeWithContentDescription(text(R.string.new_recipe)).performClick()
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_name))).assertExists()
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_name))).assertExists()
 
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
 
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_name))).assertExists()
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_name))).assertExists()
         compose.onNodeWithText(text(R.string.no_recipes_title)).assertDoesNotExist()
     }
 
@@ -506,13 +598,13 @@ abstract class AppScreensTest {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.no_recipes_title)), 5_000)
         compose.onNodeWithText(text(R.string.mode_espresso)).performClick()
         compose.onNodeWithContentDescription(text(R.string.new_recipe)).performClick()
-        compose.onNodeWithText(text(R.string.save)).performClick()
+        compose.onNodeWithText(text(R.string.recipe_save)).performClick()
         compose.onAllNodesWithText(text(R.string.required)).onFirst().assertExists()
 
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_name))).performTextReplacement("Morning shot")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_dose))).performTextReplacement("18")
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.recipe_ratio))).performTextReplacement("2,4")
-        compose.onNodeWithText(text(R.string.save)).performClick()
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_name))).performTextReplacement("Morning shot")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_dose))).performTextReplacement("18")
+        compose.onNode(hasSetTextAction() and hasContentDescription(text(R.string.recipe_ratio))).performTextReplacement("2,4")
+        compose.onNodeWithText(text(R.string.recipe_save)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.tab_home)), 5_000)
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Morning shot", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

@@ -1,6 +1,9 @@
 package dev.mateux.caparao.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -105,9 +108,12 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.onNodeWithText(text(R.string.brew_rate)).performClick()
         waitFor(R.string.brew_how_was_it)
         waitFor(R.string.brew_taste)
+        compose.onNodeWithTag("taste-slider").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.brew_taste_unset)))
         compose.onNodeWithText(text(R.string.brew_taste_balanced)).performScrollTo().performClick()
+        compose.onNodeWithTag("taste-slider").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.brew_taste_balanced)))
         compose.onNodeWithText("Chocolate").performScrollTo().performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.rating_stars, 4)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.brew_add_notes)).performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.brew_notes)))
             .performScrollTo()
             .performTextReplacement("Peach and honey")
@@ -218,10 +224,13 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         waitFor(R.string.brew_how_was_it)
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural · ", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural · ", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("taste-slider").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.brew_taste_unset)))
         compose.onNodeWithText(text(R.string.brew_taste_sour)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.brew_taste_balanced)).performScrollTo().performClick()
+        compose.onNodeWithTag("taste-slider").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.brew_taste_balanced)))
         compose.onNodeWithText("Chocolate").performScrollTo().performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.rating_stars, 4)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.brew_add_notes)).performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText(text(R.string.brew_notes)))
             .performScrollTo()
             .performTextReplacement("Peach and honey")

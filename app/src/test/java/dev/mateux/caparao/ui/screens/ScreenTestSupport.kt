@@ -1,7 +1,24 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.semantics.getOrNull
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
+import dev.mateux.caparao.ui.brew.BrewStep
+import dev.mateux.caparao.ui.brew.BrewUiState
+import dev.mateux.caparao.ui.brew.GuidedStep
+import dev.mateux.caparao.model.Recipe
+import dev.mateux.caparao.model.RecipeStep
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import dev.mateux.caparao.model.StepKind
+import dev.mateux.caparao.brew.StepState
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.luminance
+import dev.mateux.caparao.ui.AppViewModels
+import androidx.compose.ui.test.assertTextContains
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.graphics.ImageBitmap
@@ -64,6 +81,7 @@ import dev.mateux.caparao.ui.components.AppActions
 import dev.mateux.caparao.brew.BrewSuggestions
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
+import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.After
@@ -234,6 +252,24 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         }
     }
 
+    protected fun waitForBrewDetail() {
+        compose.waitUntilAtLeastOneExists(hasTestTag("brew-detail"), 5_000)
+    }
+
+    protected fun deleteOpenBrew() {
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.delete)), 5_000)
+        compose.onNodeWithText(text(R.string.delete)).performClick()
+    }
+
+    protected fun textMatching(pattern: Regex) =
+        SemanticsMatcher("text matching $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { pattern.matches(it.text) } == true }
+
+    protected fun assertWeightAndTimerShown() {
+        compose.onNodeWithTag("live-weight").assertTextContains(text(R.string.unit_grams), substring = true)
+        compose.onNodeWithTag("live-timer").assertIsDisplayed()
+    }
+
     protected fun open(
         session: String,
         atMs: Long,
@@ -289,7 +325,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         click(R.string.tab_recipes)
         compose.waitUntilAtLeastOneExists(hasText("V60 One and Done"), 5_000)
         compose.onNodeWithText("V60 One and Done").performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
     }
 
     protected fun seedCoffeeBags() {
@@ -332,7 +368,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitUntilAtLeastOneExists(hasText("Caparaó natural", substring = true), 5_000)
         compose.onNodeWithText("Caparaó natural", substring = true).performClick()
         val left = if (withBrew) "232" else "250"
-        compose.waitUntilAtLeastOneExists(hasText(context.getString(R.string.coffee_left, left, "250")), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(context.getString(R.string.coffee_left, left, "250")), 5_000)
+    }
+
+    protected fun coffeeMenu(id: Int) {
+        compose.waitUntilAtLeastOneExists(hasContentDescription(text(R.string.more_options)), 5_000)
+        compose.onNodeWithContentDescription(text(R.string.more_options)).performClick()
+        compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
+        compose.onNodeWithText(text(id)).performClick()
     }
 
     protected fun clickLast(id: Int) = compose.onAllNodesWithText(text(id)).onLast().performClick()
@@ -391,6 +434,45 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         compose.waitForIdle()
         playUntilShown(scale, R.string.brewing_espresso, 60_000)
         compose.waitForIdle()
+    }
+
+    protected fun pressStages() {
+        val recipe = Recipe(
+            id = "press-stages", name = "Press stages", mode = BrewMode.FRENCH_PRESS, method = "French press",
+            doseGrams = 20.0, targetRatio = 15.0,
+            steps = listOf(
+                RecipeStep(StepKind.BLOOM, 100.0, 0),
+                RecipeStep(StepKind.POUR, 300.0, 60_000),
+                RecipeStep(StepKind.PRESS, null, 240_000),
+            ),
+            createdAt = 0, updatedAt = 0,
+        )
+        fun state(index: Int, weight: Double = 0.0, elapsedMs: Long = 0, removed: Boolean = false, dueInMs: Long? = null) = BrewUiState(
+            mode = BrewMode.FRENCH_PRESS, step = BrewStep.LIVE, phase = BrewPhase.BREWING, connected = true,
+            weightGrams = weight, elapsedMs = elapsedMs, recipe = recipe, frenchPressRemoved = removed,
+            guide = StepState(index, 0f, dueInMs, null, null, null),
+        )
+
+        var current by mutableStateOf(state(0, weight = 60.0))
+        compose.setContent { AppTheme { GuidedStep(current) {} } }
+        compose.onNodeWithText(context.getString(R.string.guide_bloom, Format.grams(100.0, locale))).assertIsDisplayed()
+        compose.onNodeWithTag("live-weight").assertTextContains(Format.grams(60.0, locale), substring = true)
+
+        for (elapsed in listOf(100_000L, 230_000L)) {
+            current = state(2, weight = 300.0, elapsedMs = elapsed, dueInMs = 240_000 - elapsed)
+            compose.waitForIdle()
+            compose.onNodeWithTag("steep-progress").assertIsDisplayed()
+            compose.onNodeWithTag("steep-clock").assertTextContains(Format.timer(((240_000 - elapsed) / 1000).toInt()))
+        }
+
+        current = state(3, weight = 300.0, elapsedMs = 255_000)
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.guide_remove_press)).assertIsDisplayed()
+        compose.onNodeWithTag("press-delay").assertTextContains("+${Format.timer(15)}")
+
+        current = state(3, weight = 0.0, elapsedMs = 270_000, removed = true)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.guide_press_serve)), 5_000)
+        compose.onNodeWithText(text(R.string.guide_press_serve_text)).assertIsDisplayed()
     }
 
     protected fun assertMilestone(name: Int) {

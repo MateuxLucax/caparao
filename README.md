@@ -24,21 +24,24 @@ coffee in each recipe, and moves them one step at a time from what you tasted.
 
 <table>
 <tr>
-<td width="25%" align="center" valign="top"><img src="assets/demo/coffee-step.png" width="200" alt="Coffee step of a filter brew: the picked bag shows its adjusted grind and dose beside the recipe's values"><br><b>Pick the coffee</b><br>Its grind, temperature and dose come with it. One tap brews as the recipe says instead.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/coffee-step.png" width="200" alt="Coffee step of a filter brew: the picked bag shows its tasting notes and its adjusted grind and dose beside the recipe's values"><br><b>Pick the coffee</b><br>Its grind, temperature and dose come with it. One tap brews as the recipe says instead.</td>
 <td width="25%" align="center" valign="top"><img src="assets/demo/rating.png" width="200" alt="How was it? screen with the taste choice, the bag's tasting notes and the star rating"><br><b>Rate when you taste it</b><br>Sour, balanced or bitter, which of the bag's notes showed up, and a rating. A quiet reminder asks a few minutes after the brew.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/suggestion.png" width="200" alt="Suggestion screen proposing a coarser grind, with the brew time against the target and the taste as reasons"><br><b>Get one clear change</b><br>Grind or temperature, one step, with the reason. Save it for that coffee or leave it.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/coffee-detail.png" width="200" alt="Coffee detail with the average rating, the taste it tends to, the notes found and its adjustments per recipe"><br><b>See how it is going</b><br>Average rating, the taste it tends to, how often each note showed up, and its adjustments.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/suggestion.png" width="200" alt="Suggestion screen proposing a coarser grind, with the brew time against the target, the taste and the notes found as reasons"><br><b>Get one clear change</b><br>Grind or temperature, one step, with the reason. Save it for that coffee or leave it.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/coffee-detail.png" width="200" alt="Coffee detail with the coffee left as a liquid level, the average rating, the notes found and its adjustments per recipe"><br><b>See how it is going</b><br>What is left and how long it lasts, the average rating, how often each note showed up, and its adjustments.</td>
 </tr>
 </table>
 
 ## Brew with a guide
 
+Each method has its own colour, from the brew screens to the home-screen widgets. The live brew fills the screen like
+the cup does: your curve rises in the liquid while the recipe's plan waits above it.
+
 <table>
 <tr>
-<td width="25%" align="center" valign="top"><img src="assets/demo/home-live.png" width="200" alt="Home in Manual mode showing the live weight, timer and flow"><br><b>Live scale</b><br>Weight, timer and flow in real time, with tare and timer controls.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/guide-pour.png" width="200" alt="Guided filter pour showing the target weight and flow pace"><br><b>Guided pours</b><br>Bloom, pours and waits by weight and time, with ahead or behind feedback and alerts.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/espresso-live.png" width="200" alt="Espresso extracting with its yield, ratio and timer"><br><b>Automatic espresso</b><br>Tares on the cup, starts on the first drop and stops when the flow does.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/french-press.png" width="200" alt="French press press-and-serve step with the timer and press illustration"><br><b>French press</b><br>Water, steep timer and the press reminder, with a guided finish.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/home-live.png" width="200" alt="Home in Manual mode with the live weight, the timer and the curve rising in the liquid"><br><b>Live scale</b><br>Weight, timer and flow in real time, with tare and timer controls. Save what you brewed by hand as a brew.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/guide-pour.png" width="200" alt="Guided filter pour with the target weight, the pace behind the plan and the curve over the planned one"><br><b>Guided pours</b><br>Bloom, pours and waits by weight and time. Your curve rises over the recipe's plan, with ahead or behind feedback and alerts.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/espresso-live.png" width="200" alt="Espresso extracting with its yield, ratio, timer and target time"><br><b>Automatic espresso</b><br>Tares on the cup, starts on the first drop and stops when the flow does.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/french-press.png" width="200" alt="French press steeping with the countdown to the press and the pour curve"><br><b>French press</b><br>Water, steep timer and the press reminder, with a guided finish.</td>
 </tr>
 </table>
 
@@ -49,7 +52,7 @@ coffee in each recipe, and moves them one step at a time from what you tasted.
 <td width="25%" align="center" valign="top"><img src="assets/demo/recipe-editor.png" width="200" alt="Recipe editor with dose, ratio, grind, temperature, ideal time and a timeline of the steps"><br><b>Your recipes</b><br>Built-in espresso, V60, Melitta and French press recipes, and your own, with a timeline of the steps.</td>
 <td width="25%" align="center" valign="top"><img src="assets/demo/adjustment.png" width="200" alt="Adjustment screen for one coffee and recipe, with grind, temperature and dose steppers and the history of changes"><br><b>Every change, explained</b><br>What each coffee changes in a recipe, and where each change came from.</td>
 <td width="25%" align="center" valign="top"><img src="assets/demo/brews.png" width="200" alt="Brews list with a brew to rate on top and rated brews showing coffee, recipe, grind, taste and stars"><br><b>Every brew</b><br>What is waiting for a rating first, then coffee, recipe, grind, taste and stars. Filter by coffee.</td>
-<td width="25%" align="center" valign="top"><img src="assets/demo/data.png" width="200" alt="Saved espresso details with the weight and flow chart"><br><b>Curves</b><br>Weight and flow curves for every brew.</td>
+<td width="25%" align="center" valign="top"><img src="assets/demo/data.png" width="200" alt="Saved filter brew with its curve over the recipe's plan, the target time and the time, ratio, dose and flow"><br><b>Curves</b><br>Every brew's curve over the recipe's plan, with time, ratio, dose and flow.</td>
 </tr>
 </table>
 
@@ -61,7 +64,7 @@ coffee in each recipe, and moves them one step at a time from what you tasted.
   bag label on your phone, reuse details as you type, or open another bag with the coffee's recipe adjustments. See
   how much coffee is left and how many days it may last. Log coffee used even when you brew outside the app.
 - **Tweaks while you prepare:** change the espresso dose, grind and temperature before the shot, for this brew only.
-- **Analytics:** weekly coffee use and estimated caffeine through bedtime.
+- **Analytics:** estimated caffeine now and through bedtime, and the week's coffee use against the last.
 - **Home-screen widgets:** the last brew with a shortcut to brew it again, caffeine now and at bedtime, and brews per
   day over the last 7 days.
 - **Scale battery:** the Dot's battery percentage sits in the top bar while it is connected, and turns red at 20%.
@@ -130,4 +133,4 @@ Every string ships in English and Brazilian Portuguese, side by side.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary, all rights reserved. See [LICENSE](LICENSE).

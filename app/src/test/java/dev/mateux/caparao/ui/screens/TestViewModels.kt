@@ -54,14 +54,14 @@ internal fun testViewModels(
     val adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())
     return AppViewModels(
         factory = viewModelFactory {
-            initializer { HomeViewModel(scale) }
+            initializer { HomeViewModel(scale, brews = brews, bags = bags.bags, clock = clock, wallClock = wallClock) }
             initializer { OnboardingViewModel(scale, onboardingDone) }
             initializer { ScaleStatusViewModel(scale) }
             initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
             initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
-            initializer { RecipesViewModel(recipes) }
+            initializer { RecipesViewModel(recipes, brews.brews, settings.brew::setLastRecipeId) }
             initializer { AnalyticsViewModel(brews, bags.bags, settings.analytics) }
-            initializer { CoffeeBagsViewModel(bags, adjustments = adjustments) }
+            initializer { CoffeeBagsViewModel(bags, adjustments = adjustments, brews = brews.brews) }
             initializer { BrewsViewModel(brews, bags.bags, settings.sync.syncStatus) {} }
             initializer { ServerViewModel(settings.server, settings.sync, checkServer, {}, {}, localNetwork = localNetwork) }
         },
@@ -71,7 +71,7 @@ internal fun testViewModels(
                 clock = clock, wallClock = wallClock,
             )
         },
-        brewDetail = { id -> BrewDetailViewModel(id, brews) },
+        brewDetail = { id -> BrewDetailViewModel(id, brews, recipes = recipes) },
         brewRating = { id -> BrewRatingViewModel(id, brews, bags, next = ratingNext) },
         brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, bags, suggestions, adjustments) },
         coffeeBag = { id -> CoffeeBagDetailViewModel(id, bags, brews, recipes, adjustments) },

@@ -1,5 +1,22 @@
 package dev.mateux.caparao.ui.coffees
 
+import dev.mateux.caparao.ui.theme.SectionHeading
+import dev.mateux.caparao.ui.theme.ModeTheme
+import dev.mateux.caparao.ui.components.groupedShape
+import dev.mateux.caparao.ui.components.EnergyHeader
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +64,6 @@ import dev.mateux.caparao.ui.components.AppTopBar
 import dev.mateux.caparao.ui.components.ConfirmDialog
 import dev.mateux.caparao.ui.components.GrindInputDialog
 import dev.mateux.caparao.ui.components.Stepper
-import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 import java.util.Locale
@@ -61,31 +77,38 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
     val confirmReset = rememberSaveable { mutableStateOf(false) }
     var typingGrind by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
+    ModeTheme(state.recipe?.mode) {
     Scaffold(
-        topBar = {
-            AppTopBar(
-                title = stringResource(R.string.adjustment_title),
-                onBack = onClose,
-                subtitle = state.recipe?.let { "${state.bagName} · ${it.name}" },
-                actions = {
-                    Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::save, enabled = state.dirty, modifier = Modifier.padding(end = Spacing.medium)) { Text(stringResource(R.string.save)) }
-                },
-            )
+        topBar = { AppTopBar(title = null, onBack = onClose) },
+        bottomBar = {
+            Button(
+                shapes = ButtonDefaults.shapes(),
+                onClick = viewModel::save,
+                enabled = state.dirty,
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium).height(56.dp),
+            ) { Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium) }
         },
     ) { padding ->
         val recipe = state.recipe ?: return@Scaffold
         val g = stringResource(R.string.unit_grams)
         val c = stringResource(R.string.unit_celsius)
+        val rows = if (recipe.waterTempCelsius != null) 3 else 2
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.extraLarge, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            EnergyHeader(
+                stringResource(R.string.adjustment_eyebrow, state.bagName),
+                recipe.name,
+                Modifier.padding(bottom = Spacing.large).semantics { heading() },
+                titleSize = 30.sp,
+            )
             AdjustmentStepper(
                 R.string.recipe_grind,
                 recipe.grind?.let { stringResource(R.string.adjustment_recipe_value, it.toString()) },
                 state.grind?.toString() ?: "–",
                 changed = state.grind != recipe.grind,
-                shape = segmentedShape(0, 3),
+                shape = groupedShape(0, rows),
                 onLess = { viewModel.stepGrind(-1) },
                 onMore = { viewModel.stepGrind(1) },
                 onValueClick = { typingGrind = true },
@@ -98,7 +121,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                     stringResource(R.string.adjustment_recipe_value, "$recipeTemp $c"),
                     "${state.temp} $c",
                     changed = state.temp != recipeTemp,
-                    shape = segmentedShape(1, 3),
+                    shape = groupedShape(1, rows),
                     onLess = { viewModel.stepTemp(-1) },
                     onMore = { viewModel.stepTemp(1) },
                 )
@@ -110,7 +133,7 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                     stringResource(if (recipe.mode == BrewMode.ESPRESSO) R.string.adjustment_yield else R.string.adjustment_water, total),
                 "${Format.grams(state.dose, locale)} $g",
                 changed = state.dose != recipe.doseGrams,
-                shape = segmentedShape(2, 3),
+                shape = groupedShape(rows - 1, rows),
                 onLess = { viewModel.stepDose(-0.5) },
                 onMore = { viewModel.stepDose(0.5) },
             )
@@ -118,13 +141,17 @@ fun CoffeeAdjustmentScreen(viewModel: CoffeeAdjustmentViewModel, onClose: () -> 
                 Text(stringResource(R.string.adjustment_reset))
             }
             if (history.isNotEmpty()) {
-                Text(stringResource(R.string.adjustment_history), Modifier.padding(top = Spacing.large, bottom = Spacing.small), style = MaterialTheme.typography.titleMedium)
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                    history.forEach { HistoryLine(it, locale) }
-                }
+                Text(
+                    stringResource(R.string.adjustment_history),
+                    Modifier.padding(top = Spacing.large, bottom = Spacing.medium).semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium.merge(SectionHeading),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                history.forEachIndexed { index, entry -> HistoryLine(entry, locale, last = index == history.lastIndex) }
             }
             Spacer(Modifier.height(Spacing.large))
         }
+    }
     }
     if (typingGrind) {
         GrindInputDialog(state.grind, onDone = { viewModel.setGrind(it); typingGrind = false }, onDismiss = { typingGrind = false })
@@ -153,7 +180,7 @@ private fun AdjustmentStepper(
     val colors = MaterialTheme.colorScheme
     val name = stringResource(label)
     Row(
-        Modifier.fillMaxWidth().background(colors.surfaceContainer, shape).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium),
+        Modifier.fillMaxWidth().background(colors.surfaceContainer, shape).padding(start = Spacing.large, end = Spacing.medium, top = Spacing.large, bottom = Spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -178,7 +205,7 @@ private fun AdjustmentStepper(
 }
 
 @Composable
-private fun HistoryLine(entry: BagRecipeAdjustmentHistory, locale: Locale) {
+private fun HistoryLine(entry: BagRecipeAdjustmentHistory, locale: Locale, last: Boolean) {
     val g = stringResource(R.string.unit_grams)
     val c = stringResource(R.string.unit_celsius)
     val asRecipe = stringResource(R.string.adjustment_as_recipe)
@@ -194,16 +221,35 @@ private fun HistoryLine(entry: BagRecipeAdjustmentHistory, locale: Locale) {
         }
         if (!entry.oldTuned && entry.newTuned) add(stringResource(R.string.adjustment_tuned))
     }
-    Column {
-        Text(Format.dateTime(entry.changedAt, locale) + " · " + changes.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            stringResource(when (entry.reason) {
-                BagRecipeAdjustmentReason.SUGGESTION -> R.string.adjustment_from_suggestion
-                BagRecipeAdjustmentReason.COPIED_FROM_ANOTHER_BAG -> R.string.adjustment_copied_from_another_bag
-                BagRecipeAdjustmentReason.MANUAL -> R.string.adjustment_manual
-            }),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val suggested = entry.reason == BagRecipeAdjustmentReason.SUGGESTION
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(Modifier.width(24.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.padding(top = 4.dp).size(12.dp).background(if (suggested) colors.primary else colors.primaryContainer, CircleShape))
+            if (!last) {
+                Canvas(Modifier.weight(1f).width(2.dp)) {
+                    drawLine(
+                        colors.outlineVariant,
+                        Offset(size.width / 2, 4.dp.toPx()),
+                        Offset(size.width / 2, size.height),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 6.dp.toPx())),
+                    )
+                }
+            }
+        }
+        Column(Modifier.padding(start = Spacing.medium, bottom = Spacing.large)) {
+            Text(Format.dateTime(entry.changedAt, locale) + " · " + changes.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(when (entry.reason) {
+                    BagRecipeAdjustmentReason.SUGGESTION -> R.string.adjustment_from_suggestion
+                    BagRecipeAdjustmentReason.COPIED_FROM_ANOTHER_BAG -> R.string.adjustment_copied_from_another_bag
+                    BagRecipeAdjustmentReason.MANUAL -> R.string.adjustment_manual
+                }),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
     }
 }

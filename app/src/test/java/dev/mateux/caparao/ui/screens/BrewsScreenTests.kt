@@ -1,4 +1,5 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -6,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -76,11 +78,11 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         }
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
         row(250.0).performTouchInput { longClick() }
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.waitUntilAtLeastOneExists(hasText(rowText(250.0), substring = true), 5_000)
         row(250.0).performClick()
-        waitFor(R.string.delete)
+        waitForBrewDetail()
         compose.onNodeWithText(text(R.string.brew_notes)).assertExists()
         compose.waitForIdle()
     }
@@ -94,6 +96,20 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
             ),
             curve(240.0, 185_000),
         )
+    }
+
+    @Test
+    fun aBrewSentWhileTheListIsOpenSweepsOnceAndSaysSynced() {
+        save("sent-before", 1, ratedAt = BREWED_AT, rating = 3)
+        save("sent-now", 0, ratedAt = BREWED_AT, rating = 4)
+        runBlocking { brews.markSynced("sent-before", BREWED_AT, 0) }
+        open("press-ramp", 0)
+        click(R.string.tab_brews)
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.synced), substring = true), 5_000)
+        compose.onNodeWithTag("send-sweep", useUnmergedTree = true).assertDoesNotExist()
+        runBlocking { brews.markSynced("sent-now", BREWED_AT, 0) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.synced), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
+        compose.onAllNodesWithTag("send-sweep", useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
@@ -116,6 +132,7 @@ abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport
         open("press-ramp", 0)
         click(R.string.tab_brews)
         waitFor(R.string.brews_to_rate)
+        compose.onNodeWithTag("brew-to-rate").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.brews_rated)).assertExists()
         compose.onAllNodesWithText(text(R.string.brew_rate)).assertCountEquals(1)
         click(R.string.brew_rate)

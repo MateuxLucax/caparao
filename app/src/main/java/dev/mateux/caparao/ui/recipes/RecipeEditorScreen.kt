@@ -1,5 +1,35 @@
 package dev.mateux.caparao.ui.recipes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+import dev.mateux.caparao.model.RecipeStep
+import dev.mateux.caparao.ui.components.CookieBadge
+import dev.mateux.caparao.ui.components.GroupedRows
+import dev.mateux.caparao.ui.components.HugeNumber
+import dev.mateux.caparao.ui.components.PlanPoint
+import dev.mateux.caparao.ui.components.Subline
+import dev.mateux.caparao.ui.components.TonalRow
+import dev.mateux.caparao.ui.components.groupedShape
+import dev.mateux.caparao.ui.components.planOf
+import dev.mateux.caparao.ui.theme.ModeTheme
+import dev.mateux.caparao.ui.theme.TabularFlex
+import dev.mateux.caparao.ui.theme.animationsOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -85,7 +115,6 @@ import dev.mateux.caparao.ui.components.RecipeForm.StepError
 import dev.mateux.caparao.ui.components.StepForm
 import dev.mateux.caparao.ui.components.SystemBack
 import dev.mateux.caparao.ui.components.label
-import dev.mateux.caparao.ui.components.segmentedShape
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.Spacing
 
@@ -98,6 +127,7 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
     val close = { if (state.dirty) confirmDiscard.value = true else onClose() }
     SystemBack(close)
     val confirmDelete = rememberSaveable { mutableStateOf(false) }
+    var methodSheet by rememberSaveable { mutableStateOf(false) }
     ConfirmDialog(confirmDiscard, R.string.discard_changes_title, R.string.discard, destructive = true) { onClose() }
     ConfirmDialog(
         confirmDelete,
@@ -106,90 +136,215 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
         text = R.string.delete_recipe_text,
         destructive = true,
     ) { viewModel.delete() }
-    Scaffold(
-        topBar = {
-            AppTopBar(
-                title = stringResource(if (state.isNew) R.string.new_recipe else R.string.edit_recipe),
-                onBack = close,
-                actions = {
-                    if (!state.isNew) {
-                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmDelete.value = true }) {
-                            Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
+    val form = state.form
+    ModeTheme(form?.mode) {
+        Scaffold(
+            topBar = {
+                AppTopBar(
+                    title = null,
+                    onBack = close,
+                    actions = {
+                        if (form != null) {
+                            val method = form.method.ifBlank { stringResource(R.string.recipe_method) }
+                            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { methodSheet = true }, modifier = Modifier.testTag("recipe-method")) {
+                                Text("${stringResource(form.mode.label)} · $method", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, Modifier.padding(start = Spacing.tiny).size(18.dp))
+                            }
                         }
+                        if (!state.isNew) {
+                            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmDelete.value = true }) {
+                                Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
+                            }
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                if (form != null) {
+                    Button(
+                        onClick = viewModel::save,
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                            .padding(horizontal = Spacing.extraLarge, vertical = Spacing.small).height(ButtonDefaults.MediumContainerHeight),
+                        shapes = ButtonDefaults.shapes(),
+                    ) { Text(stringResource(R.string.recipe_save), style = MaterialTheme.typography.titleMedium) }
+                }
+            },
+        ) { padding ->
+            if (form == null) return@Scaffold
+            Column(
+                Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.extraLarge, vertical = Spacing.small).testTag("recipe-editor"),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                Form(form, state.errors, viewModel)
+            }
+            if (methodSheet) {
+                ModalBottomSheet(onDismissRequest = { methodSheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                    Column(
+                        Modifier.padding(start = Spacing.extraLarge, end = Spacing.extraLarge, bottom = Spacing.extraLarge).imePadding(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    ) {
+                        Text(stringResource(R.string.recipe_method), style = MaterialTheme.typography.titleLarge)
+                        if (state.isNew) {
+                            BrewModeGroup(form.mode, { mode ->
+                                viewModel.edit { RecipeForm.new(mode).copy(name = it.name, dose = it.dose, grind = it.grind, temp = it.temp, notes = it.notes) }
+                            })
+                        }
+                        Method(form, Field.METHOD in state.errors, viewModel)
+                        Button(shapes = ButtonDefaults.shapes(), onClick = { methodSheet = false }, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.done)) }
                     }
-                    Button(shapes = ButtonDefaults.shapes(), onClick = viewModel::save, modifier = Modifier.padding(end = Spacing.medium)) { Text(stringResource(R.string.save)) }
-                },
-            )
-        },
-    ) { padding ->
-        val form = state.form ?: return@Scaffold
-        Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.larger, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            Form(form, state.errors, state.isNew, viewModel)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Form(form: RecipeForm, errors: Set<Field>, isNew: Boolean, viewModel: RecipeEditorViewModel) {
+private fun Form(form: RecipeForm, errors: Set<Field>, viewModel: RecipeEditorViewModel) {
     val locale = LocalConfiguration.current.locales[0]
-    val cell = Modifier.height(CellHeight)
-    if (isNew) {
-        BrewModeGroup(form.mode, { mode ->
-            viewModel.edit { RecipeForm.new(mode).copy(name = it.name, dose = it.dose, grind = it.grind, temp = it.temp, notes = it.notes) }
-        })
-    }
-    Cell(form.name, { v -> viewModel.edit { it.copy(name = v) } }, R.string.recipe_name, Field.NAME in errors, CellShape, Modifier.fillMaxWidth().height(64.dp), input = Input.TEXT, textStyle = MaterialTheme.typography.titleLarge)
-    if (Field.NAME in errors) ErrorText(R.string.required)
-    Method(form, Field.METHOD in errors, viewModel)
-    Spacer(Modifier.height(Spacing.extraSmall))
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Cell(form.dose, { v -> viewModel.edit { it.copy(dose = v) } }, R.string.recipe_dose, Field.DOSE in errors, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_grams))
-        Cell(form.ratio, { v -> viewModel.edit { it.copy(ratio = v) } }, R.string.recipe_ratio, Field.RATIO in errors, CellShape, cell.weight(1f), prefix = "1:")
-        CellBox(
-            when (form.mode) {
-                BrewMode.ESPRESSO -> R.string.recipe_yield
-                BrewMode.FILTER, BrewMode.FRENCH_PRESS -> R.string.recipe_water
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Text(stringResource(R.string.recipe_eyebrow), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        val nameLabel = stringResource(R.string.recipe_name)
+        BasicTextField(
+            value = form.name,
+            onValueChange = { v -> viewModel.edit { it.copy(name = v.take(80)) } },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+            textStyle = MaterialTheme.typography.headlineMedium.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            decorationBox = { inner ->
+                Box {
+                    if (form.name.isEmpty()) Text(nameLabel, style = MaterialTheme.typography.headlineMedium, color = colors.onSurfaceVariant)
+                    inner()
+                }
             },
-            false,
-            CellShape,
-            cell.weight(1f),
-            container = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Text(
-                form.targetGrams?.let { Format.grams(it, locale) + " " + stringResource(R.string.unit_grams) } ?: "–",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-            )
+        )
+        if (Field.NAME in errors) ErrorText(R.string.required)
+        if (Field.METHOD in errors) ErrorText(R.string.recipe_error_method)
+    }
+    Result(form, locale)
+    val step = if (form.mode == BrewMode.ESPRESSO) 0.1 else 0.5
+    GroupedRows {
+        val count = 4
+        FieldRow(R.string.recipe_dose, form.dose, Field.DOSE in errors, 0, count, Input.DECIMAL, stringResource(R.string.unit_grams), { v -> viewModel.edit { it.copy(dose = v) } }) { d ->
+            viewModel.edit { it.copy(dose = nudge(it.dose, d * 0.5, locale)) }
+        }
+        FieldRow(R.string.recipe_ratio, form.ratio, Field.RATIO in errors, 1, count, Input.DECIMAL, null, { v -> viewModel.edit { it.copy(ratio = v) } }, prefix = "1:") { d ->
+            viewModel.edit { it.copy(ratio = nudge(it.ratio, d * step, locale)) }
+        }
+        FieldRow(
+            R.string.recipe_grind, form.grind, Field.GRIND in errors, 2, count, Input.INTEGER, null, { v -> viewModel.edit { it.copy(grind = v) } },
+            less = stringResource(R.string.recipe_grind_decrease), more = stringResource(R.string.recipe_grind_increase),
+        ) { d -> viewModel.edit { it.copy(grind = ((it.grind.toIntOrNull() ?: 0) + d).toString()) } }
+        FieldRow(R.string.recipe_temp_short, form.temp, Field.TEMP in errors, 3, count, Input.INTEGER, stringResource(R.string.unit_celsius), { v -> viewModel.edit { it.copy(temp = v) } }) { d ->
+            viewModel.edit { it.copy(temp = ((it.temp.toIntOrNull() ?: 93) + d).toString()) }
         }
     }
     if (Field.DOSE in errors) ErrorText(R.string.recipe_error_dose)
     if (Field.RATIO in errors) ErrorText(R.string.recipe_error_ratio)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        GrindCell(form.grind, Field.GRIND in errors, { v -> viewModel.edit { it.copy(grind = v) } }, cell.weight(1f))
-        Cell(form.temp, { v -> viewModel.edit { it.copy(temp = v) } }, R.string.recipe_temp_short, Field.TEMP in errors, CellShape, cell.weight(1f), suffix = stringResource(R.string.unit_celsius))
-        if (form.mode != BrewMode.FRENCH_PRESS) {
-            CellBox(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_shot_time else R.string.recipe_ideal_time, Field.WINDOW in errors, CellShape, cell.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CellInput(form.minTime, { v -> viewModel.edit { it.copy(minTime = v) } }, Input.CLOCK, Modifier.width(IntrinsicSize.Min).widthIn(min = 16.dp), stringResource(R.string.recipe_window_min))
-                    Text("–", Modifier.padding(horizontal = Spacing.tiny), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    CellInput(form.maxTime, { v -> viewModel.edit { it.copy(maxTime = v) } }, Input.CLOCK, Modifier.weight(1f), stringResource(R.string.recipe_window_max))
-                }
-            }
-        }
-    }
     if (Field.GRIND in errors) ErrorText(R.string.recipe_error_grind)
     if (Field.TEMP in errors) ErrorText(R.string.recipe_error_temp)
-    if (Field.WINDOW in errors) ErrorText(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_error_window else R.string.recipe_error_total_time)
-    if (form.mode != BrewMode.ESPRESSO) {
-        Spacer(Modifier.height(Spacing.small))
-        Steps(form, Field.STEPS in errors, viewModel)
+    if (form.mode == BrewMode.ESPRESSO) {
+        Window(form, Field.WINDOW in errors, viewModel)
+    } else {
+        Steps(form, Field.STEPS in errors, Field.WINDOW in errors, viewModel)
     }
-    Spacer(Modifier.height(Spacing.small))
-    Cell(form.notes, { v -> viewModel.edit { it.copy(notes = v) } }, R.string.recipe_notes, false, CellShape, Modifier.fillMaxWidth().heightIn(min = CellHeight), input = Input.TEXT, singleLine = false)
+    Notes(form, viewModel)
+}
+
+@Composable
+private fun Result(form: RecipeForm, locale: java.util.Locale) {
+    val grams = form.targetGrams
+    val still = animationsOff()
+    val flash = remember { Animatable(0f) }
+    var seen by remember { mutableStateOf(grams) }
+    LaunchedEffect(grams) {
+        if (grams != seen && !still) { flash.snapTo(1f); flash.animateTo(0f, tween(900)) }
+        seen = grams
+    }
+    val colors = MaterialTheme.colorScheme
+    val espresso = form.mode == BrewMode.ESPRESSO
+    Column {
+        HugeNumber(
+            grams?.let { Format.grams(it, locale) } ?: "–",
+            stringResource(if (espresso) R.string.unit_grams else R.string.unit_ml),
+            Modifier.testTag("recipe-water"),
+            color = lerp(colors.onSurface, colors.primary, flash.value),
+        )
+        Subline(stringResource(if (espresso) R.string.recipe_yield_caption else R.string.recipe_water_caption))
+    }
+}
+
+internal fun nudge(text: String, delta: Double, locale: java.util.Locale): String {
+    val next = ((RecipeForm.number(text) ?: 0.0) + delta).coerceAtLeast(0.0)
+    return RecipeForm.plain(Math.round(next * 10) / 10.0, locale)
+}
+
+@Composable
+private fun FieldRow(
+    label: Int,
+    value: String,
+    error: Boolean,
+    index: Int,
+    count: Int,
+    input: Input,
+    suffix: String?,
+    onValue: (String) -> Unit,
+    prefix: String? = null,
+    less: String? = null,
+    more: String? = null,
+    onStep: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val name = stringResource(label)
+    val haptic = LocalHapticFeedback.current
+    TonalRow(index = index, count = count, color = if (error) colors.errorContainer else colors.surfaceContainer) {
+        Text(name, Modifier.weight(1f).padding(vertical = Spacing.medium), style = MaterialTheme.typography.titleSmall, color = if (error) colors.onErrorContainer else colors.onSurface)
+        FilledTonalIconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onStep(-1) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_remove), less ?: stringResource(R.string.adjustment_less, name))
+        }
+        Row(Modifier.width(88.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            val style = MaterialTheme.typography.titleMedium.merge(TabularFlex)
+            prefix?.let { Text(it, style = style, color = colors.onSurfaceVariant) }
+            CellInput(value, onValue, input, Modifier.width(IntrinsicSize.Max).widthIn(min = 20.dp), description = name, textStyle = style)
+            suffix?.let { Text(" $it", style = style, color = colors.onSurfaceVariant, maxLines = 1) }
+        }
+        FilledTonalIconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onStep(1) }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_add), more ?: stringResource(R.string.adjustment_more, name))
+        }
+    }
+}
+
+@Composable
+private fun Window(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.titleMedium.merge(TabularFlex)
+    TonalRow(color = if (error) colors.errorContainer else colors.surfaceContainer) {
+        Text(
+            stringResource(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_shot_time else R.string.recipe_ideal_time),
+            Modifier.weight(1f).padding(vertical = Spacing.medium),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        CellInput(form.minTime, { v -> viewModel.edit { it.copy(minTime = v) } }, Input.CLOCK, Modifier.width(IntrinsicSize.Max).widthIn(min = 24.dp), stringResource(R.string.recipe_window_min), textStyle = style)
+        Text("–", color = colors.onSurfaceVariant, style = style)
+        CellInput(form.maxTime, { v -> viewModel.edit { it.copy(maxTime = v) } }, Input.CLOCK, Modifier.width(IntrinsicSize.Max).widthIn(min = 24.dp).padding(end = Spacing.small), stringResource(R.string.recipe_window_max), textStyle = style)
+    }
+    if (error) ErrorText(if (form.mode == BrewMode.ESPRESSO) R.string.recipe_error_window else R.string.recipe_error_total_time)
+}
+
+@Composable
+private fun Notes(form: RecipeForm, viewModel: RecipeEditorViewModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (form.notes.isBlank() && !open) {
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
+            Text(stringResource(R.string.recipe_add_note), Modifier.padding(start = Spacing.small))
+        }
+    } else {
+        Cell(form.notes, { v -> viewModel.edit { it.copy(notes = v) } }, R.string.recipe_notes, false, CellShape, Modifier.fillMaxWidth().heightIn(min = CellHeight), input = Input.TEXT, singleLine = false)
+    }
 }
 
 @Composable
@@ -218,17 +373,18 @@ private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewModel) {
+private fun Steps(form: RecipeForm, error: Boolean, windowError: Boolean, viewModel: RecipeEditorViewModel) {
     val steps = form.steps
     val stepErrors = if (error) form.stepErrors() else steps.map { emptyList() }
     var open by rememberSaveable { mutableStateOf(-1) }
-    Text(stringResource(R.string.recipe_steps), style = MaterialTheme.typography.titleMedium)
-    Timeline(form)
+    Text(stringResource(R.string.recipe_steps), Modifier.padding(top = Spacing.small).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Window(form, windowError, viewModel)
+    PlanDrawing(form)
     var dragging by remember { mutableStateOf(-1) }
     var dragOffset by remember { mutableStateOf(0f) }
     var rowHeight by remember { mutableStateOf(0) }
     val gap = with(LocalDensity.current) { 2.dp.toPx() }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         steps.forEachIndexed { index, step ->
             val current by rememberUpdatedState(index)
             val count by rememberUpdatedState(steps.size)
@@ -236,7 +392,7 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
                 index,
                 step,
                 stepErrors[index],
-                segmentedShape(index, steps.size),
+                groupedShape(index, steps.size),
                 Modifier
                     .onSizeChanged { rowHeight = it.height }
                     .zIndex(if (dragging == index) 1f else 0f)
@@ -266,8 +422,8 @@ private fun Steps(form: RecipeForm, error: Boolean, viewModel: RecipeEditorViewM
     if (error && stepErrors.all { it.isEmpty() }) {
         ErrorText(if (steps.isEmpty()) R.string.recipe_error_no_steps else R.string.recipe_error_no_steep)
     }
-    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.addStep(); open = steps.size }) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+    TextButton(shapes = ButtonDefaults.shapes(), onClick = { viewModel.addStep(); open = steps.size }) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
         Text(stringResource(R.string.add_step), Modifier.padding(start = Spacing.small))
     }
     steps.getOrNull(open)?.let { step ->
@@ -334,41 +490,37 @@ private fun StepSheet(
     }
 }
 
-internal fun timelineMarks(form: RecipeForm): List<Long> {
+internal fun formPlan(form: RecipeForm): List<PlanPoint> {
     var last = 0L
-    val starts = form.steps.map { step -> (RecipeForm.clock(step.start) ?: last).coerceAtLeast(last).also { last = it } }
-    val end = RecipeForm.clock(form.maxTime)?.takeIf { it > last }
-    return (starts + listOfNotNull(end)).distinct()
+    val steps = form.steps.mapNotNull { step ->
+        val start = (RecipeForm.clock(step.start) ?: last).coerceAtLeast(last).also { last = it }
+        RecipeStep(step.kind, RecipeForm.number(step.weight), start, RecipeForm.number(step.flowTarget))
+    }
+    return planOf(steps)
 }
 
 @Composable
-private fun Timeline(form: RecipeForm) {
-    val marks = timelineMarks(form)
-    if (marks.size < 2) return
+private fun PlanDrawing(form: RecipeForm) {
+    val plan = formPlan(form)
+    if (plan.size < 2) return
     val colors = MaterialTheme.colorScheme
-    val total = (marks.last() - marks.first()).toFloat()
-    Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        Row(Modifier.fillMaxWidth().height(12.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-            marks.zipWithNext().forEachIndexed { index, (from, to) ->
-                Box(Modifier.weight(((to - from) / total).coerceAtLeast(0.06f)).fillMaxHeight().background(if (index % 2 == 0) colors.primary else colors.tertiary, CircleShape))
-            }
+    val min = RecipeForm.clock(form.minTime)
+    val max = RecipeForm.clock(form.maxTime)
+    val end = maxOf(plan.last().atMs, max ?: 0L).coerceAtLeast(1L) * 1.08f
+    val top = plan.maxOf { it.grams }.coerceAtLeast(1.0).toFloat() * 1.1f
+    Canvas(Modifier.fillMaxWidth().height(96.dp).clearAndSetSemantics {}) {
+        fun x(ms: Long) = ms / end * size.width
+        fun y(g: Double) = size.height - (g.toFloat() / top) * size.height
+        if (min != null && max != null && max > min) {
+            drawRoundRect(colors.secondaryContainer, Offset(x(min), 0f), Size(x(max) - x(min), size.height), CornerRadius(6.dp.toPx()))
         }
-        Box(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-                marks.zipWithNext().forEach { (from, to) ->
-                    Text(
-                        RecipeForm.clockText(from),
-                        Modifier.weight(((to - from) / total).coerceAtLeast(0.06f)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        softWrap = false,
-                    )
-                }
-            }
-            Text(RecipeForm.clockText(marks.last()), Modifier.align(Alignment.CenterEnd).background(colors.surface).padding(start = Spacing.extraSmall), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        val path = Path().apply {
+            moveTo(x(plan.first().atMs), y(plan.first().grams))
+            plan.drop(1).forEach { lineTo(x(it.atMs), y(it.grams)) }
         }
+        drawPath(path, colors.onSurfaceVariant, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 5.dp.toPx()))))
+        plan.filterIndexed { i, _ -> i % 2 == 1 }.forEach { drawCircle(colors.primary, 4.dp.toPx(), Offset(x(it.atMs), y(it.grams))) }
+        drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
     }
 }
 
@@ -396,7 +548,7 @@ private fun StepSummary(
     val moveDown = stringResource(R.string.step_move_down)
     val remove = stringResource(R.string.remove_step)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(colors.surfaceContainer).clickable(onClick = onClick)
+        modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape).background(if (error) colors.errorContainer.copy(alpha = 0.4f) else colors.surfaceContainer).clickable(onClick = onClick)
             .semantics {
                 customActions = listOfNotNull(
                     onMoveUp?.let { CustomAccessibilityAction(moveUp) { it(); true } },
@@ -408,9 +560,12 @@ private fun StepSummary(
         horizontalArrangement = Arrangement.spacedBy(Spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp).background(if (error) colors.errorContainer else colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Text((index + 1).toString(), style = MaterialTheme.typography.labelLarge, color = if (error) colors.onErrorContainer else colors.onPrimaryContainer)
-        }
+        CookieBadge(
+            (index + 1).toString(),
+            size = 36.dp,
+            container = if (error) colors.errorContainer else colors.primaryContainer,
+            content = if (error) colors.onErrorContainer else colors.onPrimaryContainer,
+        )
         Column(Modifier.weight(1f)) {
             Text(stringResource(step.kind.label), style = MaterialTheme.typography.titleMedium)
             if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)

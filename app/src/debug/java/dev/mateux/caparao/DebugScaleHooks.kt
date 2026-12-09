@@ -9,7 +9,9 @@ import dev.mateux.caparao.data.label.DebugLabelRecognizer
 import dev.mateux.caparao.data.label.LabelRecognizer
 import dev.mateux.caparao.data.scale.ScriptedScaleHttpServer
 import dev.mateux.caparao.data.scale.ScriptedScaleSource
+import dev.mateux.caparao.ui.theme.ChromeExperiment
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class DebugScaleHooks : DebugHooks {
     private var intent: Intent? = null
@@ -18,6 +20,17 @@ class DebugScaleHooks : DebugHooks {
     override fun prepare(intent: Intent, savedInstanceState: Bundle?) {
         this.intent = intent
         fresh = savedInstanceState == null
+    }
+
+    private var experiment: ChromeExperiment? = null
+
+    override fun chromeExperiment(context: Context): ChromeExperiment = experiment ?: run {
+        val prefs = context.getSharedPreferences("debug-experiments", Context.MODE_PRIVATE)
+        val grayscale = MutableStateFlow(prefs.getBoolean(GRAYSCALE_CHROME, false))
+        ChromeExperiment(grayscale) { on ->
+            grayscale.value = on
+            prefs.edit().putBoolean(GRAYSCALE_CHROME, on).apply()
+        }.also { experiment = it }
     }
 
     override fun createLabelRecognizer(context: Context): LabelRecognizer? =
@@ -66,3 +79,5 @@ class DebugScaleHooks : DebugHooks {
         const val EXTRA_BENCHMARK_SEED_BREWS = "benchmark_seed_brews"
     }
 }
+
+private const val GRAYSCALE_CHROME = "grayscale_chrome"

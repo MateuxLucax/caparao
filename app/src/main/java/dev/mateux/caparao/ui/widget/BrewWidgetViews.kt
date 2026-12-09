@@ -1,5 +1,8 @@
 package dev.mateux.caparao.ui.widget
 
+import androidx.annotation.ColorRes
+import dev.mateux.caparao.model.BrewMode
+
 import android.app.PendingIntent
 import android.content.Context
 import android.text.TextPaint
@@ -10,6 +13,26 @@ import dev.mateux.caparao.R
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.ui.components.label
+
+internal data class WidgetColors(
+    @ColorRes val background: Int,
+    @ColorRes val iconContainer: Int,
+    @ColorRes val iconForeground: Int,
+    @ColorRes val actionBackground: Int,
+    @ColorRes val actionText: Int,
+)
+
+internal fun widgetColors(mode: BrewMode?): WidgetColors? = when (mode) {
+    BrewMode.FILTER -> WidgetColors(
+        R.color.widget_filter_background, R.color.widget_filter_icon_container, R.color.widget_filter_icon_foreground,
+        R.color.widget_filter_action_background, R.color.widget_filter_action_text,
+    )
+    BrewMode.FRENCH_PRESS -> WidgetColors(
+        R.color.widget_press_background, R.color.widget_press_icon_container, R.color.widget_press_icon_foreground,
+        R.color.widget_press_action_background, R.color.widget_press_action_text,
+    )
+    BrewMode.ESPRESSO, null -> null
+}
 
 internal fun brewWidgetViews(
     context: Context,
@@ -26,13 +49,26 @@ internal fun brewWidgetViews(
     val accessibility = if (latest == null) context.getString(R.string.widget_empty_start)
     else context.getString(R.string.widget_content_description, coffee)
     if (small) return RemoteViews(context.packageName, R.layout.widget_brew_small).apply {
-        setImageViewResource(R.id.widget_small_icon, mode?.icon ?: R.drawable.ic_coffee)
+        setImageViewResource(R.id.widget_small_icon, mode?.icon ?: R.drawable.ic_mode_manual)
+        widgetColors(mode)?.let { colors ->
+            setColorStateList(R.id.widget_action, "setBackgroundTintList", colors.background)
+            setColorStateList(R.id.widget_icon_frame, "setBackgroundTintList", colors.iconContainer)
+            setColorStateList(R.id.widget_small_icon, "setImageTintList", colors.iconForeground)
+        }
         setContentDescription(R.id.widget_action, accessibility)
         setOnClickPendingIntent(R.id.widget_action, pendingIntent(shortcut.action))
     }
 
     val views = RemoteViews(context.packageName, R.layout.widget_brew)
-    views.setImageViewResource(R.id.widget_method_icon, mode?.icon ?: R.drawable.ic_coffee)
+    views.setImageViewResource(R.id.widget_method_icon, mode?.icon ?: R.drawable.ic_mode_manual)
+    widgetColors(mode)?.let { colors ->
+        views.setColorStateList(R.id.widget_action, "setBackgroundTintList", colors.background)
+        views.setColorStateList(R.id.widget_icon_frame, "setBackgroundTintList", colors.iconContainer)
+        views.setColorStateList(R.id.widget_method_icon, "setImageTintList", colors.iconForeground)
+        views.setColorStateList(R.id.widget_action_button, "setBackgroundTintList", colors.actionBackground)
+        views.setColorStateList(R.id.widget_action_icon, "setImageTintList", colors.actionText)
+        views.setColorStateList(R.id.widget_action_label, "setTextColor", colors.actionText)
+    }
     views.setViewVisibility(R.id.widget_meta, if (latest == null) View.GONE else View.VISIBLE)
     views.setTextViewText(R.id.widget_action_label, context.getString(R.string.widget_brew_again))
     if (!wide) views.setViewLayoutWidth(R.id.widget_action_button, 40f, TypedValue.COMPLEX_UNIT_DIP)

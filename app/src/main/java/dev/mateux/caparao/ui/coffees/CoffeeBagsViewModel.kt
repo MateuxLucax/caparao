@@ -13,7 +13,15 @@ import dev.mateux.caparao.ui.components.RecipeForm
 import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
+import dev.mateux.caparao.model.Brew
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -280,8 +288,25 @@ class CoffeeBagsViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val adjustments: BagRecipeAdjustmentRepository? = null,
+    brews: Flow<List<Brew>> = flowOf(emptyList()),
 ) : ViewModel() {
     val bags: StateFlow<List<CoffeeBag>?> = repository.bags.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val daysLeft: StateFlow<Map<String, Int>> = repository.bags
+        .flatMapLatest { all ->
+            val open = all.filterNot(CoffeeBag::finished)
+            if (open.isEmpty()) flowOf(emptyList())
+            else combine(open.map { bag -> repository.useEntries(bag.id).map { entries -> bag to entries.map { it.grams to it.createdAt } } }) { it.toList() }
+        }
+        .combine(brews) { bags, brews ->
+            val now = clock()
+            bags.mapNotNull { (bag, used) ->
+                estimatedDaysLeft(bag.leftGrams, brews.filter { it.bagId == bag.id }, now, used)?.let { bag.id to it }
+            }.toMap()
+        }
+        .onStart { emit(emptyMap()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun save(form: BagForm) {
         if (!form.valid) return

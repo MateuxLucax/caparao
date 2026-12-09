@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1E3B2C</color>
-    <color name="widget_background">@android:color/system_neutral1_10</color>
-    <color name="widget_primary_text">@android:color/system_neutral1_900</color>
-    <color name="widget_secondary_text">@android:color/system_neutral1_700</color>
-    <color name="widget_icon_container">@android:color/system_accent1_100</color>
-    <color name="widget_icon_foreground">@android:color/system_accent1_800</color>
-    <color name="widget_hero_text">@android:color/system_accent1_600</color>
+    <color name="widget_background">#FBF9F7</color>
+    <color name="widget_primary_text">#1D1B1A</color>
+    <color name="widget_secondary_text">#5F5C59</color>
+    <color name="widget_icon_container">#FFDBCF</color>
+    <color name="widget_icon_foreground">#3A0B00</color>
+    <color name="widget_hero_text">#8B3A1F</color>
     <color name="widget_error_text">#B3261E</color>
-    <color name="widget_action_background">@android:color/system_accent1_600</color>
-    <color name="widget_action_text">@android:color/system_neutral1_0</color>
-    <color name="widget_outline">@android:color/system_neutral2_200</color>
+    <color name="widget_action_background">#8B3A1F</color>
+    <color name="widget_action_text">#FFFFFF</color>
+    <color name="widget_outline">#CBC5C0</color>
+    <color name="widget_filter_background">#EEF1FA</color>
+    <color name="widget_filter_icon_container">#D9E2FF</color>
+    <color name="widget_filter_icon_foreground">#001945</color>
+    <color name="widget_filter_action_background">#1A5FD0</color>
+    <color name="widget_filter_action_text">#FFFFFF</color>
+    <color name="widget_press_background">#ECF4EE</color>
+    <color name="widget_press_icon_container">#A6F2C4</color>
+    <color name="widget_press_icon_foreground">#002111</color>
+    <color name="widget_press_action_background">#1A6B40</color>
+    <color name="widget_press_action_text">#FFFFFF</color>
 </resources>
