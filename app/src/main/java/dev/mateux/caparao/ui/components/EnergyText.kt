@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.mateux.caparao.ui.theme.flex
+import dev.mateux.caparao.ui.theme.accentScheme
 import dev.mateux.caparao.ui.theme.palette
 import dev.mateux.caparao.ui.theme.colorScheme
 import dev.mateux.caparao.ui.theme.energyHues
@@ -51,8 +52,8 @@ fun CookieBadge(
     text: String,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    container: Color = MaterialTheme.colorScheme.primaryContainer,
-    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    container: Color = accentScheme().primaryContainer,
+    content: Color = accentScheme().onPrimaryContainer,
     turns: () -> Float = { 0f },
     textSize: TextUnit = (size.value * 0.24f).sp,
 ) {

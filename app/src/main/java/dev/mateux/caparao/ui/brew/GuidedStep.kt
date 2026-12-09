@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.mateux.caparao.R
+import dev.mateux.caparao.ui.theme.accentScheme
 import dev.mateux.caparao.brew.Pace
 import dev.mateux.caparao.brew.StepState
 import dev.mateux.caparao.model.BrewMode
@@ -106,7 +107,7 @@ internal fun EnergyStage(
                     cookie.text,
                     Modifier.testTag(cookie.tag),
                     size = 56.dp,
-                    container = cookie.container ?: MaterialTheme.colorScheme.primaryContainer,
+                    container = cookie.container ?: accentScheme().primaryContainer,
                     turns = { if (cookie.turning) clock.floatValue * 34f / 360f else 0f },
                 )
             }
@@ -364,7 +365,7 @@ internal fun UnguidedStep(
             turning = surface == SurfaceState.POURING,
             container = when (state.window) {
                 BrewUiState.Window.PAST -> MaterialTheme.colorScheme.errorContainer
-                BrewUiState.Window.INSIDE -> MaterialTheme.colorScheme.tertiaryContainer
+                BrewUiState.Window.INSIDE -> accentScheme().tertiaryContainer
                 else -> null
             },
         ),

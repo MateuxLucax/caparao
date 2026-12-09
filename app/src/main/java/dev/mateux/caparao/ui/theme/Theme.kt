@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,9 +50,11 @@ fun ModeTheme(mode: BrewMode?, content: @Composable () -> Unit) {
     val second = animateColorAsState(hues.second, spec, label = "hue-2")
     val third = animateColorAsState(hues.third, spec, label = "hue-3")
     val liquid = animateColorAsState(hues.liquid, spec, label = "liquid")
-    MaterialTheme(colorScheme = scheme, shapes = AppShapes, typography = AppTypography) {
+    val grayscale = LocalChromeExperiment.current?.grayscale?.collectAsState()?.value == true && mode != null
+    MaterialTheme(colorScheme = if (grayscale) scheme.grayscaleChrome() else scheme, shapes = AppShapes, typography = AppTypography) {
         CompositionLocalProvider(
             LocalEnergyHues provides EnergyHues(first.value, second.value, third.value, liquid.value),
+            LocalAccentScheme provides scheme.takeIf { grayscale },
             content = content,
         )
     }

@@ -50,6 +50,7 @@ import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.ui.theme.EnergyHues
 import dev.mateux.caparao.ui.theme.LocalEnergyHues
 import dev.mateux.caparao.ui.theme.animationsOff
+import dev.mateux.caparao.ui.theme.accentScheme
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -120,7 +121,7 @@ fun EnergyBrewSurface(
     showMark: Boolean = true,
 ) {
     val hues = LocalEnergyHues.current
-    val colors = MaterialTheme.colorScheme
+    val colors = accentScheme()
     val dark = isSystemInDarkTheme()
     val clock = rememberSurfaceClock()
     val measurer = rememberTextMeasurer()

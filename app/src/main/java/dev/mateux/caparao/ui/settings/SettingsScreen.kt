@@ -69,6 +69,7 @@ import dev.mateux.caparao.ui.format.label
 import dev.mateux.caparao.ui.format.message
 import dev.mateux.caparao.ui.format.title
 import dev.mateux.caparao.ui.server.ServerViewModel
+import dev.mateux.caparao.ui.theme.LocalChromeExperiment
 import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.flex
 
@@ -173,10 +174,24 @@ fun SettingsScreen(
             }
         }
         SettingsGroup(R.string.settings_app) {
+            LocalChromeExperiment.current?.let { experiment ->
+                val grayscale by experiment.grayscale.collectAsStateWithLifecycle()
+                SettingsRow(
+                    stringResource(R.string.settings_grayscale_chrome),
+                    icon = R.drawable.ic_bug_report,
+                    value = stringResource(R.string.settings_grayscale_chrome_text),
+                    index = 0, count = 2,
+                    checked = grayscale,
+                    onCheckedChange = experiment.setGrayscale,
+                    testTag = "grayscale-chrome",
+                )
+            }
             SettingsRow(
                 stringResource(R.string.section_about),
                 icon = R.drawable.ic_info,
                 value = stringResource(R.string.settings_about, versionName),
+                index = if (LocalChromeExperiment.current != null) 1 else 0,
+                count = if (LocalChromeExperiment.current != null) 2 else 1,
                 onClick = {
                     runCatching { uriHandler.openUri("https://github.com/MateuxLucax/caparao") }
                         .onFailure { Toast.makeText(context, noBrowser, Toast.LENGTH_SHORT).show() }

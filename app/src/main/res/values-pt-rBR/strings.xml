@@ -685,4 +685,6 @@
     <string name="battery">Bateria</string>
     <string name="time_hour">Hora</string>
     <string name="time_minute">Minuto</string>
+    <string name="settings_grayscale_chrome">Tela de preparo em cinza</string>
+    <string name="settings_grayscale_chrome_text">Só no debug. Só o líquido, a curva e o timer mantêm a cor do método.</string>
 </resources>

@@ -13,7 +13,7 @@ class PaletteContrastTest {
     fun everyTextRoleReadsOnItsSurfaceInEveryScheme() {
         val failures = Palette.entries.flatMap { palette ->
             listOf(false, true).flatMap { dark ->
-                textPairs(colorScheme(palette, dark))
+                listOf(colorScheme(palette, dark), colorScheme(palette, dark).grayscaleChrome()).flatMap(::textPairs)
                     .filter { (_, fg, bg) -> contrast(fg, bg) < 4.5 }
                     .map { (role) -> "$palette ${if (dark) "dark" else "light"} $role" }
             }

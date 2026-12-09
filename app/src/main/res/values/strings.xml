@@ -691,4 +691,6 @@
     <string name="battery">Battery</string>
     <string name="time_hour">Hour</string>
     <string name="time_minute">Minute</string>
+    <string name="settings_grayscale_chrome">Grayscale brew screen</string>
+    <string name="settings_grayscale_chrome_text">Debug only. Only the liquid, the curve and the timer keep the mode colour.</string>
 </resources>
