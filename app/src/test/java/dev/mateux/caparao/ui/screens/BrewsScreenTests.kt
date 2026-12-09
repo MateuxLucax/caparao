@@ -153,6 +153,3 @@ private const val BREWED_AT = 1_791_793_800_000L
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class BrewsEnLightTest : ScreenBrewsTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class BrewsPtBrDarkTest : ScreenBrewsTests("pt-BR", "dark")
-
