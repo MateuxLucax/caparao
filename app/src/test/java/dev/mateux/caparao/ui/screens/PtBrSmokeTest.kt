@@ -161,7 +161,7 @@ class PtBrSmokeTest : ScreenTestSupport("pt-BR", "dark") {
         tapBack()
         click(R.string.tab_recipes)
         compose.onAllNodesWithText("V60").onFirst().performClick()
-        waitFor(R.string.recipe_name)
+        compose.waitUntilAtLeastOneExists(hasTestTag("recipe-editor"), 5_000)
         compose.waitForIdle()
     }
 }
