@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.testTag
@@ -150,17 +149,14 @@ fun EnergyBrewSurface(
         drawPath(fill, hues.liquid)
         val washHeight = size.height * 0.25f
         val washTop = level - 2.dp.toPx()
-        clipPath(fill) {
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(hues.first.copy(alpha = (if (dark) 0.28f else 0.22f) * hz), Color.Transparent),
-                    startY = washTop,
-                    endY = washTop + washHeight,
-                ),
-                topLeft = Offset(0f, washTop),
-                size = Size(size.width, washHeight),
-            )
-        }
+        drawPath(
+            fill,
+            Brush.verticalGradient(
+                listOf(hues.first.copy(alpha = (if (dark) 0.28f else 0.22f) * hz), Color.Transparent),
+                startY = washTop,
+                endY = washTop + washHeight,
+            ),
+        )
         val tip = curve.lastOrNull()?.let { Offset(g.x(it.atMs), g.y(it.weightGrams)) } ?: Offset(g.x(elapsedMs), level)
         if (state == SurfaceState.POURING) drawBloom(tip, hues, t, if (dark) 0.45f else 0.55f)
         if (state != SurfaceState.DONE && target > 0 && showMark) {
