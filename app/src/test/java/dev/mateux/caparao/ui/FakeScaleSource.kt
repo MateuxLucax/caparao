@@ -18,6 +18,17 @@ class FakeScaleSource : ScaleSource {
         check(readings.tryEmit(reading))
     }
     val commands = mutableListOf<String>()
+    var nowMs = 0L
+
+    fun pour(from: Double, to: Double, seconds: Double) {
+        val steps = (seconds * 10).toInt()
+        repeat(steps) { i ->
+            nowMs += 100
+            send(ScaleReading(Math.round((from + (to - from) * (i + 1) / steps) * 10) / 10.0, 0.0, 0, overload = false))
+        }
+    }
+
+    fun hold(weight: Double, seconds: Double) = pour(weight, weight, seconds)
 
     override fun start() {
         commands += "start"
