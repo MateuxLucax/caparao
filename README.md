@@ -133,5 +133,6 @@ Every string ships in English and Brazilian Portuguese, side by side.
 
 ## License
 
-[PolyForm Strict 1.0.0](LICENSE): noncommercial use only, with no right to distribute the app or its source or to
-make changes or new works based on it. Versions up to v1.0.115 were published under MIT and keep that license.
+Proprietary, all rights reserved; see [LICENSE](LICENSE). You may install and use the official builds from Google Play
+and Releases; the source is public for reference only, with no right to copy, modify or distribute it. Versions up to
+v1.0.115 were published under MIT and keep that license.
