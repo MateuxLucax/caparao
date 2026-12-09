@@ -703,8 +703,6 @@ class BrewViewModel(
     companion object {
         private const val RINSE_STEP_GRAMS = 10.0
 
-        internal const val FRENCH_PRESS_ALERT_INTERVAL_MS = BrewSession.FRENCH_PRESS_ALERT_INTERVAL_MS
-
         internal const val SCALE_WAIT_TIMEOUT_MS = 10_000L
 
         private const val STEEP_CLOCK_MS = 250L

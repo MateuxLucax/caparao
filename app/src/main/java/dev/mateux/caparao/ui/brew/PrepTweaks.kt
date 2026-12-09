@@ -1,12 +1,11 @@
 package dev.mateux.caparao.ui.brew
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -14,7 +13,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,9 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -42,17 +38,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -83,7 +75,6 @@ import dev.mateux.caparao.ui.theme.Spacing
 import dev.mateux.caparao.ui.theme.TabularFlex
 import dev.mateux.caparao.ui.theme.animationsOff
 import dev.mateux.caparao.ui.theme.flex
-import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -205,25 +196,7 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
     val difference = Format.grams(abs(weighed - target), locale)
     val progress by animateFloatAsState((state.weightGrams / target).coerceIn(0.0, 1.0).toFloat(), Motion.standard(), label = "trim")
     val reached = state.connected && abs(state.weightGrams - target) < 0.05
-    val still = animationsOff()
-    val haptic = LocalHapticFeedback.current
-    val openedAtDose = remember { reached }
-    var latched by remember { mutableStateOf(false) }
-    LaunchedEffect(reached) { if (reached) latched = true }
-    val pulse = remember { Animatable(1f) }
-    val doneScale = remember { Animatable(1f) }
-    LaunchedEffect(latched) {
-        if (!latched || openedAtDose) return@LaunchedEffect
-        if (vibrate) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        if (still) return@LaunchedEffect
-        val bounce = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)
-        launch {
-            pulse.animateTo(1.06f, bounce)
-            pulse.animateTo(1f, bounce)
-        }
-        doneScale.snapTo(1.06f)
-        doneScale.animateTo(1f, bounce)
-    }
+    val pulse = rememberReachedPulse(reached, armed = true, vibrate = vibrate)
     BoxWithConstraints(Modifier.fillMaxSize().padding(Spacing.extraLarge).testTag("trim-dose")) {
         val ringSize = minOf(240.dp, maxHeight * 0.4f)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -240,34 +213,21 @@ internal fun TrimDose(state: BrewUiState, target: Double, onTare: () -> Unit, on
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(ringSize).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 16.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "${Format.grams(state.weightGrams, locale)} $g",
-                        Modifier.testTag("trim-weight"),
-                        style = MaterialTheme.typography.displaySmall.merge(TabularFlex).merge(flex(800)),
-                        color = if (state.connected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(stringResource(R.string.weigh_of, Format.grams(target, locale)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            FilledTonalButton(onClick = onTare, Modifier.padding(top = Spacing.small).height(56.dp).testTag("trim-tare"), enabled = state.connected) {
-                Icon(painterResource(R.drawable.ic_tare), null, Modifier.padding(end = Spacing.small))
-                Text(stringResource(R.string.tare))
-            }
+            WeighRing(
+                progress, ringSize, 16.dp, pulse,
+                weight = "${Format.grams(state.weightGrams, locale)} $g",
+                weightStyle = MaterialTheme.typography.displaySmall,
+                connected = state.connected,
+                caption = stringResource(R.string.weigh_of, Format.grams(target, locale)),
+                captionStyle = MaterialTheme.typography.titleMedium,
+                weightModifier = Modifier.testTag("trim-weight"),
+            )
+            TareButton(onTare, state.connected, Modifier.padding(top = Spacing.small).testTag("trim-tare"))
             Spacer(Modifier.weight(1f))
             Button(
                 onClick = { onDone(weighedDose(state.connected, state.weightGrams, target)) },
                 modifier = Modifier.testTag("trim-done").fillMaxWidth().height(ButtonDefaults.MediumContainerHeight)
-                    .graphicsLayer { scaleX = doneScale.value; scaleY = doneScale.value },
+                    .scaledBy(pulse.button),
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Text(stringResource(R.string.done), style = MaterialTheme.typography.titleMedium)
