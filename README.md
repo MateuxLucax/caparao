@@ -133,4 +133,4 @@ Every string ships in English and Brazilian Portuguese, side by side.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary, all rights reserved. See [LICENSE](LICENSE).
