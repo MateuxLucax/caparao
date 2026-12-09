@@ -64,18 +64,13 @@ class FrenchPressSession(
         }
 
         val events = state.guideEvents
-        if (finishTracker == null && StepEvent.AllDone in events) {
-            finishTracker = FrenchPressFinishTracker().also { tracker ->
-                startedAtMs?.let { tracker.backdateFrom(readings, it, reading.atMs) }
-            }
-        }
-        val finish = finishTracker
+        val finish = finishTracker(reading.atMs, StepEvent.AllDone in events)
         val removed = finish?.update(reading.atMs, reading.reading.weightGrams) ?: false
         val pressAlerts = deadlineEvents(reading.atMs, finish?.removalStartedAtMs != null || removed, state.guide?.allDone(guideSteps.size) == true)
         return state.copy(
             guideEvents = events.filterNot(::filterEvent) + pressAlerts,
-            frenchPressRemoved = finish?.removedAtMs != null,
-            frenchPressRemovalPending = finish?.removalStartedAtMs != null && finish.removedAtMs == null,
+            frenchPressRemoved = finish.removed,
+            frenchPressRemovalPending = finish.removalPending,
         )
     }
 
@@ -122,17 +117,24 @@ class FrenchPressSession(
 
     override fun onClock(atMs: Long): BrewClockState {
         val state = detectorSession.onClock(atMs)
-        if (finishTracker == null && state.guide?.allDone(guideSteps.size) == true) {
-            finishTracker = FrenchPressFinishTracker().also { startedAtMs?.let { start -> it.backdateFrom(readings, start, atMs) } }
-        }
-        val finish = finishTracker
+        val finish = finishTracker(atMs, state.guide?.allDone(guideSteps.size) == true)
         val alerts = deadlineEvents(atMs, finish?.removalStartedAtMs != null || finish?.removedAtMs != null, state.guide?.allDone(guideSteps.size) == true)
         return state.copy(
             guideEvents = state.guideEvents.filterNot(::filterEvent) + alerts,
-            frenchPressRemoved = finish?.removedAtMs != null,
-            frenchPressRemovalPending = finish?.removalStartedAtMs != null && finish.removedAtMs == null,
+            frenchPressRemoved = finish.removed,
+            frenchPressRemovalPending = finish.removalPending,
         )
     }
+
+    private fun finishTracker(atMs: Long, allDone: Boolean): FrenchPressFinishTracker? {
+        if (finishTracker == null && allDone) {
+            finishTracker = FrenchPressFinishTracker().also { tracker -> startedAtMs?.let { tracker.backdateFrom(readings, it, atMs) } }
+        }
+        return finishTracker
+    }
+
+    private val FrenchPressFinishTracker?.removed get() = this?.removedAtMs != null
+    private val FrenchPressFinishTracker?.removalPending get() = this?.removalStartedAtMs != null && removedAtMs == null
 
     private fun deadlineEvents(atMs: Long, removalPending: Boolean, deadlinePassed: Boolean): List<StepEvent> {
         val finish = finishTracker ?: return emptyList()

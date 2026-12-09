@@ -19,6 +19,10 @@ decisions and work tracking.
 - Every PR links the issue it closes and uses `.github/pull_request_template.md`. The Assign workflow assigns
   `MateuxLucax` to new and reopened issues and PRs.
 - Open PRs for the user to review. Never merge them.
+- When a batch of PRs has merged, open a PR that updates the README to the new behavior, linked to the issues it
+  documents.
+- Before a release, audit every merged PR in the batch against its issue's acceptance criteria (both locales'
+  screenshots, tests and migrations, README) and fix the gaps before releasing.
 
 ## App copy
 

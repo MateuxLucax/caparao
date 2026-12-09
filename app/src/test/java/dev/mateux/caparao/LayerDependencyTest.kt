@@ -67,7 +67,23 @@ class LayerDependencyTest {
     }
 
     @Test
-    fun ruleCatchesUpwardImportsRootImportsAndFullyQualifiedNames() {
+    fun noViewModelTakesAContext() {
+        val violations = sources().flatMap { (_, path, lines) ->
+            viewModelsTakingContext(lines.joinToString("\n")).map { name -> "$path: $name takes a Context" }
+        }
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
+    fun uiFeaturesOnlyUseSharedUiAndTheLayersBelow() {
+        val violations = uiSources().flatMap { (feature, path, lines) ->
+            uiViolations(feature, lines).map { "$path uses $it" }
+        }
+        assertEquals(emptyList<String>(), violations)
+    }
+
+    @Test
+    fun rulesCatchTheViolationsTheyAreMeantFor() {
         val lines = listOf(
             "package $base.data.scale",
             "import $base.AppContainer",
@@ -80,18 +96,7 @@ class LayerDependencyTest {
         assertEquals(listOf("AppContainer", "brew.EspressoDetector", "ui.App", "*"), found)
         assertEquals(listOf("R"), references(listOf("import $base.R")).filter { !violates("ui", "ui/App.kt", it) })
         assertEquals(listOf("R"), references(listOf("import $base.R")).filter { violates("brew", "brew/Example.kt", it) })
-    }
 
-    @Test
-    fun noViewModelTakesAContext() {
-        val violations = sources().flatMap { (_, path, lines) ->
-            viewModelsTakingContext(lines.joinToString("\n")).map { name -> "$path: $name takes a Context" }
-        }
-        assertEquals(emptyList<String>(), violations)
-    }
-
-    @Test
-    fun viewModelRuleCatchesAContextParameterInAnyConstructorShape() {
         val source = """
             class TakesContext(private val context: Context, private val repository: BrewRepository) : ViewModel() {
             class TakesNoContext(private val repository: BrewRepository) : ViewModel() {
@@ -101,18 +106,7 @@ class LayerDependencyTest {
             ) : ViewModel() {
         """.trimIndent()
         assertEquals(listOf("TakesContext", "TakesContextCallback"), viewModelsTakingContext(source))
-    }
 
-    @Test
-    fun uiFeaturesOnlyUseSharedUiAndTheLayersBelow() {
-        val violations = uiSources().flatMap { (feature, path, lines) ->
-            uiViolations(feature, lines).map { "$path uses $it" }
-        }
-        assertEquals(emptyList<String>(), violations)
-    }
-
-    @Test
-    fun uiBoundaryRuleCatchesFeatureToFeatureAndSharedToFeatureImports() {
         val feature = listOf(
             "import $base.ui.brews.NotesForm",
             "import $base.ui.components.ScaleReadout",

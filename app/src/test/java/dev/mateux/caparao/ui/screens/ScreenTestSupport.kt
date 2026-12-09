@@ -1,4 +1,17 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.semantics.getOrNull
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.model.BrewPhase
+import dev.mateux.caparao.ui.brew.BrewStep
+import dev.mateux.caparao.ui.brew.BrewUiState
+import dev.mateux.caparao.ui.brew.GuidedStep
+import dev.mateux.caparao.model.Recipe
+import dev.mateux.caparao.model.RecipeStep
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import dev.mateux.caparao.model.StepKind
+import dev.mateux.caparao.brew.StepState
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import android.os.Looper
 import android.provider.Settings
@@ -13,12 +26,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import android.widget.TextView
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,16 +34,12 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -59,20 +62,9 @@ import dev.mateux.caparao.data.local.BrewRepository
 import dev.mateux.caparao.data.local.CoffeeBagRepository
 import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.data.local.SeedBuiltInRecipes
-import dev.mateux.caparao.model.Brew
-import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewSample
 import dev.mateux.caparao.model.CoffeeBag
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.StepKind
-import dev.mateux.caparao.ui.recipes.RecipeEditorViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeAdjustmentViewModel
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
-import dev.mateux.caparao.ui.coffees.CoffeeBagDetailViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeBagsViewModel
-import dev.mateux.caparao.ui.coffees.CoffeeEditorViewModel
-import dev.mateux.caparao.ui.recipes.RecipesViewModel
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.hasClickAction
@@ -85,37 +77,15 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.App
-import dev.mateux.caparao.ui.analytics.AnalyticsViewModel
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.brew.StepState
-import dev.mateux.caparao.model.BrewPhase
-import dev.mateux.caparao.ui.brew.BrewStep
-import dev.mateux.caparao.ui.brew.BrewUiState
-import dev.mateux.caparao.ui.brew.BrewViewModel
-import dev.mateux.caparao.ui.brew.GuidedStep
-import dev.mateux.caparao.ui.brews.BrewDetailViewModel
-import dev.mateux.caparao.ui.brews.BrewRatingViewModel
-import dev.mateux.caparao.ui.brews.BrewSuggestionViewModel
 import dev.mateux.caparao.brew.BrewSuggestions
-import dev.mateux.caparao.ui.brews.BrewsViewModel
 import dev.mateux.caparao.ui.format.Format
-import dev.mateux.caparao.ui.home.HomeViewModel
-import dev.mateux.caparao.ui.onboarding.OnboardingViewModel
-import dev.mateux.caparao.ui.settings.ScaleStatusViewModel
-import dev.mateux.caparao.ui.server.ServerViewModel
-import dev.mateux.caparao.ui.settings.CaptureViewModel
-import dev.mateux.caparao.ui.settings.SettingsViewModel
 import dev.mateux.caparao.ui.theme.AppTheme
-import dev.mateux.caparao.ui.components.ringStroke
-import dev.mateux.caparao.brew.ratioBand
-import dev.mateux.caparao.brew.RatioBand
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -244,12 +214,6 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         assertEquals(expected, widgetText(root, id))
     }
 
-    protected fun assertWidgetVisibility(root: View, id: Int, visibility: Int) {
-        val view = root.findViewById<View>(id)
-        assertNotNull("missing view $id in the applied widget view tree", view)
-        assertEquals(visibility, view!!.visibility)
-    }
-
     protected fun waitFor(id: Int) {
         if (id == R.string.prepare_ready) walkPreparation()
         compose.waitUntilAtLeastOneExists(hasText(text(id)), 5_000)
@@ -260,6 +224,18 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         if (id == R.string.tab_settings) {
             compose.onNodeWithContentDescription(text(id)).performClick()
         } else compose.onNodeWithText(text(id)).performClick()
+    }
+
+    protected fun openCoffee(name: String, last: Boolean = false) {
+        open("press-ramp", 38_300)
+        if (last) clickLast(R.string.tab_coffees) else click(R.string.tab_coffees)
+        compose.waitUntilAtLeastOneExists(hasText(name, substring = true), 5_000)
+        compose.onNodeWithText(name, substring = true).performClick()
+    }
+
+    protected fun pickRecipe(name: String) {
+        compose.waitUntilAtLeastOneExists(hasText(name) and isSelectable(), 5_000)
+        compose.onNode(hasText(name) and isSelectable()).performClick()
     }
 
     protected fun waitForPreparation() = compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-rdt"), 5_000)
@@ -299,39 +275,12 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         onboardingDone: Boolean = true,
     ): SessionScale {
         val scale = SessionScale(context.assets.open("sessions/$session.jsonl").bufferedReader().use { it.readLines() })
-        val factory = AppViewModels(
-            factory = viewModelFactory {
-                initializer { HomeViewModel(scale) }
-                initializer { OnboardingViewModel(scale) {} }
-                initializer { ScaleStatusViewModel(scale) }
-                initializer { SettingsViewModel(settings.guide, settings.ratingReminder, settings.analytics, settings.brew) }
-                initializer { CaptureViewModel(diagnostics, settings.diagnostics, available = diagnosticsAvailable) }
-                initializer { RecipesViewModel(recipes) }
-                initializer { AnalyticsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.analytics) }
-                initializer { CoffeeBagsViewModel(CoffeeBagRepository(db.coffeeBags()), adjustments = BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) }
-                initializer { BrewsViewModel(brews, CoffeeBagRepository(db.coffeeBags()).bags, settings.sync.syncStatus) {} }
-                initializer {
-                    ServerViewModel(
-                        settings.server,
-                        settings.sync,
-                        { url, token -> serverChecks += url to token; error("no server in screen tests") },
-                        {}, {},
-                        localNetwork = { localServerGate?.await(); localServer },
-                    )
-                }
-            },
-            brew = { mode -> BrewViewModel(
-                    mode, scale, brews, settings.brew, settings.guide, settings.ratingReminder, recipes,
-                    CoffeeBagRepository(db.coffeeBags()), BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()),
-                    clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
-                ) },
-            brewDetail = { id -> BrewDetailViewModel(id, brews, recipes = recipes) },
-            brewRating = { id -> BrewRatingViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), next = brewSuggestions::afterRating) },
-            brewSuggestion = { id -> BrewSuggestionViewModel(id, brews, CoffeeBagRepository(db.coffeeBags()), brewSuggestions, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            coffeeBag = { id -> CoffeeBagDetailViewModel(id, CoffeeBagRepository(db.coffeeBags()), brews, recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            coffeeEditor = { state, form -> CoffeeEditorViewModel(state, form) },
-            coffeeAdjustment = { target -> CoffeeAdjustmentViewModel(target, CoffeeBagRepository(db.coffeeBags()), recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())) },
-            recipeEditor = { target -> RecipeEditorViewModel(target, recipes) },
+        val factory = testViewModels(
+            scale, db, settings, diagnostics,
+            checkServer = { url, token -> serverChecks += url to token; error("no server in screen tests") },
+            localNetwork = { localServerGate?.await(); localServer },
+            brews = brews, recipes = recipes, suggestions = brewSuggestions, ratingNext = brewSuggestions::afterRating,
+            diagnosticsAvailable = diagnosticsAvailable, clock = { scale.nowMs }, wallClock = { BREWED_AT + scale.nowMs },
         )
         scale.start()
         compose.setContent {
@@ -470,8 +419,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     protected fun espressoLive() {
         val scale = open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)
-        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
-        compose.onNode(hasText("Espresso Oster") and isSelectable()).performClick()
+        pickRecipe("Espresso Oster")
         click(R.string.next)
         click(R.string.next)
         click(R.string.prepare_ready)

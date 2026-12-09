@@ -13,7 +13,7 @@ updates:
     labels:
       - "tooling"
     groups:
-      # The Compose BOM plus Material 3, which runs past the BOM on a beta (#109).
+      # The Compose BOM plus Material 3, which runs past the BOM on a pre-release (#109).
       compose:
         patterns:
           - "androidx.compose:compose-bom"
