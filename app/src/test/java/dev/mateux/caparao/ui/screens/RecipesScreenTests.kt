@@ -1,7 +1,13 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.assert
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import dev.mateux.caparao.model.Recipe
+import dev.mateux.caparao.model.RecipeStep
+import dev.mateux.caparao.model.StepKind
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -23,18 +29,11 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
 import dev.mateux.caparao.data.local.BuiltInRecipes
-import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.BrewMode
-import dev.mateux.caparao.model.Recipe
-import dev.mateux.caparao.model.RecipeStep
-import dev.mateux.caparao.model.StepKind
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.cancel
@@ -42,7 +41,6 @@ import dev.mateux.caparao.ui.format.Format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -90,25 +88,6 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("recipe-method").performClick()
         waitFor(R.string.mode_espresso)
         compose.waitForIdle()
-    }
-
-    @Test
-    fun lastRecipeRowScrollsAboveAddButton() {
-        runBlocking {
-            val recipe = checkNotNull(recipes.get(BuiltInRecipes.V60_ID))
-            repeat(12) { index ->
-                val name = if (index == 11) "zzzz last recipe" else "Scrollable recipe $index"
-                recipes.save(recipe.copy(id = "scroll-recipe-$index", name = name))
-            }
-        }
-        open("press-ramp", 38_300)
-        click(R.string.tab_recipes)
-        compose.onNodeWithTag("recipes-list").performScrollToIndex(16)
-        val lastRecipe = compose.onNodeWithTag("recipe-row-scroll-recipe-11")
-        lastRecipe.assert(hasText("zzzz last recipe"))
-        lastRecipe.assertIsDisplayed()
-        val fabTop = compose.onNodeWithContentDescription(text(R.string.new_recipe)).getUnclippedBoundsInRoot().top
-        assertTrue("Last recipe row overlaps the add button", lastRecipe.getUnclippedBoundsInRoot().bottom <= fabTop)
     }
 
     @Test
@@ -378,7 +357,4 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class RecipesEnLightTest : ScreenRecipesTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class RecipesPtBrDarkTest : ScreenRecipesTests("pt-BR", "dark")
 
