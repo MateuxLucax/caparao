@@ -1,4 +1,7 @@
 package dev.mateux.caparao.ui.screens
+import dev.mateux.caparao.model.BrewTaste
+import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals

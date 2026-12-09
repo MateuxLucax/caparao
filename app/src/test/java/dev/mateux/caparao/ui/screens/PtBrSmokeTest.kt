@@ -126,9 +126,7 @@ class PtBrSmokeTest : ScreenTestSupport("pt-BR", "dark") {
         val bounds = tendency.fetchSemanticsNode().boundsInRoot
         assertTrue("tendency clipped at 320dp: right=${bounds.right} > $rootWidth", bounds.right <= rootWidth + 0.5f)
         compose.onNodeWithText(text(R.string.coffee_summary_rating)).assertIsDisplayed()
-        compose.onNodeWithText(
-            context.getString(R.string.coffee_notes_found, context.getString(R.string.coffee_note_count, "Caramel", 3, 3)),
-        ).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.coffee_note_count, "Caramel", 3, 3)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
