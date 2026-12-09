@@ -1,5 +1,11 @@
 package dev.mateux.caparao.ui.components
 
+import dev.mateux.caparao.ui.theme.animationsOff
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,18 +45,26 @@ fun PlanSketch(points: List<PlanPoint>, modifier: Modifier = Modifier, color: Co
 
 @Composable
 fun LiquidLevel(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primaryContainer) {
+    val clock = rememberSurfaceClock()
+    val still = animationsOff()
+    val rise = remember { Animatable(if (still) fraction else 0f) }
+    LaunchedEffect(fraction, still) {
+        if (still) rise.snapTo(fraction) else rise.animateTo(fraction, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessVeryLow))
+    }
     Canvas(modifier) {
-        val level = fraction.coerceIn(0f, 1f)
+        val level = rise.value.coerceIn(0f, 1f)
         if (level <= 0f) return@Canvas
         val surface = size.height * (1f - level)
         val amplitude = 4.dp.toPx().coerceAtMost(size.height * level / 2)
+        val t = clock.floatValue
         val path = Path().apply {
             moveTo(0f, size.height)
             lineTo(0f, surface)
             val steps = 48
             for (i in 0..steps) {
                 val x = size.width * i / steps
-                lineTo(x, surface + amplitude * sin(2 * PI * i / steps * 1.5).toFloat())
+                val phase = 2 * PI * i / steps * 1.5
+                lineTo(x, surface + amplitude * (sin(phase + t * 0.9) * 0.8 + sin(phase * 2.3 - t * 1.4) * 0.2).toFloat())
             }
             lineTo(size.width, size.height)
             close()
