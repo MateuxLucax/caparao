@@ -11,4 +11,14 @@
     <color name="widget_action_background">#8B3A1F</color>
     <color name="widget_action_text">#FFFFFF</color>
     <color name="widget_outline">#CBC5C0</color>
+    <color name="widget_filter_background">#EEF1FA</color>
+    <color name="widget_filter_icon_container">#D9E2FF</color>
+    <color name="widget_filter_icon_foreground">#001945</color>
+    <color name="widget_filter_action_background">#1A5FD0</color>
+    <color name="widget_filter_action_text">#FFFFFF</color>
+    <color name="widget_press_background">#ECF4EE</color>
+    <color name="widget_press_icon_container">#A6F2C4</color>
+    <color name="widget_press_icon_foreground">#002111</color>
+    <color name="widget_press_action_background">#1A6B40</color>
+    <color name="widget_press_action_text">#FFFFFF</color>
 </resources>

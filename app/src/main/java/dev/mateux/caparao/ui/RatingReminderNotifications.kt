@@ -13,6 +13,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.mateux.caparao.CaparaoApplication
 import dev.mateux.caparao.R
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.compose.ui.graphics.toArgb
+import dev.mateux.caparao.model.BrewMode
+import dev.mateux.caparao.ui.theme.colorScheme
+import dev.mateux.caparao.ui.theme.palette
 import dev.mateux.caparao.ui.components.icon
 import dev.mateux.caparao.data.reminder.RatingReminderScheduler
 import dev.mateux.caparao.model.Brew
@@ -52,6 +59,8 @@ internal suspend fun postRatingReminder(context: Context, brewId: String, unrate
     )
     val notification = NotificationCompat.Builder(context, RatingReminderScheduler.CHANNEL_ID)
         .setSmallIcon(brew.mode.icon)
+        .setColor(modeScheme(brew.mode).primary.toArgb())
+        .setLargeIcon(modeLargeIcon(context, brew.mode))
         .setContentTitle(context.getString(R.string.rating_reminder_title))
         .setContentText(details)
         .setStyle(NotificationCompat.BigTextStyle().bigText(details))
@@ -114,4 +123,19 @@ class RatingReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         NotificationManagerCompat.from(context).cancel(RatingReminderScheduler.NOTIFICATION_ID)
     }
+}
+
+private fun modeScheme(mode: BrewMode) = colorScheme(mode.palette(), dark = false)
+
+internal fun modeLargeIcon(context: Context, mode: BrewMode, sizePx: Int = 128): Bitmap {
+    val scheme = modeScheme(mode)
+    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = scheme.primaryContainer.toArgb() })
+    val icon = checkNotNull(context.getDrawable(mode.icon)).mutate()
+    icon.setTint(scheme.onPrimaryContainer.toArgb())
+    val inset = sizePx / 5
+    icon.setBounds(inset, inset, sizePx - inset, sizePx - inset)
+    icon.draw(canvas)
+    return bitmap
 }

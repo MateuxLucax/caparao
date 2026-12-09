@@ -9,6 +9,7 @@
     android:gravity="center">
 
     <FrameLayout
+        android:id="@+id/widget_icon_frame"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_gravity="center"

@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +42,6 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.TimeTextDefaults
-import androidx.wear.compose.material3.dynamicColorScheme
 import dev.mateux.caparao.watch.WatchGuide
 import dev.mateux.caparao.watch.WatchSnapshot
 import dev.mateux.caparao.watch.WatchState
@@ -57,7 +55,7 @@ fun WatchScreen(
     onReset: () -> Unit,
     timeSource: TimeSource = TimeTextDefaults.rememberTimeSource(TimeTextDefaults.timeFormat()),
 ) {
-    MaterialTheme(colorScheme = dynamicColorScheme(LocalContext.current) ?: ColorScheme()) {
+    MaterialTheme(colorScheme = BrandWatchColors) {
         AppScaffold(timeText = { TimeText(timeSource = timeSource) }) {
             val tare = snapshot != null && snapshot.state != WatchState.DISCONNECTED && snapshot.state != WatchState.BREWING
             ScreenScaffold {
@@ -223,7 +221,30 @@ private fun paceColor(pace: Long?): Color = when {
     else -> MaterialTheme.colorScheme.primary
 }
 
-private val AHEAD = Color(0xFFFFB300)
+internal val BrandWatchColors = ColorScheme(
+    primary = Color(0xFFFFB59D),
+    primaryDim = Color(0xFFE89A6E),
+    primaryContainer = Color(0xFF6F2A12),
+    onPrimary = Color(0xFF561F0A),
+    onPrimaryContainer = Color(0xFFFFDBCF),
+    secondary = Color(0xFFE7BDAE),
+    secondaryContainer = Color(0xFF5D4035),
+    onSecondary = Color(0xFF442A20),
+    onSecondaryContainer = Color(0xFFFFDBCF),
+    tertiary = Color(0xFFD7C58D),
+    tertiaryContainer = Color(0xFF524619),
+    onTertiary = Color(0xFF3A3004),
+    onTertiaryContainer = Color(0xFFF4E1A7),
+    surfaceContainerLow = Color(0xFF1C1918),
+    surfaceContainer = Color(0xFF211E1C),
+    surfaceContainerHigh = Color(0xFF2C2826),
+    onSurface = Color(0xFFE8E2DE),
+    onSurfaceVariant = Color(0xFFACA59F),
+    outline = Color(0xFF857D78),
+    outlineVariant = Color(0xFF4A4541),
+)
+
+private val AHEAD = Color(0xFFF0C46C)
 
 private const val ON_TIME_MS = 5_000L
 private const val MIN_WEIGHT_SP = 36f

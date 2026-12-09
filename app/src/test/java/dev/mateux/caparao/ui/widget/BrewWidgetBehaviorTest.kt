@@ -9,6 +9,9 @@ import dev.mateux.caparao.ui.components.LauncherShortcut
 import dev.mateux.caparao.ui.components.icon
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import androidx.core.graphics.ColorUtils
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,4 +56,27 @@ class BrewWidgetBehaviorTest {
 
     private fun localized(context: Context, locale: Locale): Context =
         context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(locale) })
+
+    @Test
+    fun modeWidgetColoursKeepTextReadableInLightAndDark() {
+        val base: Context = ApplicationProvider.getApplicationContext()
+        listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES).forEach { night ->
+            val context = base.createConfigurationContext(Configuration(base.resources.configuration).apply { uiMode = night or (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) })
+            listOf(BrewMode.FILTER, BrewMode.FRENCH_PRESS).forEach { mode ->
+                val colors = checkNotNull(widgetColors(mode))
+                val pairs = listOf(
+                    R.color.widget_primary_text to colors.background,
+                    R.color.widget_secondary_text to colors.background,
+                    colors.iconForeground to colors.iconContainer,
+                    colors.actionText to colors.actionBackground,
+                )
+                pairs.forEach { (foreground, background) ->
+                    val ratio = ColorUtils.calculateContrast(context.getColor(foreground), context.getColor(background))
+                    assertTrue("$mode night=$night ${context.resources.getResourceEntryName(foreground)} is $ratio", ratio >= 4.5)
+                }
+            }
+        }
+        assertNull(widgetColors(BrewMode.ESPRESSO))
+        assertNull(widgetColors(null))
+    }
 }
