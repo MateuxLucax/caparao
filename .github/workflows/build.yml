@@ -1,9 +1,9 @@
 name: Build
 
 on:
+  # Every pull request runs, docs-only ones included, so the required checks always report.
   pull_request:
     branches: [main]
-    paths-ignore: ["assets/**", "**/*.md", "LICENSE"]
   # Runs on main so the default branch writes the Gradle and AVD caches that pull requests read.
   push:
     branches: [main]
