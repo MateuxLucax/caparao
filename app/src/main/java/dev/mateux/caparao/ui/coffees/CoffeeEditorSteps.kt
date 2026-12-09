@@ -211,7 +211,7 @@ private fun LabelCard(draft: LabelDraft, reading: Boolean, onRead: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer)
             .clickable(enabled = !reading, role = Role.Button, onClick = onRead).testTag("coffee-label-camera"),
     ) {
-        if (reading || draft.hasRead) EnergyHaze(if (reading) HazeState.THINK else HazeState.DONE, Modifier.fillMaxWidth().height(40.dp))
+        if (reading || draft.hasRead) EnergyHaze(if (reading) HazeState.THINK else HazeState.DONE, Modifier.fillMaxWidth().height(40.dp), fromTop = true)
         Row(Modifier.padding(Spacing.large), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Box(Modifier.size(44.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_receipt_long), contentDescription = null, tint = colors.onPrimaryContainer)
@@ -504,7 +504,7 @@ internal fun ReviewCards(form: BagForm, onEdit: (CoffeeStep) -> Unit) {
     val colors = MaterialTheme.colorScheme
     StepHeading(CoffeeStep.REVIEW, R.string.coffee_step_review_title)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainer)) {
-        EnergyHaze(HazeState.DONE, Modifier.fillMaxWidth().height(48.dp))
+        EnergyHaze(HazeState.DONE, Modifier.fillMaxWidth().height(48.dp), fromTop = true)
         Column(Modifier.padding(start = Spacing.larger, end = Spacing.larger, bottom = Spacing.larger)) {
             Text(form.name.ifBlank { "–" }, style = MaterialTheme.typography.headlineMedium.merge(flex(650)))
             form.roaster.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant) }

@@ -110,7 +110,7 @@ fun BrewSuggestionScreen(viewModel: BrewSuggestionViewModel, onEditAdjustment: (
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer).testTag("suggestion-card"),
             ) {
-                EnergyHaze(if (ready) HazeState.DONE else HazeState.THINK, Modifier.fillMaxWidth().height(56.dp))
+                EnergyHaze(if (ready) HazeState.DONE else HazeState.THINK, Modifier.fillMaxWidth().height(56.dp), fromTop = true)
                 AnimatedVisibility(
                     visible = ready,
                     enter = if (still) EnterTransition.None else fadeIn(Motion.standard()) + slideInVertically(Motion.standard()) { it / 6 },

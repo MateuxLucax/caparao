@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -143,6 +144,7 @@ fun EnergyBrewSurface(
             lineTo(0f, size.height)
             close()
         }
+        drawGlow(level - 44.dp.toPx(), level + 2.dp.toPx(), fromTop = false, hues, t, (if (dark) 0.5f else 0.6f) * hz)
         drawPath(fill, hues.liquid)
         val washHeight = size.height * 0.25f
         drawRect(
@@ -154,7 +156,6 @@ fun EnergyBrewSurface(
             topLeft = Offset(0f, level),
             size = Size(size.width, washHeight),
         )
-        drawHaze(surfacePath, hues, t, (if (dark) 0.42f else 0.55f) * hz)
         val tip = curve.lastOrNull()?.let { Offset(g.x(it.atMs), g.y(it.weightGrams)) } ?: Offset(g.x(elapsedMs), level)
         if (state == SurfaceState.POURING) drawBloom(tip, hues, t, if (dark) 0.45f else 0.55f)
         if (state != SurfaceState.DONE && target > 0 && showMark) {
@@ -183,19 +184,19 @@ fun EnergyBrewSurface(
 }
 
 @Composable
-fun EnergyHaze(state: HazeState, modifier: Modifier = Modifier) {
+fun EnergyHaze(state: HazeState, modifier: Modifier = Modifier, fromTop: Boolean = false) {
     val hues = LocalEnergyHues.current
     val dark = isSystemInDarkTheme()
     val clock = rememberSurfaceClock()
     Canvas(modifier.testTag("energy-haze")) {
         val t = clock.floatValue
         val strength = when (state) {
-            HazeState.IDLE -> 0.55f + 0.15f * sin(t * 1.6f)
-            HazeState.THINK -> 0.8f + 0.2f * sin(t * 4f)
-            HazeState.DONE -> 0.6f
+            HazeState.IDLE -> 0.75f + 0.15f * sin(t * 1.6f)
+            HazeState.THINK -> 0.85f + 0.15f * sin(t * 4f)
+            HazeState.DONE -> 0.75f
         }
         val speed = if (state == HazeState.THINK) 3f else 1f
-        drawHaze(wave(size.height / 2, t * speed), hues, t * speed, (if (dark) 0.42f else 0.55f) * strength / 0.55f * 0.8f)
+        drawGlow(0f, size.height, fromTop, hues, t * speed, (if (dark) 0.5f else 0.6f) * strength)
     }
 }
 
@@ -213,24 +214,26 @@ private fun DrawScope.wave(level: Float, t: Float): Path {
     return path
 }
 
-private fun DrawScope.drawHaze(path: Path, hues: EnergyHues, t: Float, alpha: Float) {
-    if (alpha <= 0f) return
+private fun DrawScope.drawGlow(top: Float, bottom: Float, fromTop: Boolean, hues: EnergyHues, t: Float, alpha: Float) {
+    if (alpha <= 0f || bottom <= top) return
     val shift = (t * 12.dp.toPx()) % (size.width * 2)
-    val brush = Brush.linearGradient(
+    val hue = Brush.linearGradient(
         listOf(hues.third, hues.first, hues.second),
         start = Offset(shift, 0f),
         end = Offset(shift + size.width, 0f),
         tileMode = TileMode.Mirror,
     )
-    val paint = Paint().apply {
-        style = PaintingStyle.Stroke
-        strokeWidth = 15.dp.toPx()
-        strokeCap = StrokeCap.Round
-        this.alpha = alpha.coerceIn(0f, 1f)
-        brush.applyTo(size, this, this.alpha)
-        asFrameworkPaint().maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+    val a = alpha.coerceIn(0f, 1f)
+    val ramp = listOf(0f to 0f, 0.45f to a * 0.25f, 0.8f to a * 0.7f, 1f to a)
+    val stops = (if (fromTop) ramp.reversed().map { (f, v) -> 1f - f to v } else ramp)
+        .map { (f, v) -> f to Color.Black.copy(alpha = v) }.toTypedArray()
+    val area = Size(size.width, bottom - top)
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset(0f, top), area), Paint())
+        drawRect(hue, topLeft = Offset(0f, top), size = area)
+        drawRect(Brush.verticalGradient(*stops, startY = top, endY = bottom), topLeft = Offset(0f, top), size = area, blendMode = BlendMode.DstIn)
+        canvas.restore()
     }
-    drawIntoCanvas { it.drawPath(path, paint) }
 }
 
 private fun DrawScope.drawBloom(at: Offset, hues: EnergyHues, t: Float, alpha: Float) {
