@@ -36,11 +36,12 @@ class BrewWidgetProviderTest {
         try {
             db.brews().insert(brewEntity())
             var root: android.view.View? = null
-            BrewWidgetProvider().refreshBounded(
-                read = { BrewRepository(db.brews()).latest() },
-                publish = { latest -> root = BrewWidgetProvider().views(localizedContext, 42, latest).apply(localizedContext, null) },
-                finish = {},
-            )
+            boundedRefresh("test", BrewWidgetRefresh.TIMEOUT_MS, finish = {}) {
+                BrewWidgetRefresh.run(
+                    read = { BrewRepository(db.brews()).latest() },
+                    publish = { latest -> root = BrewWidgetProvider().views(localizedContext, 42, latest).apply(localizedContext, null) },
+                )
+            }
             val populated = requireNotNull(root)
             assertEquals("Fazenda Ambiental", populated.findViewById<TextView>(R.id.widget_coffee).text)
             assertEquals(View.VISIBLE, populated.findViewById<View>(R.id.widget_meta).visibility)
@@ -55,11 +56,9 @@ class BrewWidgetProviderTest {
         var finished = false
         var published = false
 
-        BrewWidgetProvider().refreshBounded<String>(
-            read = { awaitCancellation() },
-            publish = { published = true },
-            finish = { finished = true },
-        )
+        boundedRefresh("test", BrewWidgetRefresh.TIMEOUT_MS, finish = { finished = true }) {
+            BrewWidgetRefresh.run<String>(read = { awaitCancellation() }, publish = { published = true })
+        }
 
         assertTrue("the broadcast must finish", finished)
         assertFalse("the previous widget content stays", published)

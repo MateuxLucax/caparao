@@ -123,30 +123,19 @@ import dev.mateux.caparao.ui.theme.Spacing
 fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.closed) { if (state.closed) onClose() }
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (state.dirty) confirmDiscard = true else onClose() }
+    val confirmDiscard = rememberSaveable { mutableStateOf(false) }
+    val close = { if (state.dirty) confirmDiscard.value = true else onClose() }
     SystemBack(close)
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val confirmDelete = rememberSaveable { mutableStateOf(false) }
     var methodSheet by rememberSaveable { mutableStateOf(false) }
-    if (confirmDiscard) {
-        ConfirmDialog(
-            title = R.string.discard_changes_title,
-            confirmLabel = R.string.discard,
-            onConfirm = { confirmDiscard = false; onClose() },
-            onDismiss = { confirmDiscard = false },
-            destructive = true,
-        )
-    }
-    if (confirmDelete) {
-        ConfirmDialog(
-            title = R.string.delete_recipe_title,
-            text = R.string.delete_recipe_text,
-            confirmLabel = R.string.delete,
-            onConfirm = { confirmDelete = false; viewModel.delete() },
-            onDismiss = { confirmDelete = false },
-            destructive = true,
-        )
-    }
+    ConfirmDialog(confirmDiscard, R.string.discard_changes_title, R.string.discard, destructive = true) { onClose() }
+    ConfirmDialog(
+        confirmDelete,
+        R.string.delete_recipe_title,
+        R.string.delete,
+        text = R.string.delete_recipe_text,
+        destructive = true,
+    ) { viewModel.delete() }
     val form = state.form
     ModeTheme(form?.mode) {
         Scaffold(
@@ -163,7 +152,7 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
                             }
                         }
                         if (!state.isNew) {
-                            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmDelete = true }) {
+                            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmDelete.value = true }) {
                                 Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete))
                             }
                         }
