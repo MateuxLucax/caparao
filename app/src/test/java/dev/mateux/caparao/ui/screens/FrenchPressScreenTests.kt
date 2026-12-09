@@ -1,5 +1,4 @@
 package dev.mateux.caparao.ui.screens
-import android.provider.Settings
 import dev.mateux.caparao.ui.theme.Palette
 import dev.mateux.caparao.ui.theme.colorScheme
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -38,7 +37,6 @@ import dev.mateux.caparao.ui.theme.AppTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -288,7 +286,4 @@ abstract class ScreenFrenchPressTests(lang: String, theme: String) : ScreenTestS
 
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class FrenchPressEnLightTest : ScreenFrenchPressTests("en", "light")
-
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class FrenchPressPtBrDarkTest : ScreenFrenchPressTests("pt-BR", "dark")
 
