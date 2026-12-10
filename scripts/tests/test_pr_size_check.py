@@ -79,6 +79,12 @@ class PrSizeCheckTest(unittest.TestCase):
     def test_no_layer_means_no_layer_table(self):
         self.assertNotIn("| Layer |", checker.summary([lines(5, "scripts/check.sh")], ["ok"]))
 
+    def test_the_review_checklist_appears_over_200_lines(self):
+        self.assertNotIn("Review checklist", checker.summary([lines(200)], ["ok"]))
+        report = checker.summary([lines(201)], ["ok"])
+        self.assertIn("Review checklist", report)
+        self.assertEqual(5, report.count("- [ ] "))
+
     def test_main_writes_the_job_summary_and_fails_over_the_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
             files = Path(tmp) / "files.json"
