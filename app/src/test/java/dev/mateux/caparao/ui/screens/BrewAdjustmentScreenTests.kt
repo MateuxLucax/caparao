@@ -42,6 +42,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-adjustment"), 5_000)
         return scale
     }
 
@@ -118,6 +119,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         waitFor(R.string.milestone_coffee)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-adjustment"), 5_000)
         compose.onNodeWithTag("coffee-adjustment").performScrollTo().assertIsDisplayed()
         toBeans()
         compose.onNodeWithText(weighOf(21.0)).assertIsDisplayed()

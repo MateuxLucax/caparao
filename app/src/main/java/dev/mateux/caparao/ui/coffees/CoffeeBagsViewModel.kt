@@ -15,6 +15,7 @@ import java.util.Locale
 import java.util.UUID
 import dev.mateux.caparao.model.Brew
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -311,9 +313,11 @@ class CoffeeBagsViewModel(
     fun save(form: BagForm) {
         if (!form.valid) return
         viewModelScope.launch {
-            val bag = form.toModel(clock(), newId)
-            if (form.sourceBagId == null) repository.save(bag)
-            else repository.openAnotherBag(bag, form.sourceBagId, form.finishSource, clock())
+            withContext(NonCancellable) {
+                val bag = form.toModel(clock(), newId)
+                if (form.sourceBagId == null) repository.save(bag)
+                else repository.openAnotherBag(bag, form.sourceBagId, form.finishSource, clock())
+            }
         }
     }
 
