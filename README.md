@@ -115,11 +115,16 @@ flowchart LR
 - **Modules:** `app` (phone), `wear` (watch) and `wearlink` (shared watch snapshot).
 - **Tested against real data:** detectors replay sessions recorded from a real Dot; screens are covered by Robolectric
   tests; `scripts/e2e.sh` runs the app against the pinned exporter on an emulator.
+- **Checks:** `scripts/check.sh quick` runs the tests that need no Robolectric in about 20 s; `scripts/check.sh` runs
+  everything, with unit tests in parallel forks. `scripts/screens.sh record` renders key screens in English light and
+  pt-BR dark, and `-PscreenTests.slowQueryMs=30` reruns the screen tests against a slow database.
 
 Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues). New issues start
 from a template with testable acceptance checkboxes. Pull requests over 400 production lines fail the size check
 unless labeled `large-ok`, and a weekly workflow publishes delivery metrics in the pinned
-[Delivery metrics](https://github.com/MateuxLucax/caparao/issues/734) issue.
+[Delivery metrics](https://github.com/MateuxLucax/caparao/issues/734) issue. Closed issues must carry
+acceptance checkboxes, and Dependabot pull requests get their dependency verification entries added when every new
+signature comes from a key already trusted.
 
 ## App copy
 
