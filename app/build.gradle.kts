@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.sentry.android)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.roborazzi)
 }
 
 val appVersionName = (findProperty("versionName") as String?) ?: "0.0.0-dev"
@@ -102,6 +103,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+            if (!providers.gradleProperty("screens").isPresent) it.filter.excludeTestsMatching("*CaptureTest")
             it.maxParallelForks = providers.gradleProperty("caparao.testForks").orNull?.toInt() ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
             providers.gradleProperty("screenTests.slowQueryMs").orNull?.let { delay -> it.systemProperty("screenTests.slowQueryMs", delay) }
         }
@@ -167,6 +169,8 @@ dependencies {
     testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.espresso.core)
