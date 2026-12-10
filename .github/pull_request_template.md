@@ -26,7 +26,8 @@ Closes #<n>
 
 ## Screenshots
 
-<!-- Screens for every visible change (before/after when useful). Write "N/A" for changes with nothing to show.
+<!-- Screens for every visible change (before/after when useful). Label each one EN or pt-BR, light or dark.
+     Write "N/A" for changes with nothing to show.
      UI work: link the originating issue's Excalidraw source and export here; they are planning, not screenshot evidence. -->
 
 | Before | After |

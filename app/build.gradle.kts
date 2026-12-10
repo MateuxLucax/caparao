@@ -110,8 +110,11 @@ android {
     }
 
     lint {
-        warningsAsErrors = false
+        warningsAsErrors = true
         abortOnError = true
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        baseline = file("lint-baseline.xml")
+        lintConfig = file("lint.xml")
     }
 }
 
@@ -137,6 +140,7 @@ ksp {
 }
 
 dependencies {
+    lintChecks(libs.compose.lint.checks)
     constraints {
         implementation(libs.concurrent.futures.ktx)
     }
@@ -158,6 +162,8 @@ dependencies {
     implementation(libs.sentry.android.core)
     implementation(libs.profileinstaller)
 
+    implementation(project(":brew"))
+    implementation(project(":model"))
     implementation(project(":wearlink"))
     implementation(libs.play.services.wearable)
     implementation(libs.mlkit.text.recognition)
@@ -166,6 +172,7 @@ dependencies {
     implementation(libs.fragment)
 
     testImplementation(libs.junit4)
+    testImplementation(testFixtures(project(":brew")))
     testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

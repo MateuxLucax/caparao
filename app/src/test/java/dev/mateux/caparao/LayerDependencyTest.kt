@@ -164,9 +164,11 @@ class LayerDependencyTest {
             name.takeIf { contextParameter.containsMatchIn(parameters) }
         }.toList()
 
-    private fun sources(): List<Triple<String, String, List<String>>> {
-        val root = File("src/main/java/" + base.replace('.', '/'))
-        return root.walk().filter { it.extension == "kt" }.mapNotNull { file ->
+    private val sourceRoots = listOf("src/main/java", "../model/src/main/kotlin", "../brew/src/main/kotlin")
+
+    private fun sources(): List<Triple<String, String, List<String>>> = sourceRoots.flatMap { sourceRoot ->
+        val root = File("$sourceRoot/" + base.replace('.', '/'))
+        root.walk().filter { it.extension == "kt" }.mapNotNull { file ->
             val relative = file.relativeTo(root).path
             val layer = relative.substringBefore(File.separatorChar, missingDelimiterValue = "")
             if (layer.isEmpty()) return@mapNotNull null

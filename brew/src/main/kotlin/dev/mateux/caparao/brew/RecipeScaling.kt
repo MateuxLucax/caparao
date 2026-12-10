@@ -10,11 +10,12 @@ fun scaleRecipeToWater(recipe: Recipe, waterGrams: Double): Recipe {
     val baseWater = recipe.steps.getOrNull(lastPour)?.targetWeightGrams ?: recipe.targetYieldGrams
     val factor = waterGrams / baseWater
     val steps = recipe.steps.mapIndexed { index, step ->
-        if (!step.kind.pours || step.targetWeightGrams == null) {
+        val target = step.targetWeightGrams
+        if (!step.kind.pours || target == null) {
             step
         } else {
             step.copy(
-                targetWeightGrams = if (index == lastPour) waterGrams else step.targetWeightGrams * factor,
+                targetWeightGrams = if (index == lastPour) waterGrams else target * factor,
             )
         }
     }

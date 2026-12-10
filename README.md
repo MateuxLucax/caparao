@@ -112,12 +112,17 @@ flowchart LR
     finish tracking and recipe step tracking.
   - `sync`: WorkManager uploads with retries and readable errors.
   - `ui`: onboarding, home, guided brew, recipes, brews and settings.
-- **Modules:** `app` (phone), `wear` (watch) and `wearlink` (shared watch snapshot).
+- **Modules:** `app` (phone), `wear` (watch) and `wearlink` (shared watch snapshot), plus two plain Kotlin modules:
+  `model` (shared types) and `brew` (the brew logic, whose tests run without Android).
 - **Tested against real data:** detectors replay sessions recorded from a real Dot; screens are covered by Robolectric
   tests; `scripts/e2e.sh` runs the app against the pinned exporter on an emulator.
-- **Checks:** `scripts/check.sh quick` runs the tests that need no Robolectric in about 20 s; `scripts/check.sh` runs
-  everything, with unit tests in parallel forks. `scripts/screens.sh record` renders key screens in English light and
-  pt-BR dark, and `-PscreenTests.slowQueryMs=30` reruns the screen tests against a slow database.
+- **Checks:** `scripts/check.sh quick` runs the `model` and `brew` tests and the app tests that need no Robolectric in
+  about 6 s; `scripts/check.sh` runs everything, with unit tests in parallel forks. Lint warnings fail the build, and
+  the debt that predates this rule is listed in each module's `lint-baseline.xml`. In CI, a dependency that fails to
+  download is retried once after a minute, and the log says when a repository is rate limiting.
+- **Screens:** `scripts/screens.sh record` renders 27 key states in English light and pt-BR dark, plus 6 on a 320 dp
+  pt-BR dark screen, and `scripts/screens.sh compare` checks them against the last record.
+  `-PscreenTests.slowQueryMs=30` reruns the screen tests against a slow database.
 
 Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues). New issues start
 from a template with testable acceptance checkboxes. Pull requests over 400 production lines fail the size check

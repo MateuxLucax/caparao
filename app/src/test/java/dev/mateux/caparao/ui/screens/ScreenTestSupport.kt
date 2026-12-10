@@ -85,7 +85,7 @@ import kotlinx.coroutines.cancel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.App
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.brew.BrewSuggestions
+import dev.mateux.caparao.brewSuggestions
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import dev.mateux.caparao.brew.RatioBand
@@ -176,7 +176,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected val brews = BrewRepository(db.brews())
     protected val recipes = RecipeRepository(db.recipes())
-    protected val brewSuggestions = BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
+    protected val brewSuggestions = brewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
     protected val settings = SettingsStore(context.getSharedPreferences("screen-tests", Context.MODE_PRIVATE))
     protected var diagnosticsAvailable = true
     protected var diagnosticsSendSucceeds = false

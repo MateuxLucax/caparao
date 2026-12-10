@@ -40,6 +40,10 @@ Could not resolve all files for configuration ':app:debugRuntimeClasspath'.
   Required by: project :app
 Could not find androidx.core-1.17.0.pom
 """
+RATE_LIMITED = """* What went wrong:
+Plugin [id: 'io.sentry.android.gradle', version: '6.28.0', apply: false] was not found in any of the following sources:
+Failed to get resource: HEAD. [HTTP 429: https://repo.maven.apache.org/maven2/io/sentry/x.pom)]
+"""
 COMPILE_ERROR = "e: file:///app/src/main/java/A.kt:3:1 Unresolved reference 'x'.\n"
 
 
@@ -74,10 +78,16 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertEqual(calls, 2)
         self.assertIn("--stacktrace", args)
         self.assertIn("Received status code 502", summary)
-        self.assertNotIn("--refresh-dependencies", args)
-        self.assertIn("--refresh-dependencies", self.retry_args)
+        self.assertNotIn("--refresh-dependencies", args + self.retry_args)
         self.assertIn("--info", self.retry_args)
         self.assertNotIn("--info", args)
+
+    def test_a_rate_limit_is_named_in_the_summary(self):
+        result, calls, _, summary = self.run_check([(1, RATE_LIMITED), (0, "BUILD SUCCESSFUL")])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, 2)
+        self.assertIn("HTTP 429 Too Many Requests", summary)
+        self.assertIn("Failed to get resource: HEAD. [HTTP 429", summary)
 
     def test_a_missing_pom_is_retried_once(self):
         result, calls, _, summary = self.run_check([(1, POM_NOT_FOUND), (0, "BUILD SUCCESSFUL")])
@@ -114,8 +124,8 @@ class EmulatorPinTest(unittest.TestCase):
 
 
 class RetryDelayTest(unittest.TestCase):
-    def test_the_retry_waits_thirty_seconds_by_default(self):
-        self.assertIn('sleep "${RESOLUTION_RETRY_DELAY:-30}"', (ROOT / "scripts/check.sh").read_text())
+    def test_the_retry_waits_a_minute_by_default(self):
+        self.assertIn('sleep "${RESOLUTION_RETRY_DELAY:-60}"', (ROOT / "scripts/check.sh").read_text())
 
 
 class E2eBuildTest(unittest.TestCase):
@@ -159,6 +169,14 @@ class WorkflowLintTest(unittest.TestCase):
         self.assertIn("zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1", workflow)
         self.assertIn("config: .github/zizmor.yml", workflow)
         self.assertTrue((ROOT / ".github/zizmor.yml").is_file())
+
+class ModuleTestsTest(unittest.TestCase):
+    def test_quick_tests_and_all_run_the_jvm_module_tests(self):
+        script = (ROOT / "scripts/check.sh").read_text()
+        for suite in ("quick)", "tests)", "all)"):
+            body = script.split(f"  {suite}", 1)[1].split(";;", 1)[0]
+            self.assertIn(":model:test :brew:test", body, suite)
+
 
 if __name__ == "__main__":
     unittest.main()

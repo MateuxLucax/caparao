@@ -64,12 +64,15 @@ android {
     }
 
     lint {
-        warningsAsErrors = false
+        warningsAsErrors = true
         abortOnError = true
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        baseline = file("lint-baseline.xml")
     }
 }
 
 dependencies {
+    lintChecks(libs.compose.lint.checks)
     implementation(project(":wearlink"))
     implementation(libs.activity.compose)
     implementation(platform(libs.compose.bom))

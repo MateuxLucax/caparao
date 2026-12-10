@@ -70,6 +70,8 @@ jobs:
             app/build/reports
             wear/build/reports
             wearlink/build/reports
+            model/build/reports
+            brew/build/reports
           if-no-files-found: ignore
           retention-days: 7
 

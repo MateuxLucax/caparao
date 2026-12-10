@@ -62,17 +62,19 @@ class BrewSuggestionViewModel(
             val proposed = base
             val brewedGrind = brew.grind?.toIntOrNull()
             val brewedTemperature = brew.waterTempCelsius
+            val proposedGrind = proposed?.grind
+            val proposedTemperature = proposed?.waterTempCelsius
             _state.value = when {
                 proposed == null -> state
-                proposed.grind != null && proposed.grind != (brewedGrind ?: found.current.grind) -> state.copy(
+                proposedGrind != null && proposedGrind != (brewedGrind ?: found.current.grind) -> state.copy(
                     field = SuggestedField.GRIND,
                     from = brewedGrind ?: found.current.grind ?: found.recipe.grind ?: 0,
-                    to = proposed.grind,
+                    to = proposedGrind,
                 )
-                proposed.waterTempCelsius != null && proposed.waterTempCelsius != (brewedTemperature ?: found.current.waterTempCelsius) -> state.copy(
+                proposedTemperature != null && proposedTemperature != (brewedTemperature ?: found.current.waterTempCelsius) -> state.copy(
                     field = SuggestedField.TEMPERATURE,
                     from = brewedTemperature ?: found.current.waterTempCelsius ?: found.recipe.waterTempCelsius ?: 0,
-                    to = proposed.waterTempCelsius,
+                    to = proposedTemperature,
                 )
                 else -> state
             }

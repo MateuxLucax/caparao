@@ -24,6 +24,7 @@ import dev.mateux.caparao.data.scale.AndroidBleTransport
 import dev.mateux.caparao.data.scale.ScaleClient
 import dev.mateux.caparao.data.scale.ScaleSource
 import dev.mateux.caparao.data.watch.AndroidWatchTransport
+import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.sync.UploadRunner
 import dev.mateux.caparao.sync.UploadScheduler
 import dev.mateux.caparao.sync.UploadWorker
@@ -112,7 +113,7 @@ class AppContainer(context: Context) {
         ?: MlKitLabelRecognizer(appContext)
 
     val bagRecipeAdjustments = BagRecipeAdjustmentRepository(database.bagRecipeAdjustments())
-    val brewSuggestions = BrewSuggestions(recipes, bagRecipeAdjustments)
+    val brewSuggestions = brewSuggestions(recipes, bagRecipeAdjustments)
 
     private val exporter = ExporterClient()
 
@@ -213,3 +214,11 @@ class AppContainer(context: Context) {
 }
 
 private const val TAG = "Caparao"
+
+fun brewSuggestions(recipes: RecipeRepository, adjustments: BagRecipeAdjustmentRepository) = BrewSuggestions(
+    recipe = recipes::get,
+    adjustment = adjustments::get,
+    markTuned = { adjustment, changedAt, brewId ->
+        adjustments.save(adjustment, changedAt, BagRecipeAdjustmentReason.SUGGESTION, brewId)
+    },
+)

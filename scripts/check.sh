@@ -7,7 +7,7 @@ suite="${1:-all}"
 RESOLUTION_FAILURE='was not found in any of the following sources|Could not find .*\.pom|Could not GET'
 
 resolution_causes() {
-  grep -E "$RESOLUTION_FAILURE|Could not (HEAD|resolve)|Received status code|Caused by:" "$1" | sed 's/^[[:space:]]*//' | sort -u | head -n 20
+  grep -E "$RESOLUTION_FAILURE|Could not (HEAD|resolve)|Received status code|Failed to get resource|Caused by:" "$1" | sed 's/^[[:space:]]*//' | sort -u | head -n 20
 }
 
 report_resolution_failure() {
@@ -17,6 +17,9 @@ report_resolution_failure() {
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
       echo "### Dependency resolution failed (attempt $attempt)"
+      if grep -qE "HTTP 429|status code 429" "$log"; then
+        echo "A repository answered HTTP 429 Too Many Requests: it is rate limiting this runner."
+      fi
       echo '```text'
       resolution_causes "$log"
       echo '```'
@@ -29,16 +32,16 @@ run_gradle() {
     ./gradlew --console=plain "$@"
     return
   fi
-  local log status attempt refresh=()
+  local log status attempt retry=()
   log=$(mktemp)
   for attempt in 1 2; do
     status=0
-    ./gradlew --console=plain --stacktrace "${refresh[@]}" "$@" 2>&1 | tee "$log" || status=$?
+    ./gradlew --console=plain --stacktrace "${retry[@]}" "$@" 2>&1 | tee "$log" || status=$?
     [ "$status" -eq 0 ] && break
     grep -qE "$RESOLUTION_FAILURE" "$log" || break
     report_resolution_failure "$log" "$attempt"
-    refresh=(--refresh-dependencies --info)
-    sleep "${RESOLUTION_RETRY_DELAY:-30}"
+    retry=(--info)
+    sleep "${RESOLUTION_RETRY_DELAY:-60}"
   done
   rm -f "$log"
   return "$status"
@@ -46,16 +49,16 @@ run_gradle() {
 run_scripts() { python3 -m unittest discover -s scripts/tests -p 'test_*.py'; }
 
 case "$suite" in
-  quick) run_gradle :app:jvmUnitTest :wearlink:test ;;
+  quick) run_gradle :app:jvmUnitTest :wearlink:test :model:test :brew:test ;;
   e2e) run_gradle :app:assembleDebug :app:assembleDebugAndroidTest ;;
   all)
-    run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test \
+    run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test :model:test :brew:test \
       :app:lintDebug :wear:lintDebug \
       :app:assembleDebug :wear:assembleDebug \
       :app:compileDebugAndroidTestKotlin :wear:compileDebugAndroidTestKotlin
     run_scripts
     ;;
-  tests) run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test ;;
+  tests) run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test :model:test :brew:test ;;
   lint) run_gradle :app:lintDebug :wear:lintDebug ;;
   build)
     run_gradle :app:assembleDebug :wear:assembleDebug \

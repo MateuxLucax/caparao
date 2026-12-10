@@ -1,0 +1,339 @@
+[
+  {
+    "number": 1,
+    "title": "Clean pull request",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/a.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "title": "No issue",
+    "body": "## Objective\n\nDo it. \n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [],
+    "files": [
+      {
+        "path": "scripts/b.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "title": "Unticked acceptance",
+    "body": "## Objective\n\nDo it. Closes #103\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 103
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/c.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "title": "Issue without checkboxes",
+    "body": "## Objective\n\nDo it. Closes #104\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 104
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/d.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "title": "Skipped scenario",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ⏭️ needs the Dot |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/e.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "title": "UI with N/A screenshots",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/src/main/java/dev/mateux/caparao/ui/home/HomeScreen.kt",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "title": "UI with both marks",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\n| EN light | pt-BR dark |\n|---|---|\n| ![a](https://example.com/a.png) | ![b](https://example.com/b.png) |\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/src/main/res/layout/widget_brew.xml",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "title": "UI with CI screens",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nCI screens: https://github.com/example/pull/8#issuecomment-1\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/src/main/java/dev/mateux/caparao/ui/brew/BrewScreen.kt",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "title": "UI test only",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/src/test/java/dev/mateux/caparao/ui/screens/HomeScreenTests.kt",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "title": "Schema without migration test",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/schemas/dev.mateux.caparao.data.local.BrewDatabase/10.json",
+        "changeType": "ADDED",
+        "additions": 1,
+        "deletions": 0
+      },
+      {
+        "path": "app/src/main/java/dev/mateux/caparao/data/local/BrewDatabase.kt",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "title": "Schema with migration test",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/schemas/dev.mateux.caparao.data.local.BrewDatabase/10.json",
+        "changeType": "ADDED",
+        "additions": 1,
+        "deletions": 0
+      },
+      {
+        "path": "app/src/test/java/dev/mateux/caparao/data/local/MigrationsTest.kt",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "title": "Feature documented",
+    "body": "## Objective\n\nDo it. Closes #112\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 112
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/f.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "title": "Feature not documented",
+    "body": "## Objective\n\nDo it. Closes #113\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 113
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/g.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "title": "README",
+    "body": "## Objective\n\nDo it. Closes #101. Documents #112.\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "README.md",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "title": "English strings only",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nEN and pt-BR below\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "app/src/main/res/values/strings.xml",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "title": "Both locales on the watch",
+    "body": "## Objective\n\nDo it. Closes #101\n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nEN and pt-BR below\n\n## Out of scope\n\n- None.\n",
+    "labels": [],
+    "closingIssuesReferences": [
+      {
+        "number": 101
+      }
+    ],
+    "files": [
+      {
+        "path": "wear/src/main/res/values/strings.xml",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      },
+      {
+        "path": "wear/src/main/res/values-pt-rBR/strings.xml",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "title": "Waived | with pipe",
+    "body": "## Objective\n\nDo it. \n\n## Description\n\n- x\n\n## Test scenarios\n\n| ID | Goal | Preconditions | Steps | Expected result | Status |\n|----|------|---------------|-------|-----------------|--------|\n| TS-01 | g | p | 1. s | e | ✅ |\n\n## Evidence\n\n```text\nok\n```\n\n## Screenshots\n\nN/A: no UI change.\n\n## Out of scope\n\n- None.\n",
+    "labels": [
+      {
+        "name": "audit-ok"
+      }
+    ],
+    "closingIssuesReferences": [],
+    "files": [
+      {
+        "path": "scripts/h.py",
+        "changeType": "MODIFIED",
+        "additions": 1,
+        "deletions": 0
+      }
+    ]
+  }
+]
