@@ -104,6 +104,15 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertNotIn("--stacktrace", args)
 
 
+class EmulatorPinTest(unittest.TestCase):
+    def test_both_emulator_steps_use_the_pinned_build_and_guest_gpu(self):
+        workflow = (ROOT / ".github/workflows/e2e.yml").read_text()
+        self.assertEqual(2, workflow.count("emulator-build: ${{ env.EMULATOR_BUILD }}"))
+        self.assertEqual(2, workflow.count("-gpu guest"))
+        self.assertNotIn("swiftshader", workflow)
+        self.assertEqual(2, workflow.count("key: avd-${{ runner.os }}-api-36-google-apis-x86_64-emu${{ env.EMULATOR_BUILD }}-v2"))
+
+
 class RetryDelayTest(unittest.TestCase):
     def test_the_retry_waits_thirty_seconds_by_default(self):
         self.assertIn('sleep "${RESOLUTION_RETRY_DELAY:-30}"', (ROOT / "scripts/check.sh").read_text())
