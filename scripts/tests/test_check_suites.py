@@ -12,10 +12,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 class CheckSuitesTest(unittest.TestCase):
-    def test_matrix_covers_all_gradle_tasks(self):
+    def test_ci_runs_every_suite_in_one_job(self):
         script = (ROOT / "scripts/check.sh").read_text()
         workflow = (ROOT / ".github/workflows/build.yml").read_text()
-        suites = re.search(r"suite: \[([^]]+)\]", workflow).group(1).replace(" ", "").split(",")
         branches = {
             name: body
             for name, body in re.findall(
@@ -24,8 +23,10 @@ class CheckSuitesTest(unittest.TestCase):
             )
         }
         tasks = lambda branch: set(re.findall(r":[\w]+(?::[\w]+)+", branches[branch]))
-        self.assertEqual({"tests", "lint", "build"}, set(suites))
-        self.assertEqual(tasks("all"), set().union(*(tasks(suite) for suite in suites)))
+        self.assertIn("run: scripts/check.sh all", workflow)
+        self.assertNotIn("matrix:", workflow)
+        self.assertEqual(tasks("all"), tasks("tests") | tasks("lint") | tasks("build"))
+        self.assertIn("run_scripts", branches["all"])
 
 
 PLUGIN_NOT_FOUND = """* What went wrong:
