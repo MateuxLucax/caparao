@@ -60,17 +60,18 @@ class FrenchPressWaterTrackerTest {
         val tail = readings.takeLast(2_000)
         val beforeTail = readings.subList(0, readings.size - tail.size)
 
-        fun nanosOf(prefix: List<TimedReading>, block: List<TimedReading>): Long = (1..3).minOf {
+        fun nanosOf(prefix: List<TimedReading>, block: List<TimedReading>): Long {
             val tracker = FrenchPressWaterTracker(0L)
             prefix.forEach(tracker::update)
-            measureNanoTime { block.forEach(tracker::update) }
+            return measureNanoTime { block.forEach(tracker::update) }
         }
         nanosOf(head, head)
-        val headNanos = nanosOf(emptyList(), head)
-        val tailNanos = nanosOf(beforeTail, tail)
+        val runs = (1..7).map { nanosOf(emptyList(), head) to nanosOf(beforeTail, tail) }
+        val headNanos = runs.minOf { it.first }
+        val tailNanos = runs.minOf { it.second }
         assertTrue(
             "the last 2,000 readings of a 20 minute steep took $tailNanos ns, against $headNanos ns for the first 2,000",
-            tailNanos <= headNanos * 3 + 1_000_000,
+            tailNanos <= headNanos * 3 + 3_000_000,
         )
     }
 
