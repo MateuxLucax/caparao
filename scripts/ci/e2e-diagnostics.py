@@ -17,7 +17,7 @@ from typing import List, Optional, Sequence, Tuple
 
 REDACTED = "<redacted>"
 DEFAULT_DEVICE_TIMEOUT = 10.0
-DEFAULT_LOGCAT_TIMEOUT = 30.0
+DEFAULT_LOGCAT_TIMEOUT = 10.0
 DEFAULT_LINE_LIMIT = 1000
 DEFAULT_BYTE_LIMIT = 512 * 1024
 DEFAULT_FILE_LIMIT = 1024 * 1024
@@ -311,6 +311,13 @@ def choose_serial(inventory: Inventory, explicit: Optional[str]) -> Optional[str
     return None
 
 
+def serial_state(inventory: Inventory, serial: Optional[str]) -> str:
+    for entry in inventory.entries:
+        if entry.serial == serial:
+            return entry.state
+    return "missing"
+
+
 def limit_lines(text: str, limit: int) -> Tuple[str, int]:
     lines = text.splitlines()
     if limit <= 0:
@@ -351,11 +358,23 @@ def capture_logcat(
     line_limit: int,
     byte_limit: int,
     timeout: float,
+    state: str = "device",
 ) -> str:
     header = (
         "--- AndroidRuntime errors "
         f"(filter AndroidRuntime:E *:S; limit {line_limit} lines / {byte_limit} bytes) ---"
     )
+    if serial and state != "device":
+        return (
+            "\n".join(
+                [
+                    header,
+                    f"[logcat skipped: the device is {redactor.redact(state)}]",
+                    "--- end AndroidRuntime errors ---",
+                ]
+            )
+            + "\n"
+        )
     if not serial:
         return (
             "\n".join(
@@ -701,6 +720,7 @@ def collect(args: argparse.Namespace) -> int:
             args.line_limit,
             args.byte_limit,
             args.timeout,
+            serial_state(inventory, serial) if device_result.status == 0 else "device",
         )
 
     staging_dir: Optional[Path] = None

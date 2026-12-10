@@ -463,6 +463,35 @@ class E2EDiagnosticsTest(unittest.TestCase):
         self.assertNotIn(PHONE_SERIAL, text)
         self.assertNotIn(OTHER_EMULATOR_SERIAL, text)
 
+    def logcat_calls(self) -> list:
+        return [argv for argv in self.adb_argv() if "logcat" in argv]
+
+    def test_logcat_is_skipped_when_the_emulator_is_offline(self) -> None:
+        env = self.environment(FAKE_ADB_DEVICES=f"List of devices attached\n{EMULATOR_SERIAL}          offline\n")
+
+        result = self.collect("--runtime-log", env=env)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("[logcat skipped: the device is offline]", self.read_log("android-runtime.log"))
+        self.assertEqual([], self.logcat_calls())
+
+    def test_logcat_is_skipped_when_the_chosen_serial_is_missing(self) -> None:
+        result = self.collect("--runtime-log", "--serial", "emulator-5560")
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("[logcat skipped: the device is missing]", self.read_log("android-runtime.log"))
+        self.assertEqual([], self.logcat_calls())
+
+    def test_logcat_runs_when_the_emulator_is_online(self) -> None:
+        result = self.collect("--runtime-log")
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("logcat skipped", self.read_log("android-runtime.log"))
+        self.assertEqual(1, len(self.logcat_calls()))
+
+    def test_logcat_waits_at_most_ten_seconds_by_default(self) -> None:
+        self.assertEqual(10.0, diagnostics.DEFAULT_LOGCAT_TIMEOUT)
+
     def test_logcat_line_limit_is_enforced(self) -> None:
         env = self.environment(
             FAKE_ADB_LOGCAT="",
