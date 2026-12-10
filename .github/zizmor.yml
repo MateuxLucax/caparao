@@ -1,0 +1,8 @@
+rules:
+  dangerous-triggers:
+    ignore:
+      # Assigns the owner through the API only; it never checks out or runs pull request code.
+      - assign.yml
+      # Reads the pull request body and file list through the API and runs scripts from the base branch only.
+      - pr-template.yml
+      - pr-size.yml

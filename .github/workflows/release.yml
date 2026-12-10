@@ -45,7 +45,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh run download "${{ steps.candidate.outputs.run_id }}" --name "release-tree-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}" --dir "$RUNNER_TEMP/candidate"
+          RUN_ID: ${{ steps.candidate.outputs.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh run download "$RUN_ID" --name "release-tree-$PR_NUMBER-$PR_HEAD_SHA" --dir "$RUNNER_TEMP/candidate"
 
       - name: Require the merged tree to match the tested tree
         run: |
