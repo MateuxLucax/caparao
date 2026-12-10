@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.mateux.caparao.brew.BrewSuggestions
+import dev.mateux.caparao.brewSuggestions
 import dev.mateux.caparao.brew.RatingNext
 import dev.mateux.caparao.data.diagnostics.CaptureWriter
 import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
@@ -43,7 +44,7 @@ internal fun testViewModels(
     localNetwork: suspend (String) -> Boolean,
     brews: BrewRepository = BrewRepository(db.brews()),
     recipes: RecipeRepository = RecipeRepository(db.recipes()),
-    suggestions: BrewSuggestions = BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())),
+    suggestions: BrewSuggestions = brewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments())),
     ratingNext: suspend (Brew) -> RatingNext = { RatingNext.CLOSE },
     diagnosticsAvailable: Boolean = true,
     onboardingDone: () -> Unit = {},
