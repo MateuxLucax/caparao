@@ -11,6 +11,9 @@ pluginManagement {
                 includeGroupByRegex("com\\.google\\.mlkit.*")
             }
         }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "MavenCentralMirror"
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -29,6 +32,9 @@ dependencyResolutionManagement {
                 includeGroupByRegex("com\\.google\\.prefab.*")
                 includeGroupByRegex("com\\.google\\.mlkit.*")
             }
+        }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            name = "MavenCentralMirror"
         }
         mavenCentral()
     }
