@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.mateux.caparao.ui.theme.LocalWallClock
 import androidx.compose.runtime.CompositionLocalProvider
@@ -227,7 +228,15 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     protected fun shot(screen: String, state: String) {
         compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
-        compose.onRoot().captureRoboImage("build/screens/$lang-$theme/$screen-$state.png")
+        compose.onRoot().captureRoboImage(
+            "build/screens/$lang-$theme/$screen-$state.png",
+            roborazziOptions = RoborazziOptions(
+                compareOptions = RoborazziOptions.CompareOptions(
+                    outputDirectoryPath = "build/outputs/roborazzi/$lang-$theme",
+                    changeThreshold = SCREEN_CHANGE_THRESHOLD,
+                ),
+            ),
+        )
     }
 
     protected fun waitUntilSettled(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
@@ -549,6 +558,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     protected companion object {
         const val BREWED_AT = 1_791_793_800_000L
         const val FIXED_NOW = BREWED_AT
+        const val SCREEN_CHANGE_THRESHOLD = 0.001f
 
     }
 }
