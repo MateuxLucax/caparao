@@ -1,4 +1,5 @@
 package dev.mateux.caparao.ui.coffees
+import dev.mateux.caparao.ui.theme.LocalWallClock
 import dev.mateux.caparao.ui.components.TonalRow
 import dev.mateux.caparao.ui.components.StatTile
 import dev.mateux.caparao.ui.components.Subline
@@ -250,7 +251,8 @@ private fun SectionLabel(@StringRes title: Int) {
 @Composable
 private fun Heading(bag: CoffeeBag) {
     val locale = LocalConfiguration.current.locales[0]
-    val now = remember { System.currentTimeMillis() }
+    val wallClock = LocalWallClock.current
+    val now = remember { wallClock() }
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     EnergyHeader(
         listOfNotNull(bag.region ?: bag.country, bag.variety, bag.process).joinToString(" · "),
@@ -319,7 +321,7 @@ private fun BagLevel(
                             color = dim,
                         )
                     }
-                    estimatedDaysLeft(bag.leftGrams, brews, System.currentTimeMillis(), useEntries.map { it.grams to it.createdAt })?.let { days ->
+                    estimatedDaysLeft(bag.leftGrams, brews, LocalWallClock.current(), useEntries.map { it.grams to it.createdAt })?.let { days ->
                         Text(
                             if (days == 0) stringResource(R.string.coffee_ends_today) else pluralStringResource(R.plurals.coffee_days_left, days, days),
                             style = MaterialTheme.typography.titleSmall,

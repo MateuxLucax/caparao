@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.brew
 
+import dev.mateux.caparao.ui.theme.LocalWallClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,8 @@ fun CoffeeStep(
     onEditAdjustment: (bagId: String, recipeId: String) -> Unit = { _, _ -> },
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val now = remember { System.currentTimeMillis() }
+    val wallClock = LocalWallClock.current
+    val now = remember { wallClock() }
     Column(Modifier.fillMaxSize().padding(Spacing.extraLarge), horizontalAlignment = Alignment.CenterHorizontally) {
         GuideHeader(GuideStage.COFFEE)
         Column(

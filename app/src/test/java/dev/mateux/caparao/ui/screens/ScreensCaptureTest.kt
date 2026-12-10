@@ -30,6 +30,12 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
     }
 
     @Test
+    fun coffeeBagDetail() {
+        openCoffeeBag()
+        shot("coffees", "detail")
+    }
+
+    @Test
     fun settingsList() {
         open("idle-5min", 0)
         click(R.string.tab_settings)

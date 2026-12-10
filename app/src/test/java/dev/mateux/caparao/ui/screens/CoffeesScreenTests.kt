@@ -111,7 +111,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeOriginFieldsSaveRenderAndRejectAltitudeOutsideRange() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag(
             "origin-coffee", "Origin coffee", country = "Brazil", region = "Alta Mogiana", farm = "Fazenda X",
             variety = "Topázio", process = "Natural", altitudeMeters = 1100, weightGrams = 250.0, createdAt = now,
@@ -199,7 +199,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun theBagStepStartsFromTheRoastersLastBag() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("aurora", "Aurora", roaster = "Café Aurora", weightGrams = 340.0, createdAt = now - 1_000))
@@ -290,7 +290,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeBagSuggestsUsedRoasterAndTastingNote() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("used", "Old coffee", roaster = "Café Aurora", variety = "Catuaí", process = "Natural", weightGrams = 250.0, finished = true, createdAt = now, tastingNotes = listOf("Jasmim")))
@@ -328,7 +328,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     
     @Test
     fun coffeeBagSummary() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         fun tasted(id: String, vararg found: String) = runBlocking {
             brews.save(
                 Brew(
@@ -380,7 +380,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeBagDetailShowsEstimateOnlyWithEnoughRecentUse() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("estimate-bag", "Estimate coffee", weightGrams = 250.0, createdAt = now))
         }
@@ -429,7 +429,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeBagAdjustmentIsEditedListedAndCleared() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
         }
@@ -470,7 +470,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeBagAdjustmentGrindIsTyped() {
         runBlocking {
-            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = System.currentTimeMillis()))
+            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = FIXED_NOW))
             recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) }
         }
         linkBrew("brew-1", "bag-1", 19.0, recipeId = BuiltInRecipes.ESPRESSO_ID)
@@ -500,7 +500,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun openingAnotherBagCopiesAdjustmentsAndShowsThemBeforeFirstBrew() {
         openCoffeeBag(withBrew = false)
-        val recipe = BuiltInRecipes.all(System.currentTimeMillis()).first()
+        val recipe = BuiltInRecipes.all(FIXED_NOW).first()
         runBlocking {
             recipes.save(recipe)
             BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).save(
@@ -577,7 +577,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeesTabCollapsesFinishedBags() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).apply {
                 save(CoffeeBag("bag-open", "Caparaó natural", roaster = "Torra Alta", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
@@ -603,7 +603,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun halfUsedCoffeeBarAppearsOnListAndDetail() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(
                 CoffeeBag("half-used", "Half-used coffee", weightGrams = 250.0, createdAt = now),
@@ -623,7 +623,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffees() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         kotlinx.coroutines.runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", region = "Sul de Minas", variety = "Catuaí amarelo", process = "Natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
@@ -638,8 +638,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun aNearlyEmptyBagSaysHowLongItLasts() {
-        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = System.currentTimeMillis())) }
-        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4) }
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = now)) }
+        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4, startedAt = now) }
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("coffee-running-low"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
@@ -659,7 +660,7 @@ class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
 class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
     @Test
     fun coffeeSummaryFits() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(
                 CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel")),
