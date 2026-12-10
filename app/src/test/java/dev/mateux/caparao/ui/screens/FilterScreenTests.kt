@@ -241,11 +241,13 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         )
         fun state(elapsedMs: Long, shownRecipe: Recipe = recipe, phase: BrewPhase = BrewPhase.BREWING): BrewUiState {
             val guidedSteps = if (shownRecipe == pouringRecipe) 2 else 1
+            val targetMinMs = shownRecipe.targetMinMs
+            val targetMaxMs = shownRecipe.targetMaxMs
             val drainWindow = when {
-                shownRecipe.mode != BrewMode.FILTER || shownRecipe.targetMinMs == null || shownRecipe.targetMaxMs == null ||
+                shownRecipe.mode != BrewMode.FILTER || targetMinMs == null || targetMaxMs == null ||
                     shownRecipe.steps.size != guidedSteps -> null
-                elapsedMs < shownRecipe.targetMinMs -> BrewUiState.Window.BEFORE
-                elapsedMs <= shownRecipe.targetMaxMs -> BrewUiState.Window.INSIDE
+                elapsedMs < targetMinMs -> BrewUiState.Window.BEFORE
+                elapsedMs <= targetMaxMs -> BrewUiState.Window.INSIDE
                 else -> BrewUiState.Window.PAST
             }
             return BrewUiState(

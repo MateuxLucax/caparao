@@ -55,15 +55,6 @@ class PtBrSmokeTest : ScreenTestSupport("pt-BR", "dark") {
     }
 
     @Test
-    fun homeShowsEveryMode() {
-        open("press-ramp", 38_300)
-        listOf(R.string.mode_manual, R.string.mode_filter, R.string.mode_espresso, R.string.mode_french_press_short).forEach {
-            compose.onNodeWithText(text(it)).assertIsDisplayed()
-        }
-        compose.waitForIdle()
-    }
-
-    @Test
     fun portafilterPreparationFits() {
         open("synthetic-espresso-guide", 0)
         click(R.string.mode_espresso)

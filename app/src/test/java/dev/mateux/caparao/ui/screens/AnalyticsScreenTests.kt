@@ -59,7 +59,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     }
 
     @Test fun analyticsTabShowsWeeklySummaryAndFifthDestination() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
         linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
@@ -81,7 +81,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     }
 
     @Test fun aDayWithCoffeeSummarisesTheChartAndCountsTheWeek() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
         linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
@@ -89,7 +89,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_caffeine_now)), 5_000)
         val bedtime = text(R.string.analytics_chart_summary).substringBefore("%1")
         compose.onNode(hasContentDescription(bedtime, substring = true)).assertExists()
-        val today = java.time.LocalDate.now().dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, context.resources.configuration.locales[0])
+        val today = java.time.Instant.ofEpochMilli(FIXED_NOW).atZone(java.time.ZoneId.systemDefault()).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, context.resources.configuration.locales[0])
         compose.onNodeWithTag("week-days").assert(hasContentDescription("$today 1", substring = true))
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.week_brews, 1, 1)).assertExists()
     }
@@ -107,7 +107,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
 
     @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
     @Test fun navigationBarStaysWhenTheChartLeavesLessThanTheBarToScroll() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
         linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
@@ -155,7 +155,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     }
 
     @Test fun editingCoffeeCaffeineStoresTheChosenRate() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now)) }
         openCoffee("Robusta")
         coffeeMenu(R.string.edit)

@@ -1,11 +1,6 @@
 package dev.mateux.caparao.brew
 
-import dev.mateux.caparao.brew.BrewAdjustmentSuggestion
-import dev.mateux.caparao.brew.suggestBrewAdjustment
-import dev.mateux.caparao.data.local.BagRecipeAdjustmentRepository
-import dev.mateux.caparao.data.local.RecipeRepository
 import dev.mateux.caparao.model.BagRecipeAdjustment
-import dev.mateux.caparao.model.BagRecipeAdjustmentReason
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.model.Recipe
 
@@ -18,16 +13,17 @@ enum class RatingNext {
 }
 
 class BrewSuggestions(
-    private val recipes: RecipeRepository,
-    private val adjustments: BagRecipeAdjustmentRepository,
+    private val recipe: suspend (recipeId: String) -> Recipe?,
+    private val adjustment: suspend (bagId: String, recipeId: String) -> BagRecipeAdjustment?,
+    private val markTuned: suspend (adjustment: BagRecipeAdjustment, changedAt: Long, brewId: String) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     data class Found(val recipe: Recipe, val current: BagRecipeAdjustment, val suggestion: BrewAdjustmentSuggestion)
 
     suspend fun forBrew(brew: Brew): Found? {
         val bagId = brew.bagId ?: return null
-        val recipe = brew.recipeId?.let { recipes.get(it) } ?: return null
-        val current = adjustments.get(bagId, recipe.id) ?: BagRecipeAdjustment(bagId, recipe.id)
+        val recipe = brew.recipeId?.let { recipe(it) } ?: return null
+        val current = adjustment(bagId, recipe.id) ?: BagRecipeAdjustment(bagId, recipe.id)
         return Found(recipe, current, suggestBrewAdjustment(recipe, brew, current, LOWEST_GRIND))
     }
 
@@ -37,7 +33,7 @@ class BrewSuggestions(
             is BrewAdjustmentSuggestion.Suggested, BrewAdjustmentSuggestion.OppositeSignals -> RatingNext.SUGGEST
             BrewAdjustmentSuggestion.Tuned -> {
                 if (!found.current.tuned) {
-                    adjustments.save(found.current.copy(tuned = true), clock(), BagRecipeAdjustmentReason.SUGGESTION, brew.id)
+                    markTuned(found.current.copy(tuned = true), clock(), brew.id)
                 }
                 RatingNext.TUNED
             }
