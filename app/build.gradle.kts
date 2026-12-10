@@ -158,6 +158,7 @@ dependencies {
     implementation(libs.sentry.android.core)
     implementation(libs.profileinstaller)
 
+    implementation(project(":brew"))
     implementation(project(":model"))
     implementation(project(":wearlink"))
     implementation(libs.play.services.wearable)
@@ -167,6 +168,7 @@ dependencies {
     implementation(libs.fragment)
 
     testImplementation(libs.junit4)
+    testImplementation(testFixtures(project(":brew")))
     testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

@@ -46,16 +46,16 @@ run_gradle() {
 run_scripts() { python3 -m unittest discover -s scripts/tests -p 'test_*.py'; }
 
 case "$suite" in
-  quick) run_gradle :app:jvmUnitTest :wearlink:test ;;
+  quick) run_gradle :app:jvmUnitTest :wearlink:test :model:test :brew:test ;;
   e2e) run_gradle :app:assembleDebug :app:assembleDebugAndroidTest ;;
   all)
-    run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test \
+    run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test :model:test :brew:test \
       :app:lintDebug :wear:lintDebug \
       :app:assembleDebug :wear:assembleDebug \
       :app:compileDebugAndroidTestKotlin :wear:compileDebugAndroidTestKotlin
     run_scripts
     ;;
-  tests) run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test ;;
+  tests) run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test :model:test :brew:test ;;
   lint) run_gradle :app:lintDebug :wear:lintDebug ;;
   build)
     run_gradle :app:assembleDebug :wear:assembleDebug \
