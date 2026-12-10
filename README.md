@@ -116,7 +116,10 @@ flowchart LR
 - **Tested against real data:** detectors replay sessions recorded from a real Dot; screens are covered by Robolectric
   tests; `scripts/e2e.sh` runs the app against the pinned exporter on an emulator.
 
-Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues).
+Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues). New issues start
+from a template with testable acceptance checkboxes. Pull requests over 400 production lines fail the size check
+unless labeled `large-ok`, and a weekly workflow publishes delivery metrics in the pinned
+[Delivery metrics](https://github.com/MateuxLucax/caparao/issues/734) issue.
 
 ## App copy
 
