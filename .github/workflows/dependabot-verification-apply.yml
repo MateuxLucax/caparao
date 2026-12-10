@@ -1,0 +1,98 @@
+name: Dependabot verification apply
+
+# Runs from main after Dependabot verification (#742). It never runs Gradle or PR code: it re-validates the patch
+# with main's verification-delta.py and pushes it to the Dependabot branch only when it adds entries signed by
+# already trusted keys. Anything else gets a job summary with the command to run locally. Merging stays manual.
+on:
+  workflow_run:
+    workflows: ["Dependabot verification"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  apply:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/ci/verification-delta.py
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verification-patch
+          path: verification
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Validate the patch
+        id: verdict
+        run: |
+          if [ ! -s verification/verification.patch ]; then
+            echo "verdict=none" >> "$GITHUB_OUTPUT"
+            echo "Verification metadata is already complete." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if python3 tools/scripts/ci/verification-delta.py pr verification/verification.patch > verdict.txt; then
+            echo "verdict=safe" >> "$GITHUB_OUTPUT"
+          else
+            echo "verdict=review" >> "$GITHUB_OUTPUT"
+          fi
+          cat verdict.txt
+
+      - name: Ask for a local update
+        if: steps.verdict.outputs.verdict == 'review'
+        run: |
+          {
+            echo "### Verification metadata needs review"
+            echo
+            sed 's/^/    /' verdict.txt
+            echo
+            echo "Run locally on the Dependabot branch, check the new keys, then commit:"
+            echo
+            echo '    ./gradlew --write-verification-metadata pgp,sha256 --export-keys help buildEnvironment'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: steps.verdict.outputs.verdict == 'safe'
+        id: app
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Push the safe update
+        if: steps.verdict.outputs.verdict == 'safe'
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        working-directory: pr
+        run: |
+          git apply --whitespace=nowarn ../verification/verification.patch
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update verification metadata" -- gradle/verification-metadata.xml gradle/verification-keyring.keys
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            push --force-with-lease="refs/heads/$BRANCH:$HEAD_SHA" "https://github.com/$REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed the verification update to $BRANCH." >> "$GITHUB_STEP_SUMMARY"
