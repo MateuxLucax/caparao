@@ -46,6 +46,13 @@ jobs:
           go-version: "1.27.x"
           cache: false
 
+      # Build everything E2E installs before the emulator boots, then stop Gradle so it does not compete for the CPUs.
+      - name: Build E2E APKs
+        run: |
+          ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest
+          scripts/exporter.sh build
+          ./gradlew --stop
+
       # Cache the system image installed by android-emulator-runner.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -138,6 +145,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           E2E_FORCE_FAILURE: ${{ inputs.force_failure || false }}
+          E2E_PREBUILT: "1"
         with:
           # API 36 is above minSdk 31; compileSdk 37 has no published emulator image on the hosted runner yet.
           api-level: 36
