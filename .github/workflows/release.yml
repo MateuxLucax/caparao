@@ -129,7 +129,7 @@ jobs:
       - name: Signer certificate
         id: signer
         run: |
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)/apksigner"
           sha256=$("$apksigner" verify --print-certs "caparao-$VERSION_NAME.apk" | grep -i -m 1 'certificate SHA-256 digest:' | sed 's/.*[Dd]igest: *//')
           [ -n "$sha256" ] || { echo "::error::could not read the APK signer"; exit 1; }
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
