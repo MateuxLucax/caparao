@@ -21,6 +21,7 @@ ENGLISH_MARK = re.compile(r"\bEN\b|\bEnglish\b")
 PORTUGUESE_MARK = re.compile(r"\bpt-BR\b", re.IGNORECASE)
 SKIPPED = ("⏭️", "⏭")
 LOCALE_ROOTS = ("app/src/main/res", "wear/src/main/res")
+MERGE = re.compile(r"^Merge pull request #(\d+) from ", re.MULTILINE)
 
 
 def load_module(name: str):
@@ -199,6 +200,21 @@ def render(found: list[Row]) -> str:
     return "\n".join(lines)
 
 
+def batch(log: str) -> list[int]:
+    return sorted({int(number) for number in MERGE.findall(log)})
+
+
+def scenario(found: list[Row]) -> str:
+    gaps = open_gaps(found)
+    return f"{OK} No open gaps in {len(found)} pull request(s)" if not gaps else f"❌ {gaps} pull request(s) with open gaps"
+
+
+def git_log(revisions: str) -> str:
+    return subprocess.run(
+        ["git", "log", "--merges", "--first-parent", "--format=%s", revisions], capture_output=True, text=True, check=True,
+    ).stdout
+
+
 def gh_json(*args: str):
     return json.loads(subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout)
 
@@ -217,11 +233,18 @@ def fetch(numbers: list[int]) -> tuple[list[dict], dict[int, dict]]:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Audit the pull requests in a release batch.")
-    parser.add_argument("prs", nargs="+", type=int)
+    parser.add_argument("prs", nargs="*", type=int)
+    parser.add_argument("--git-range", help="audit the pull requests merged into this range, such as origin/release..HEAD")
+    parser.add_argument("--scenario-out", type=Path, help="write the release scenario's status cell to this file")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a gap is open")
     args = parser.parse_args(argv[1:])
-    found = rows(*fetch(args.prs))
+    numbers = sorted(set(args.prs) | set(batch(git_log(args.git_range)) if args.git_range else set()))
+    if not numbers and not args.git_range:
+        parser.error("give pull request numbers or --git-range")
+    found = rows(*fetch(numbers)) if numbers else []
     print(render(found))
+    if args.scenario_out:
+        args.scenario_out.write_text(scenario(found), encoding="utf-8")
     return 1 if args.strict and open_gaps(found) else 0
 
 
