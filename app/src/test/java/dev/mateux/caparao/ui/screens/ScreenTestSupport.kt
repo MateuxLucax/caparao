@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.experimental.categories.Category
 import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.semantics.getOrNull
@@ -218,6 +220,12 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun assertWidgetText(root: View, id: Int, expected: String) {
         assertEquals(expected, widgetText(root, id))
+    }
+
+    protected fun shot(screen: String, state: String) {
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.onRoot().captureRoboImage("build/screens/$lang-$theme/$screen-$state.png")
     }
 
     protected fun waitUntilSettled(timeoutMillis: Long = 5_000, condition: () -> Boolean) {

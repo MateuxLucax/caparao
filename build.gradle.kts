@@ -14,4 +14,5 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.sentry.android) apply false
     alias(libs.plugins.baselineprofile) apply false
+    alias(libs.plugins.roborazzi) apply false
 }
