@@ -72,6 +72,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -376,13 +378,13 @@ private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorView
 private fun Steps(form: RecipeForm, error: Boolean, windowError: Boolean, viewModel: RecipeEditorViewModel) {
     val steps = form.steps
     val stepErrors = if (error) form.stepErrors() else steps.map { emptyList() }
-    var open by rememberSaveable { mutableStateOf(-1) }
+    var open by rememberSaveable { mutableIntStateOf(-1) }
     Text(stringResource(R.string.recipe_steps), Modifier.padding(top = Spacing.small).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     Window(form, windowError, viewModel)
     PlanDrawing(form)
-    var dragging by remember { mutableStateOf(-1) }
-    var dragOffset by remember { mutableStateOf(0f) }
-    var rowHeight by remember { mutableStateOf(0) }
+    var dragging by remember { mutableIntStateOf(-1) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var rowHeight by remember { mutableIntStateOf(0) }
     val gap = with(LocalDensity.current) { 2.dp.toPx() }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         steps.forEachIndexed { index, step ->
