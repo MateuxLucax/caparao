@@ -26,6 +26,39 @@ jobs:
             exit 1
           }
 
+  # Fails while a pull request in the batch has an open gap (#785). A gap closes by ticking the box in its issue, or
+  # with the audit-ok label and a comment giving the reason; then re-run this job.
+  audit:
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The merge commit's first parent is release, so the batch is walked from main's head instead.
+      - name: Audit the batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          python3 scripts/ci/release-audit.py --strict --git-range "origin/release..$HEAD_SHA" > "$RUNNER_TEMP/audit.md"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/audit.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            grep -E '\| ⚠️ [^|]*\|$' "$RUNNER_TEMP/audit.md" | sed 's/^/::error::/' || true
+            exit "$status"
+          fi
+
   build:
     needs: source
     uses: ./.github/workflows/build.yml

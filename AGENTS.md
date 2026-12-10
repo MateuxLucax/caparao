@@ -34,6 +34,7 @@ decisions and work tracking.
   documents.
 - Before a release, audit every merged PR in the batch against its issue's acceptance criteria (both locales'
   screenshots, tests and migrations, README) and fix the gaps before releasing.
+- The release PR's Audit table is the record; close each gap in the issue or with `audit-ok` and a reason.
 
 ## App copy
 
