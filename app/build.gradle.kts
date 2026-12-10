@@ -140,6 +140,7 @@ ksp {
 }
 
 dependencies {
+    lintChecks(libs.compose.lint.checks)
     constraints {
         implementation(libs.concurrent.futures.ktx)
     }

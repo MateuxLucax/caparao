@@ -99,7 +99,6 @@ private fun signedSeconds(ms: Long): String {
     return "${if (ms > 0) "+" else if (ms < 0) "−" else "±"}$s ${stringResource(R.string.unit_seconds)}"
 }
 
-@Composable
 private fun signedRatio(value: Double, locale: Locale): String =
     "${if (value > 0) "+" else if (value < 0) "−" else "±"}${Format.ratio(abs(value), locale)}"
 
@@ -159,7 +158,7 @@ fun BrewTiles(brew: Brew, target: BrewTarget, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Tile(label: String, value: String, difference: String?, modifier: Modifier) {
+private fun Tile(label: String, value: String, difference: String?, modifier: Modifier = Modifier) {
     Column(
         modifier.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(18.dp)).padding(horizontal = Spacing.large, vertical = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(2.dp),

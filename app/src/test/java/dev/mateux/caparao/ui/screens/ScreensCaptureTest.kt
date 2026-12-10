@@ -150,6 +150,7 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
     @Test
     fun espressoDoseStep() {
         espressoDose()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.free_brew)), 5_000)
         shot("espresso", "dose")
     }
 
