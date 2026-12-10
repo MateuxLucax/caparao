@@ -1,5 +1,6 @@
 package dev.mateux.caparao.ui.screens
 import dev.mateux.caparao.model.BrewTaste
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertTextEquals
@@ -506,8 +507,11 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.coffee_open_another_bag)
         waitFor(R.string.coffee_new_bag)
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.coffee_adjustments_copied, 1, 1)).performScrollTo().assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.save)) and isEnabled(), 5_000)
         clickLast(R.string.save)
         waitFor(R.string.coffee_open_another_bag)
+        compose.waitUntilDoesNotExist(hasTestTag("coffee-bag-editor"), 5_000)
+        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().size } > 1 }
         val newBag = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().single { it.id != "bag-1" } }
         val copied = runBlocking { BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).get(newBag.id, recipe.id) }
         assertEquals(18, copied?.grind)

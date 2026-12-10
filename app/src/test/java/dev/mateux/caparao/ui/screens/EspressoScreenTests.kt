@@ -238,6 +238,7 @@ abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithContentDescription(text(R.string.adjustment_more, text(R.string.recipe_grind)), useUnmergedTree = true).performClick()
         click(R.string.save)
         compose.waitUntilAtLeastOneExists(hasTestTag("prep-step-grind"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasTestTag("prep-dose") and hasText(text(R.string.brew_strip_grind, "11"), substring = true), 5_000)
         compose.onNodeWithTag("prep-dose").assertTextContains(text(R.string.brew_strip_grind, "11"), substring = true)
         compose.onNodeWithTag("prep-grind").assertTextContains("11")
         click(R.string.prepare_ready)

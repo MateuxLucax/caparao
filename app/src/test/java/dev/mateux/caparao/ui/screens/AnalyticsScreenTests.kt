@@ -157,9 +157,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     @Test fun editingCoffeeCaffeineStoresTheChosenRate() {
         val now = System.currentTimeMillis()
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now)) }
-        open("press-ramp", 38_300)
-        click(R.string.tab_coffees)
-        compose.onNodeWithText("Robusta").performClick()
+        openCoffee("Robusta")
         coffeeMenu(R.string.edit)
         compose.waitUntilAtLeastOneExists(hasTestTag("coffee-segment-bag"), 5_000)
         compose.onNodeWithTag("coffee-segment-bag").performClick()
