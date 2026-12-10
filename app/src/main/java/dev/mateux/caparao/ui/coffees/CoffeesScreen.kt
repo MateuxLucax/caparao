@@ -167,6 +167,7 @@ private fun BagCard(bag: CoffeeBag, now: Long, daysLeft: Int?, onClick: () -> Un
                     )
                 }
                 val low = daysLeft?.takeIf { it <= RUNNING_LOW_DAYS }
+                val averageRating = bag.averageRating
                 when {
                     low != null -> Text(
                         if (low == 0) stringResource(R.string.coffee_ends_today) else pluralStringResource(R.plurals.coffee_days_left, low, low),
@@ -174,8 +175,8 @@ private fun BagCard(bag: CoffeeBag, now: Long, daysLeft: Int?, onClick: () -> Un
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    bag.averageRating != null -> Text(
-                        stringResource(R.string.coffee_average_rating, Format.ratio(bag.averageRating, locale)),
+                    averageRating != null -> Text(
+                        stringResource(R.string.coffee_average_rating, Format.ratio(averageRating, locale)),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )

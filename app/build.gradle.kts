@@ -158,6 +158,7 @@ dependencies {
     implementation(libs.sentry.android.core)
     implementation(libs.profileinstaller)
 
+    implementation(project(":model"))
     implementation(project(":wearlink"))
     implementation(libs.play.services.wearable)
     implementation(libs.mlkit.text.recognition)
