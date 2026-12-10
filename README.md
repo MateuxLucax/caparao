@@ -119,9 +119,14 @@ flowchart LR
 - **Checks:** `scripts/check.sh quick` runs the `model` and `brew` tests and the app tests that need no Robolectric in
   about 6 s; `scripts/check.sh` runs everything, with unit tests in parallel forks. Lint warnings fail the build, and
   the debt that predates this rule is listed in each module's `lint-baseline.xml`. In CI, a dependency that fails to
-  download is retried once after a minute, and the log says when a repository is rate limiting.
+  download is retried once after a minute, and the log says when a repository is rate limiting. Dependencies come from
+  Google's Maven Central mirror first, with Maven Central as the fallback. Workflows are linted with actionlint and
+  zizmor.
 - **Screens:** `scripts/screens.sh record` renders 27 key states in English light and pt-BR dark, plus 6 on a 320 dp
-  pt-BR dark screen, and `scripts/screens.sh compare` checks them against the last record.
+  pt-BR dark screen, and `scripts/screens.sh compare` checks them against the last record. CI records them on every
+  push to `main`; on a pull request that touches the app, it compares them against `main` and comments with the
+  screens that changed. A pull request that changes UI code, layouts, drawables or strings links that comment as
+  `CI screens: <link>`, or attaches screenshots marked pt-BR and dark.
   `-PscreenTests.slowQueryMs=30` reruns the screen tests against a slow database.
 
 Decisions and pending work live in the [issues](https://github.com/MateuxLucax/caparao/issues). New issues start
@@ -130,6 +135,11 @@ unless labeled `large-ok`, and a weekly workflow publishes delivery metrics in t
 [Delivery metrics](https://github.com/MateuxLucax/caparao/issues/734) issue. Closed issues must carry
 acceptance checkboxes, and Dependabot pull requests get their dependency verification entries added when every new
 signature comes from a key already trusted.
+
+Releases go through a release pull request into `release`. Its Audit table checks every pull request merged since the
+last release against its issue's acceptance, screens, migrations, README and both locales, and the release validation
+fails while a gap is open. Close a gap in the issue, or label the pull request `audit-ok` with a comment giving the
+reason. Only the signing and Play upload jobs run in the `release` environment, which holds their secrets.
 
 ## App copy
 
