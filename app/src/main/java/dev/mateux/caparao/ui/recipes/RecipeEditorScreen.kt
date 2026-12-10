@@ -532,8 +532,8 @@ private fun StepSummary(
     step: StepForm,
     errors: List<StepError>,
     shape: Shape,
-    modifier: Modifier,
-    handle: Modifier,
+    modifier: Modifier = Modifier,
+    handle: Modifier = Modifier,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onRemove: () -> Unit,
@@ -585,7 +585,7 @@ private val CellShape: Shape @Composable get() = MaterialTheme.shapes.medium
 private enum class Input { TEXT, DECIMAL, INTEGER, CLOCK }
 
 @Composable
-private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit, modifier: Modifier) {
+private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit, modifier: Modifier = Modifier) {
     val valueNumber = value.toIntOrNull()
     val label = stringResource(R.string.recipe_grind)
     val decrease = stringResource(R.string.recipe_grind_decrease)
@@ -617,7 +617,7 @@ private fun Cell(
     label: Int,
     isError: Boolean,
     shape: Shape,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     prefix: String? = null,
     suffix: String? = null,
     input: Input = Input.DECIMAL,
@@ -641,7 +641,7 @@ private fun CellBox(
     label: Int,
     isError: Boolean,
     shape: Shape,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable () -> Unit,
 ) {
@@ -660,7 +660,7 @@ private fun CellInput(
     value: String,
     onValue: (String) -> Unit,
     input: Input,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     description: String? = null,
     singleLine: Boolean = true,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
