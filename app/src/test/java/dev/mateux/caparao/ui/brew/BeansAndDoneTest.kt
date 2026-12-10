@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.brew
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.test.assertIsDisplayed
 import dev.mateux.caparao.model.Brew
 import dev.mateux.caparao.ui.format.Format
@@ -30,6 +32,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+
+@Category(RobolectricTest::class)
 
 @RunWith(AndroidJUnit4::class)
 class BeansAndDoneTest {

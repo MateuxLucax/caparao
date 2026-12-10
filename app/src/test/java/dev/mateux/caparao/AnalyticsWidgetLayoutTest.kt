@@ -1,5 +1,6 @@
 package dev.mateux.caparao
 
+import org.junit.experimental.categories.Category
 import android.content.Context
 import android.util.SizeF
 import android.view.View
@@ -17,6 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

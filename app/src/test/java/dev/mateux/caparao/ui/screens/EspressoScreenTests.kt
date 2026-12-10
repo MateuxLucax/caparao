@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.isSelectable
@@ -48,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenEspressoTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {

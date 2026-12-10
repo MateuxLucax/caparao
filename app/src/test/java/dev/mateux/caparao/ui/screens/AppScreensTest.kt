@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.screens
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import dev.mateux.caparao.model.ScaleReading
 import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.assertTextContains
@@ -71,6 +73,7 @@ import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class AppScreensTest {
@@ -625,6 +628,8 @@ abstract class AppScreensTest {
         }
     }
 }
+
+@Category(RobolectricTest::class)
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")

@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
@@ -27,6 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])

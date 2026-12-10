@@ -1,5 +1,6 @@
 package dev.mateux.caparao
 
+import org.junit.experimental.categories.Category
 import android.content.Context
 import android.os.SystemClock
 import dev.mateux.caparao.data.scale.ScaleSource
@@ -19,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = MainActivityLifecycleTest.TestApplication::class)

@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import dev.mateux.caparao.model.BrewTaste
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onRoot
@@ -58,6 +60,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {

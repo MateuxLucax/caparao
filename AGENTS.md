@@ -82,6 +82,8 @@ the final application id and Kotlin package; the freezes bind from the first Pla
 ## Validation and devices
 
 - Keep screen-flow Robolectric tests feature-scoped under `app/src/test/.../ui/screens/`; shared fixtures live in `ScreenTestSupport`.
+- Mark every Robolectric test class with `@Category(RobolectricTest::class)` next to `@RunWith`; `scripts/check.sh
+  quick` runs only the tests without it.
 - Only one worker may use the emulator at a time. Never install builds on the user's phone without asking first.
 - Preserve real-device calibration and validation needs; scripted scales and replay fixtures do not replace checks with
   the real Dot.

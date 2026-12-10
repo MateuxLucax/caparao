@@ -44,6 +44,7 @@ run_gradle() {
 run_scripts() { python3 -m unittest discover -s scripts/tests -p 'test_*.py'; }
 
 case "$suite" in
+  quick) run_gradle :app:jvmUnitTest :wearlink:test ;;
   all)
     run_gradle :app:testDebugUnitTest :wear:testDebugUnitTest :wearlink:test \
       :app:lintDebug :wear:lintDebug \
@@ -58,7 +59,7 @@ case "$suite" in
       :app:compileDebugAndroidTestKotlin :wear:compileDebugAndroidTestKotlin
     run_scripts
     ;;
-  *) echo "usage: scripts/check.sh [all|tests|lint|build]" >&2; exit 2 ;;
+  *) echo "usage: scripts/check.sh [quick|all|tests|lint|build]" >&2; exit 2 ;;
 esac
 
 if [ "$suite" = all ] && command -v gitleaks >/dev/null; then
