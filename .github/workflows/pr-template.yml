@@ -10,6 +10,8 @@ on:
 permissions:
   contents: read
   issues: read
+  # Lists the changed files, so UI pull requests must show their screens (#775).
+  pull-requests: read
 
 concurrency:
   group: pr-template-${{ github.event.pull_request.number }}
@@ -34,10 +36,16 @@ jobs:
 
       - name: Check the description
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/pr-template-check.py
+        run: |
+          PR_FILES=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          export PR_FILES
+          python3 scripts/ci/pr-template-check.py
 
       # The issues this PR closes must carry testable acceptance checkboxes (#751).
       - name: Check the closed issues
