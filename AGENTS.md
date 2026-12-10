@@ -18,6 +18,9 @@ decisions and work tracking.
   ADRs.
 - Every PR links the issue it closes and uses `.github/pull_request_template.md`. The Assign workflow assigns
   `MateuxLucax` to new and reopened issues and PRs.
+- Every issue a PR closes has `## Acceptance` with testable checkboxes, including issues created with
+  `gh issue create`; start from `.github/ISSUE_TEMPLATE/work.md`. A screen checkbox asks for both locales. Only the
+  auditor ticks the boxes.
 - Open PRs for the user to review. Never merge them.
 - When a batch of PRs has merged, open a PR that updates the README to the new behavior, linked to the issues it
   documents.
