@@ -65,6 +65,7 @@ class ResolutionRetryTest(unittest.TestCase):
             result = subprocess.run(["bash", "scripts/check.sh", "lint"], cwd=root, env=env, capture_output=True, text=True)
             calls = int((root / "calls").read_text()) if (root / "calls").exists() else 0
             args = (root / "args1").read_text() if (root / "args1").exists() else ""
+            self.retry_args = (root / "args2").read_text() if (root / "args2").exists() else ""
             return result, calls, args, summary.read_text() if summary.exists() else ""
 
     def test_a_missing_plugin_is_retried_once_and_its_cause_reported(self):
@@ -73,6 +74,8 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertEqual(calls, 2)
         self.assertIn("--stacktrace", args)
         self.assertIn("Received status code 502", summary)
+        self.assertNotIn("--refresh-dependencies", args)
+        self.assertIn("--refresh-dependencies", self.retry_args)
 
     def test_a_missing_pom_is_retried_once(self):
         result, calls, _, summary = self.run_check([(1, POM_NOT_FOUND), (0, "BUILD SUCCESSFUL")])
