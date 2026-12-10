@@ -203,7 +203,7 @@ private data class MilestoneSegment(val milestone: Int, val step: Int?, val weig
 private fun Milestones(
     milestones: List<GuideMilestone>,
     stage: GuideStage,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     steps: List<RecipeStep>,
     stepIndex: Int?,
     splitBrew: Boolean,
