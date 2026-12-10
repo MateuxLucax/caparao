@@ -47,6 +47,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import org.junit.rules.ExternalResource
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import kotlin.reflect.KClass
@@ -109,12 +110,13 @@ class ScreenDatabase(
     configure: RoomDatabase.Builder<BrewDatabase>.() -> RoomDatabase.Builder<BrewDatabase> = { this },
 ) : ExternalResource() {
     private val queries = Executors.newCachedThreadPool() as ThreadPoolExecutor
+    private val slowQueryMs = System.getProperty("screenTests.slowQueryMs")?.toLongOrNull() ?: 0L
     private val viewModels = ViewModelStore()
     private var kept = 0
 
     val db: BrewDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrewDatabase::class.java)
         .configure()
-        .setQueryExecutor(queries)
+        .setQueryExecutor(if (slowQueryMs > 0) Executor { query -> queries.execute { Thread.sleep(slowQueryMs); query.run() } } else queries)
         .build()
 
     fun <T : ViewModel> keep(type: KClass<T>, create: () -> T): T =
@@ -213,6 +215,13 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun assertWidgetText(root: View, id: Int, expected: String) {
         assertEquals(expected, widgetText(root, id))
+    }
+
+    protected fun waitUntilSettled(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
+        compose.waitUntil(timeoutMillis) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
     }
 
     protected fun waitFor(id: Int) {

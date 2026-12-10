@@ -170,7 +170,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.capture_start)).assertDoesNotExist()
 
         compose.onNodeWithTag("diagnostics-opt-in").performClick()
-        compose.waitUntil(5_000) { settings.diagnostics.remoteDiagnostics }
+        waitUntilSettled { settings.diagnostics.remoteDiagnostics }
         waitFor(R.string.capture_start)
         compose.onNodeWithTag("diagnostics-opt-in").assert(isOn())
 
@@ -278,7 +278,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         compose.onNodeWithText(text(R.string.server_checking)).assertIsNotEnabled()
 
         localServerGate!!.complete(Unit)
-        compose.waitUntil(5_000) { settings.server.serverConfigured }
+        waitUntilSettled { settings.server.serverConfigured }
     }
 
     @Test
@@ -290,7 +290,7 @@ abstract class ScreenSettingsTests(lang: String, theme: String) : ScreenTestSupp
         serverField(R.string.server_url, "http://nas.local:8080")
         serverField(R.string.server_token, "dev-token")
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
-        compose.waitUntil(5_000) { settings.server.serverConfigured }
+        waitUntilSettled { settings.server.serverConfigured }
         assertEquals("http://nas.local:8080", settings.server.serverUrl)
         compose.onNodeWithText(text(R.string.url_http_not_local)).assertDoesNotExist()
     }

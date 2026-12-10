@@ -102,6 +102,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+            providers.gradleProperty("screenTests.slowQueryMs").orNull?.let { delay -> it.systemProperty("screenTests.slowQueryMs", delay) }
         }
     }
 
