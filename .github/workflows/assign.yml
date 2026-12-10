@@ -8,13 +8,14 @@ on:
   pull_request_target:
     types: [opened, reopened]
 
-# Only the two APIs this workflow uses: no contents access, checkout or PR code.
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   assign:
+    # Only the two APIs this job uses: no contents access, checkout or PR code.
+    permissions:
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

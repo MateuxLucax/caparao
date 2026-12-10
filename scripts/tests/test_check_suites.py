@@ -160,6 +160,15 @@ class ConfigurationCacheTest(unittest.TestCase):
         for line in re.findall(r"\./gradlew .*", text):
             self.assertIn("--no-configuration-cache", line)
 
+class WorkflowLintTest(unittest.TestCase):
+    def test_fast_requires_actionlint_and_zizmor(self):
+        workflow = (ROOT / ".github/workflows/build.yml").read_text()
+        self.assertIn("needs: [checks, workflow-lint]", workflow)
+        self.assertIn('[ "$CHECKS" = success ] && [ "$WORKFLOW_LINT" = success ]', workflow)
+        self.assertIn('sha256sum -c -', workflow)
+        self.assertIn("zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1", workflow)
+        self.assertIn("config: .github/zizmor.yml", workflow)
+        self.assertTrue((ROOT / ".github/zizmor.yml").is_file())
 
 class ModuleTestsTest(unittest.TestCase):
     def test_quick_tests_and_all_run_the_jvm_module_tests(self):
