@@ -49,7 +49,7 @@ jobs:
       # Build everything E2E installs before the emulator boots, then stop Gradle so it does not compete for the CPUs.
       - name: Build E2E APKs
         run: |
-          ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest
+          scripts/check.sh e2e
           scripts/exporter.sh build
           ./gradlew --stop
 

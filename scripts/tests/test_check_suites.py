@@ -102,6 +102,14 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertNotIn("--stacktrace", args)
 
 
+class E2eBuildTest(unittest.TestCase):
+    def test_the_e2e_build_retries_resolution_failures(self):
+        workflow = (ROOT / ".github/workflows/e2e.yml").read_text()
+        script = (ROOT / "scripts/check.sh").read_text()
+        self.assertIn("scripts/check.sh e2e", workflow)
+        self.assertIn("e2e) run_gradle :app:assembleDebug :app:assembleDebugAndroidTest", script)
+
+
 class ConfigurationCacheTest(unittest.TestCase):
     def workflow(self, name: str) -> str:
         return (ROOT / ".github/workflows" / name).read_text()
