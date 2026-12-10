@@ -61,7 +61,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     @Test fun analyticsTabShowsWeeklySummaryAndFifthDestination() {
         val now = System.currentTimeMillis()
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
-        linkBrew("analytics-brew", "robusta", 18.0)
+        linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
         compose.onNodeWithText(text(R.string.analytics_this_week)).assertExists()
@@ -83,7 +83,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     @Test fun aDayWithCoffeeSummarisesTheChartAndCountsTheWeek() {
         val now = System.currentTimeMillis()
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
-        linkBrew("analytics-brew", "robusta", 18.0)
+        linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
         compose.onNode(hasText(text(R.string.tab_analytics)) and isSelectable()).performClick()
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.analytics_caffeine_now)), 5_000)
@@ -109,7 +109,7 @@ class AnalyticsScreenTests : ScreenTestSupport("en", "light") {
     @Test fun navigationBarStaysWhenTheChartLeavesLessThanTheBarToScroll() {
         val now = System.currentTimeMillis()
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("robusta", "Robusta", weightGrams = 250.0, createdAt = now, caffeineMgPerGram = 20)) }
-        linkBrew("analytics-brew", "robusta", 18.0)
+        linkBrew("analytics-brew", "robusta", 18.0, startedAt = now)
         open("press-ramp", 38_300)
         val analyticsTab = hasText(text(R.string.tab_analytics)) and isSelectable()
         compose.onNode(analyticsTab).performClick()

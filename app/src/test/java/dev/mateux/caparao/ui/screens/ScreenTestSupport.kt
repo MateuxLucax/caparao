@@ -1,6 +1,8 @@
 package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.mateux.caparao.ui.theme.LocalWallClock
+import androidx.compose.runtime.CompositionLocalProvider
 import org.junit.experimental.categories.Category
 import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.semantics.getOrNull
@@ -305,12 +307,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         )
         scale.start()
         compose.setContent {
-            AppTheme {
-                App(
-                    factory, scale, onboardingDone, actions, BuildConfig.VERSION_NAME,
-                    ratingBrewId = launchRatingBrewId,
-                    onRatingConsumed = { ratingRequestConsumed = true; launchRatingBrewId = null },
-                )
+            CompositionLocalProvider(LocalWallClock provides { FIXED_NOW }) {
+                AppTheme {
+                    App(
+                        factory, scale, onboardingDone, actions, BuildConfig.VERSION_NAME,
+                        ratingBrewId = launchRatingBrewId,
+                        onRatingConsumed = { ratingRequestConsumed = true; launchRatingBrewId = null },
+                    )
+                }
             }
         }
         play(scale, atMs)
@@ -350,7 +354,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun seedCoffeeBags() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Chocolate", "Red fruit")))
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-2", "Mantiqueira", weightGrams = 10.0, createdAt = now - day))
@@ -378,7 +382,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun openCoffeeBag(withBrew: Boolean = true) {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
         }
@@ -400,10 +404,10 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun clickLast(id: Int) = compose.onAllNodesWithText(text(id)).onLast().performClick()
 
-    protected fun linkBrew(id: String, bagId: String, dose: Double, rating: Int? = null, recipeId: String? = null) = runBlocking {
+    protected fun linkBrew(id: String, bagId: String, dose: Double, rating: Int? = null, recipeId: String? = null, startedAt: Long = FIXED_NOW) = runBlocking {
         db.brews().insertWithSamples(
             BrewEntity(
-                id = id, mode = "FILTER", startedAt = System.currentTimeMillis(), durationMs = 60_000, doseGrams = dose,
+                id = id, mode = "FILTER", startedAt = startedAt, durationMs = 60_000, doseGrams = dose,
                 yieldGrams = 250.0, timeToFirstDropMs = null, flowAvg = 1.0, flowPeak = 2.0, interrupted = false,
                 syncedAt = null, coffee = null, rating = rating, bagId = bagId, recipeId = recipeId,
             ),
@@ -542,8 +546,9 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         BrewSample(s * 1000, weight, water * 6 * f * (1 - f) / (durationMs / 1000.0))
     }
 
-    private companion object {
+    protected companion object {
         const val BREWED_AT = 1_791_793_800_000L
+        const val FIXED_NOW = BREWED_AT
 
     }
 }
