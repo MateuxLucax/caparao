@@ -11,6 +11,7 @@ from pathlib import Path
 
 LIMIT = 400
 LABEL = "large-ok"
+LAYER_ORDER = ["model", "data", "brew", "sync", "ui", "watch"]
 
 
 def load_pr_lines():
@@ -48,6 +49,12 @@ def summary(files: list[dict], messages: list[str]) -> str:
         key=lambda row: (-row[1], row[0]),
     )
     out = ["### PR size", "", *messages, ""]
+    layers = PR_LINES.layer_lines(files)
+    if layers:
+        ordered = sorted(layers, key=lambda name: LAYER_ORDER.index(name) if name in LAYER_ORDER else len(LAYER_ORDER))
+        if len(ordered) > 1:
+            out += [f"warning: this PR touches {len(ordered)} layers ({', '.join(ordered)}); prefer one layer per PR.", ""]
+        out += ["| Layer | Lines |", "| --- | ---: |", *[f"| {name} | {layers[name]} |" for name in ordered], ""]
     if counted:
         out += ["| Production file | Lines |", "| --- | ---: |", *[f"| `{path}` | {count} |" for path, count in counted]]
     else:

@@ -64,6 +64,21 @@ class PrSizeCheckTest(unittest.TestCase):
         self.assertLess(report.index(CODE), report.index("scripts/check.sh"))
         self.assertNotIn("README.md", report)
 
+    def test_one_layer_gets_a_table_and_no_warning(self):
+        report = checker.summary([lines(30)], ["ok"])
+        self.assertIn("| brew | 30 |", report)
+        self.assertNotIn("layers (", report)
+
+    def test_several_layers_warn_in_layer_order_without_failing(self):
+        files = [lines(10, "app/src/main/java/dev/mateux/caparao/ui/Home.kt"), lines(20), lines(5, "wear/src/main/java/W.kt")]
+        report = checker.summary(files, ["ok"])
+        self.assertIn("warning: this PR touches 3 layers (brew, ui, watch)", report)
+        self.assertLess(report.index("| brew |"), report.index("| ui |"))
+        self.assertTrue(checker.evaluate(files, set())[0])
+
+    def test_no_layer_means_no_layer_table(self):
+        self.assertNotIn("| Layer |", checker.summary([lines(5, "scripts/check.sh")], ["ok"]))
+
     def test_main_writes_the_job_summary_and_fails_over_the_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
             files = Path(tmp) / "files.json"
