@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.semantics.getOrNull
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewPhase
@@ -136,6 +138,7 @@ class ScreenDatabase(
 }
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenTestSupport(protected val lang: String, protected val theme: String) {

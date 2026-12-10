@@ -188,3 +188,15 @@ kotlin {
         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
 }
+
+tasks.register<Test>("jvmUnitTest") {
+    description = "Runs the unit tests that need no Robolectric."
+    group = "verification"
+    val unitTests = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTests.testClassesDirs
+    classpath = unitTests.classpath
+    jvmArgs(unitTests.jvmArgs)
+    javaLauncher.set(unitTests.javaLauncher)
+    useJUnit { excludeCategories("dev.mateux.caparao.RobolectricTest") }
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+}

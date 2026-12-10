@@ -1,5 +1,7 @@
 package dev.mateux.caparao.data.local
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
@@ -15,6 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 class MigrationsTest {

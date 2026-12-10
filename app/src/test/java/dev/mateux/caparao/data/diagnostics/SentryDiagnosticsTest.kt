@@ -1,5 +1,7 @@
 package dev.mateux.caparao.data.diagnostics
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.mateux.caparao.data.exporter.ExporterClient
@@ -29,6 +31,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.IOException
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 class SentryDiagnosticsTest {
