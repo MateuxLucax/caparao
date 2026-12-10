@@ -61,7 +61,7 @@ class ResolutionRetryTest(unittest.TestCase):
             summary = root / "summary.md"
             env = {k: v for k, v in os.environ.items() if k not in ("CI", "GITHUB_STEP_SUMMARY")}
             if ci:
-                env.update(CI="true", GITHUB_STEP_SUMMARY=str(summary))
+                env.update(CI="true", GITHUB_STEP_SUMMARY=str(summary), RESOLUTION_RETRY_DELAY="0")
             result = subprocess.run(["bash", "scripts/check.sh", "lint"], cwd=root, env=env, capture_output=True, text=True)
             calls = int((root / "calls").read_text()) if (root / "calls").exists() else 0
             args = (root / "args1").read_text() if (root / "args1").exists() else ""
@@ -76,6 +76,8 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertIn("Received status code 502", summary)
         self.assertNotIn("--refresh-dependencies", args)
         self.assertIn("--refresh-dependencies", self.retry_args)
+        self.assertIn("--info", self.retry_args)
+        self.assertNotIn("--info", args)
 
     def test_a_missing_pom_is_retried_once(self):
         result, calls, _, summary = self.run_check([(1, POM_NOT_FOUND), (0, "BUILD SUCCESSFUL")])
@@ -100,6 +102,11 @@ class ResolutionRetryTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(calls, 1)
         self.assertNotIn("--stacktrace", args)
+
+
+class RetryDelayTest(unittest.TestCase):
+    def test_the_retry_waits_thirty_seconds_by_default(self):
+        self.assertIn('sleep "${RESOLUTION_RETRY_DELAY:-30}"', (ROOT / "scripts/check.sh").read_text())
 
 
 class E2eBuildTest(unittest.TestCase):
