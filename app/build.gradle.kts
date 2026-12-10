@@ -102,6 +102,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+            it.maxParallelForks = providers.gradleProperty("caparao.testForks").orNull?.toInt() ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
             providers.gradleProperty("screenTests.slowQueryMs").orNull?.let { delay -> it.systemProperty("screenTests.slowQueryMs", delay) }
         }
     }
@@ -199,5 +200,5 @@ tasks.register<Test>("jvmUnitTest") {
     jvmArgs(unitTests.jvmArgs)
     javaLauncher.set(unitTests.javaLauncher)
     useJUnit { excludeCategories("dev.mateux.caparao.RobolectricTest") }
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+    maxParallelForks = unitTests.maxParallelForks
 }
