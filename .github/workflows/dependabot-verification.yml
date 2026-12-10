@@ -1,0 +1,53 @@
+name: Dependabot verification
+
+# Dependabot PRs fail when gradle/verification-metadata.xml lacks the new versions (#742). This job writes the
+# missing entries on the PR's own code, with a read-only token and no secrets, and uploads them as a patch.
+# Dependabot verification apply validates the patch from main and pushes only the safe ones.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-verification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  metadata:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Write verification metadata
+        run: ./gradlew --console=plain --write-verification-metadata pgp,sha256 --export-keys help buildEnvironment
+
+      - name: Save the patch
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p verification
+          git diff -- gradle/verification-metadata.xml gradle/verification-keyring.keys > verification/verification.patch
+          printf '%s\n%s\n' "$PR_NUMBER" "$HEAD_SHA" > verification/pr.txt
+          wc -l verification/verification.patch
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-patch
+          path: verification/
+          retention-days: 3
