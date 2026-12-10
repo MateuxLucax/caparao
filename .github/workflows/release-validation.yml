@@ -29,6 +29,8 @@ jobs:
   build:
     needs: source
     uses: ./.github/workflows/build.yml
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   candidate-tree:
     needs: build
