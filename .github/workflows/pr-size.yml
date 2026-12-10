@@ -1,0 +1,39 @@
+name: pr-size
+
+# Pull requests over 400 production lines fail unless labeled large-ok (#722). pull_request_target runs the base
+# branch's workflow and script, so a PR cannot weaken its own check. It never checks out or runs the PR's code: it
+# reads the changed files from the API and the labels from the event.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    # Dependency bots and release PRs are exempt.
+    if: github.event.pull_request.user.type != 'Bot' && github.event.pull_request.base.ref != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/ci/pr-size-check.py
+            scripts/ci/pr_lines.py
+
+      - name: Check production lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels) }}
+        run: python3 scripts/ci/pr-size-check.py
