@@ -13,6 +13,8 @@ CLOSING = re.compile(r"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+", re.IGNOR
 NOT_APPLICABLE = re.compile(r"\bN/A\b|\bNA\b")
 LINK = re.compile(r"https?://\S+")
 FENCE = re.compile(r"(?P<fence>```|~~~)[^\n]*\n(.*?)(?P=fence)", re.DOTALL)
+CI_SCREENS = re.compile(r"CI screens:\s*https?://\S+", re.IGNORECASE)
+UI_FILE = re.compile(r"/src/main/(.*/ui/|res/(layout|drawable)[^/]*/|res/values[^/]*/strings\.xml$)")
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]+\)|<img\s[^>]*src=|<video\s|https://github\.com/user-attachments/", re.IGNORECASE)
 
 
@@ -61,7 +63,11 @@ def table_rows(text: str) -> list[list[str]]:
     return rows[1:]
 
 
-def check(body: str, required: list[str] | None = None) -> list[str]:
+def touches_ui(files: list[str]) -> bool:
+    return any(UI_FILE.search(name) for name in files)
+
+
+def check(body: str, required: list[str] | None = None, files: list[str] | None = None) -> list[str]:
     required = template_sections() if required is None else required
     body = re.sub(r"(?m)^\s*Closes #<n>\s*$", "", strip_comments(body.replace("\r\n", "\n")))
     found = sections(body)
@@ -88,7 +94,14 @@ def check(body: str, required: list[str] | None = None) -> list[str]:
 
     shots = found.get("Screenshots", "")
     if "Screenshots" in found:
-        if not NOT_APPLICABLE.search(shots) and not IMAGE.search(shots):
+        if touches_ui(files or []):
+            manual = IMAGE.search(shots) and re.search(r"\bpt-BR\b", shots, re.IGNORECASE) and re.search(r"\bdark\b", shots, re.IGNORECASE)
+            if not CI_SCREENS.search(shots) and not manual:
+                problems.append(
+                    "## Screenshots: this PR changes the UI; add \"CI screens: <link to the Screens comment>\", "
+                    "or attach screens labeled with pt-BR and dark next to English and light"
+                )
+        elif not NOT_APPLICABLE.search(shots) and not IMAGE.search(shots):
             problems.append("## Screenshots: add before/after screens, or write N/A when nothing is visible")
 
     scope = found.get("Out of scope", "")
@@ -103,7 +116,8 @@ def check(body: str, required: list[str] | None = None) -> list[str]:
 
 def main(argv: list[str]) -> int:
     body = Path(argv[1]).read_text(encoding="utf-8") if len(argv) > 1 else os.environ.get("PR_BODY", "")
-    problems = check(body)
+    files = [name for name in os.environ.get("PR_FILES", "").splitlines() if name.strip()]
+    problems = check(body, files=files)
     for problem in problems:
         print(problem)
     if problems:
