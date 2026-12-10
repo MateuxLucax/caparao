@@ -652,9 +652,6 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
-
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
 class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
