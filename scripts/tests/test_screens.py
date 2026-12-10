@@ -17,6 +17,7 @@ class ScreensScriptTest(unittest.TestCase):
     def test_it_runs_only_capture_tests_with_the_screens_property(self):
         text = SCRIPT.read_text()
         self.assertIn("-Pscreens", text)
+        self.assertIn(":app:testDebugUnitTest --rerun", text)
         self.assertIn("--tests '*CaptureTest'", text)
         self.assertIn('"-Proborazzi.test.$mode=true"', text)
 

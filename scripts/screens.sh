@@ -10,5 +10,5 @@ case "${1:-}" in
 esac
 
 if [ "$mode" = record ]; then rm -rf app/build/screens; fi
-./gradlew --console=plain :app:testDebugUnitTest -Pscreens "-Proborazzi.test.$mode=true" --tests '*CaptureTest'
+./gradlew --console=plain :app:testDebugUnitTest --rerun -Pscreens "-Proborazzi.test.$mode=true" --tests '*CaptureTest'
 find app/build/screens -name '*.png' ! -name '*_compare.png' ! -name '*_actual.png' | sort
