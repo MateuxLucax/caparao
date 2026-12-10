@@ -1,6 +1,10 @@
 
+import os
 import pathlib
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 
@@ -22,6 +26,76 @@ class CheckSuitesTest(unittest.TestCase):
         tasks = lambda branch: set(re.findall(r":[\w]+(?::[\w]+)+", branches[branch]))
         self.assertEqual({"tests", "lint", "build"}, set(suites))
         self.assertEqual(tasks("all"), set().union(*(tasks(suite) for suite in suites)))
+
+
+PLUGIN_NOT_FOUND = """* What went wrong:
+Plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.5.0', apply: false] was not found in any of the following sources:
+- Plugin Repositories (could not resolve plugin artifact 'org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin:2.5.0')
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET 'https://plugins.gradle.org/m2/x.pom'. Received status code 502 from server: Bad Gateway
+"""
+POM_NOT_FOUND = """* What went wrong:
+Could not resolve all files for configuration ':app:debugRuntimeClasspath'.
+> Could not find androidx.core:core:1.17.0.
+  Required by: project :app
+Could not find androidx.core-1.17.0.pom
+"""
+COMPILE_ERROR = "e: file:///app/src/main/java/A.kt:3:1 Unresolved reference 'x'.\n"
+
+
+class ResolutionRetryTest(unittest.TestCase):
+    def run_check(self, outputs: list[tuple[int, str]], ci: bool = True):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "scripts").mkdir()
+            shutil.copy(ROOT / "scripts/check.sh", root / "scripts/check.sh")
+            for i, (status, text) in enumerate(outputs, start=1):
+                (root / f"out{i}").write_text(text)
+                (root / f"status{i}").write_text(str(status))
+            (root / "gradlew").write_text(
+                "#!/usr/bin/env bash\n"
+                "n=$(( $(cat calls 2>/dev/null || echo 0) + 1 )); echo $n > calls; echo \"$@\" > args$n\n"
+                "cat out$n; exit $(cat status$n)\n"
+            )
+            (root / "gradlew").chmod(0o755)
+            summary = root / "summary.md"
+            env = {k: v for k, v in os.environ.items() if k not in ("CI", "GITHUB_STEP_SUMMARY")}
+            if ci:
+                env.update(CI="true", GITHUB_STEP_SUMMARY=str(summary))
+            result = subprocess.run(["bash", "scripts/check.sh", "lint"], cwd=root, env=env, capture_output=True, text=True)
+            calls = int((root / "calls").read_text()) if (root / "calls").exists() else 0
+            args = (root / "args1").read_text() if (root / "args1").exists() else ""
+            return result, calls, args, summary.read_text() if summary.exists() else ""
+
+    def test_a_missing_plugin_is_retried_once_and_its_cause_reported(self):
+        result, calls, args, summary = self.run_check([(1, PLUGIN_NOT_FOUND), (0, "BUILD SUCCESSFUL")])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, 2)
+        self.assertIn("--stacktrace", args)
+        self.assertIn("Received status code 502", summary)
+
+    def test_a_missing_pom_is_retried_once(self):
+        result, calls, _, summary = self.run_check([(1, POM_NOT_FOUND), (0, "BUILD SUCCESSFUL")])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, 2)
+        self.assertIn("Could not find androidx.core-1.17.0.pom", summary)
+
+    def test_a_second_resolution_failure_stays_red(self):
+        result, calls, _, summary = self.run_check([(1, PLUGIN_NOT_FOUND), (1, PLUGIN_NOT_FOUND)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, 2)
+        self.assertIn("attempt 2", summary)
+
+    def test_other_failures_are_never_retried(self):
+        result, calls, _, summary = self.run_check([(1, COMPILE_ERROR), (0, "BUILD SUCCESSFUL")])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, 1)
+        self.assertEqual(summary, "")
+
+    def test_local_runs_do_not_retry_or_add_stacktrace(self):
+        result, calls, args, _ = self.run_check([(1, PLUGIN_NOT_FOUND), (0, "BUILD SUCCESSFUL")], ci=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, 1)
+        self.assertNotIn("--stacktrace", args)
 
 
 if __name__ == "__main__":
