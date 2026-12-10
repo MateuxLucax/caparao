@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = REPO_ROOT / "scripts" / "tests" / "fixtures" / "release-audit"
 SPEC = importlib.util.spec_from_file_location("release_audit", REPO_ROOT / "scripts" / "ci" / "release-audit.py")
 audit = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = audit
 SPEC.loader.exec_module(audit)
 
 
