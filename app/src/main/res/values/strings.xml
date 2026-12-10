@@ -197,11 +197,8 @@
     <string name="label_water">Water</string>
     <string name="label_time">Time</string>
     <string name="label_ratio">Ratio</string>
-    <string name="label_flow">Flow</string>
     <string name="label_flow_avg">Avg flow</string>
-    <string name="label_first_drop">First drop</string>
     <string name="ratio_value">1:%1$s</string>
-    <string name="target_ratio_value">Target 1:%1$s</string>
     <string name="home_scale_eyebrow">Scale</string>
     <string name="home_scale_searching">Looking for the scale…</string>
     <string name="home_scale_searching_hint">Turn on the Dot and keep it near the phone.</string>
@@ -220,8 +217,6 @@
     <string name="local_only">Only on this phone</string>
     <string name="synced_at">Synced %1$s</string>
     <string name="delete">Delete</string>
-    <string name="brew_detail_weight">Weight</string>
-    <string name="brew_detail_flow">Flow</string>
     <string name="brew_chart_origin">Curve from the first drop</string>
     <string name="delete_brew_title">Delete this brew?</string>
     <string name="cancel">Cancel</string>
@@ -262,7 +257,6 @@
 
     <string name="tab_recipes">Recipes</string>
     <string name="coffee_caffeine">Caffeine (mg per gram)</string>
-    <string name="coffee_caffeine_hint">Estimate for this coffee. Use 10 mg/g for arabica and about 20 mg/g for robusta.</string>
     <string name="analytics_today_eyebrow">Today · now %1$s</string>
     <string name="analytics_caffeine_now">Caffeine now</string>
     <string name="analytics_caffeine_short">Caffeine</string>
@@ -283,7 +277,6 @@
     <string name="recipe_not_brewed">Not brewed yet</string>
     <string name="recipe_brew">Brew</string>
     <string name="new_recipe">New recipe</string>
-    <string name="edit_recipe">Edit recipe</string>
     <string name="no_recipes_title">No recipes yet.</string>
     <string name="recipe_summary_filter">%1$s g · 1:%2$s · %3$s g of water</string>
     <string name="recipe_summary_espresso">%1$s g → %2$s g · %3$s–%4$s s</string>
@@ -303,8 +296,6 @@
     <string name="unit_seconds" translatable="false">s</string>
     <string name="unit_celsius" translatable="false">°C</string>
     <string name="method_other">Other</string>
-    <string name="recipe_water">Water</string>
-    <string name="recipe_yield">Yield</string>
     <string name="recipe_temp_short">Temperature</string>
     <string name="recipe_ideal_time">Ideal time</string>
     <string name="recipe_shot_time">Shot time</string>
@@ -362,7 +353,6 @@
     <string name="guide_ahead">%1$d s ahead</string>
     <string name="guide_behind">%1$d s behind</string>
     <string name="guide_over">%1$s g past the target</string>
-    <string name="guide_flow">Flow %1$s g/s</string>
     <string name="guide_drawdown">Let it drain</string>
     <string name="guide_drawdown_text">Tap Done when the dripper is empty, or lift it.</string>
     <string name="drain_time_ideal_range">Ideal: %1$s–%2$s</string>
@@ -484,7 +474,6 @@
     <string name="coffee_add">Add coffee</string>
     <string name="coffee_section">Coffee</string>
     <string name="coffee_package_section">Bag</string>
-    <string name="coffee_notes_section">Notes</string>
     <string name="coffee_edit">Edit coffee</string>
     <string name="coffee_read_label">Scan label</string>
     <string name="coffee_label_review">From the label</string>
@@ -663,7 +652,6 @@
         <item quantity="one">Roasted %1$d day ago</item>
         <item quantity="other">Roasted %1$d days ago</item>
     </plurals>
-    <string name="coffee_step_optional">Optional</string>
     <string name="coffee_step_bag_title">About the bag</string>
     <string name="coffee_step_tasting_title">How does it taste?</string>
     <string name="coffee_step_tasting">Tasting</string>
@@ -690,4 +678,10 @@
     <string name="time_minute">Minute</string>
     <string name="settings_grayscale_chrome">Grayscale brew screen</string>
     <string name="settings_grayscale_chrome_text">Debug only. Only the liquid, the curve and the timer keep the mode colour.</string>
+    <string name="widget_empty_caffeine" translatable="false">0 mg</string>
+    <string name="widget_preview_caffeine" translatable="false">83 mg</string>
+    <string name="widget_preview_caffeine_limit" translatable="false">70 mg</string>
+    <string name="widget_preview_dose_drop" translatable="false">↓ 16 g</string>
+    <string name="widget_preview_dose" translatable="false">33 g</string>
+    <string name="widget_preview_week_count" translatable="false">12</string>
 </resources>
