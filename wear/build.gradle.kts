@@ -66,7 +66,7 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
-        disable += setOf("GradleDependency", "NewerVersionAvailable")
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
         baseline = file("lint-baseline.xml")
     }
 }
