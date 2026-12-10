@@ -26,6 +26,10 @@ decisions and work tracking.
   sync → ui. A Room schema change carries its migration and migration test in the same PR. Split a large issue into
   sub-issues linked with "Depends on #n". Use `large-ok` only for mechanical changes such as renames and moves, with
   the reason in the PR.
+- Review a PR over 200 production lines against the checklist the size check prints: every acceptance box met, tests
+  cover the new behavior, no import against `LayerDependencyTest`, frozen items, the upload contract and the schema
+  untouched or migrated and tested, and both locales' strings and screens. Merge it alone, after reading the diff in
+  layer order, and leave the checklist on a `large-ok` PR with `gh pr review --comment`.
 - When a batch of PRs has merged, open a PR that updates the README to the new behavior, linked to the issues it
   documents.
 - Before a release, audit every merged PR in the batch against its issue's acceptance criteria (both locales'

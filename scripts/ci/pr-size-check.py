@@ -11,6 +11,14 @@ from pathlib import Path
 
 LIMIT = 400
 LABEL = "large-ok"
+REVIEW_FROM = 200
+CHECKLIST = [
+    "Every acceptance box in the closed issue is met.",
+    "Tests cover the new behavior.",
+    "No new import breaks LayerDependencyTest's model ← data ← brew ← sync ← ui order.",
+    "Frozen items, the upload contract and the Room schema are untouched, or migrated and tested.",
+    "Strings and screens exist in English and pt-BR.",
+]
 LAYER_ORDER = ["model", "data", "brew", "sync", "ui", "watch"]
 
 
@@ -55,6 +63,13 @@ def summary(files: list[dict], messages: list[str]) -> str:
         if len(ordered) > 1:
             out += [f"warning: this PR touches {len(ordered)} layers ({', '.join(ordered)}); prefer one layer per PR.", ""]
         out += ["| Layer | Lines |", "| --- | ---: |", *[f"| {name} | {layers[name]} |" for name in ordered], ""]
+    if PR_LINES.production_lines(files) > REVIEW_FROM:
+        out += [
+            f"#### Review checklist (over {REVIEW_FROM} production lines: merge alone, read the diff in layer order)",
+            "",
+            *[f"- [ ] {item}" for item in CHECKLIST],
+            "",
+        ]
     if counted:
         out += ["| Production file | Lines |", "| --- | ---: |", *[f"| `{path}` | {count} |" for path, count in counted]]
     else:
