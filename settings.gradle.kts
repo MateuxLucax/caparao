@@ -37,6 +37,7 @@ dependencyResolutionManagement {
 rootProject.name = "caparao"
 include(":app")
 include(":model")
+include(":brew")
 include(":wear")
 include(":wearlink")
 include(":baselineprofile")

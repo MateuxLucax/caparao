@@ -151,5 +151,13 @@ class ConfigurationCacheTest(unittest.TestCase):
             self.assertIn("--no-configuration-cache", line)
 
 
+class ModuleTestsTest(unittest.TestCase):
+    def test_quick_tests_and_all_run_the_jvm_module_tests(self):
+        script = (ROOT / "scripts/check.sh").read_text()
+        for suite in ("quick)", "tests)", "all)"):
+            body = script.split(f"  {suite}", 1)[1].split(";;", 1)[0]
+            self.assertIn(":model:test :brew:test", body, suite)
+
+
 if __name__ == "__main__":
     unittest.main()

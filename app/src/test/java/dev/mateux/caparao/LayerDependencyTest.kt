@@ -164,7 +164,7 @@ class LayerDependencyTest {
             name.takeIf { contextParameter.containsMatchIn(parameters) }
         }.toList()
 
-    private val sourceRoots = listOf("src/main/java", "../model/src/main/kotlin")
+    private val sourceRoots = listOf("src/main/java", "../model/src/main/kotlin", "../brew/src/main/kotlin")
 
     private fun sources(): List<Triple<String, String, List<String>>> = sourceRoots.flatMap { sourceRoot ->
         val root = File("$sourceRoot/" + base.replace('.', '/'))
