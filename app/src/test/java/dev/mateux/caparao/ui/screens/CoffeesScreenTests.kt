@@ -188,7 +188,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
         compose.onNodeWithTag("coffee-save-now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "Quick coffee" } }
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "Quick coffee" } }
         val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "Quick coffee" }
         assertEquals("Torra Alta", saved.roaster)
         assertEquals(250.0, saved.weightGrams, 0.0)
@@ -315,7 +315,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("Floral").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithTag("coffee-save-now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "New coffee" } }
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "New coffee" } }
         val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "New coffee" }
         assertEquals("Café Aurora", saved.roaster)
         assertEquals(text(R.string.coffee_variety_topazio), saved.variety)
@@ -511,7 +511,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         clickLast(R.string.save)
         waitFor(R.string.coffee_open_another_bag)
         compose.waitUntilDoesNotExist(hasTestTag("coffee-bag-editor"), 5_000)
-        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().size } > 1 }
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().size } > 1 }
         val newBag = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().single { it.id != "bag-1" } }
         val copied = runBlocking { BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).get(newBag.id, recipe.id) }
         assertEquals(18, copied?.grind)
