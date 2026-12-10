@@ -22,6 +22,10 @@ decisions and work tracking.
   `gh issue create`; start from `.github/ISSUE_TEMPLATE/work.md`. A screen checkbox asks for both locales. Only the
   auditor ticks the boxes.
 - Open PRs for the user to review. Never merge them.
+- Slice work into PRs of at most 400 production lines that touch one layer, in layer order model → data → brew →
+  sync → ui. A Room schema change carries its migration and migration test in the same PR. Split a large issue into
+  sub-issues linked with "Depends on #n". Use `large-ok` only for mechanical changes such as renames and moves, with
+  the reason in the PR.
 - When a batch of PRs has merged, open a PR that updates the README to the new behavior, linked to the issues it
   documents.
 - Before a release, audit every merged PR in the batch against its issue's acceptance criteria (both locales'
