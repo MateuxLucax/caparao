@@ -82,5 +82,23 @@ class ReleaseAuditTest(unittest.TestCase):
         self.assertTrue(audit.render(clean).endswith("✅ No open gaps."))
 
 
+    def test_the_batch_is_the_merged_pull_requests_in_the_log(self):
+        log = "Merge pull request #794 from o/ci/rate\nMerge pull request #791 from o/fix/x\nMerge branch 'main' into y\nMerge pull request #794 from o/again\n"
+        self.assertEqual([791, 794], audit.batch(log))
+
+    def test_the_release_scenario_passes_without_gaps(self):
+        clean = [self.rows[1], self.rows[17]]
+        self.assertEqual("✅ No open gaps in 2 pull request(s)", audit.scenario(clean))
+
+    def test_the_release_scenario_fails_with_the_gap_count(self):
+        self.assertEqual("❌ 1 pull request(s) with open gaps", audit.scenario([self.rows[1], self.rows[2]]))
+
+    def test_the_release_scenario_status_passes_the_template_check(self):
+        status = audit.scenario([self.rows[1], self.rows[2]])
+        self.assertTrue(any(mark in status for mark in audit.TEMPLATE_CHECK.STATUSES))
+
+    def test_an_empty_batch_has_no_gaps(self):
+        self.assertEqual("✅ No open gaps in 0 pull request(s)", audit.scenario([]))
+
 if __name__ == "__main__":
     unittest.main()
