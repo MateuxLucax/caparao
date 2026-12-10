@@ -32,8 +32,13 @@ data class CaffeineEstimate(
     val nowHour: Double = 0.0, val bedtimeHour: Double = 23.0,
 )
 
-class AnalyticsViewModel(repository: BrewRepository, bags: kotlinx.coroutines.flow.Flow<List<CoffeeBag>>, private val prefs: AnalyticsPrefs) : ViewModel() {
-    val state: StateFlow<AnalyticsState> = combine(repository.brews, bags) { brews, coffeeBags -> summarize(brews, coffeeBags, bedtimeMinutes = prefs.bedtimeMinutes) }
+class AnalyticsViewModel(
+    repository: BrewRepository,
+    bags: kotlinx.coroutines.flow.Flow<List<CoffeeBag>>,
+    private val prefs: AnalyticsPrefs,
+    private val wallClock: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+    val state: StateFlow<AnalyticsState> = combine(repository.brews, bags) { brews, coffeeBags -> summarize(brews, coffeeBags, now = Instant.ofEpochMilli(wallClock()), bedtimeMinutes = prefs.bedtimeMinutes) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsState())
 
     companion object {
