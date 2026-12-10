@@ -29,14 +29,15 @@ run_gradle() {
     ./gradlew --console=plain "$@"
     return
   fi
-  local log status attempt
+  local log status attempt refresh=()
   log=$(mktemp)
   for attempt in 1 2; do
     status=0
-    ./gradlew --console=plain --stacktrace "$@" 2>&1 | tee "$log" || status=$?
+    ./gradlew --console=plain --stacktrace "${refresh[@]}" "$@" 2>&1 | tee "$log" || status=$?
     [ "$status" -eq 0 ] && break
     grep -qE "$RESOLUTION_FAILURE" "$log" || break
     report_resolution_failure "$log" "$attempt"
+    refresh=(--refresh-dependencies)
   done
   rm -f "$log"
   return "$status"
