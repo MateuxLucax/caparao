@@ -37,7 +37,8 @@ run_gradle() {
     [ "$status" -eq 0 ] && break
     grep -qE "$RESOLUTION_FAILURE" "$log" || break
     report_resolution_failure "$log" "$attempt"
-    refresh=(--refresh-dependencies)
+    refresh=(--refresh-dependencies --info)
+    sleep "${RESOLUTION_RETRY_DELAY:-30}"
   done
   rm -f "$log"
   return "$status"
