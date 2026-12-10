@@ -1,0 +1,37 @@
+name: Metrics
+
+# Weekly delivery metrics (#721): scripts/metrics.py reads pull requests, runs and release PRs through gh and keeps
+# one pinned "Delivery metrics" issue up to date.
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: metrics
+  cancel-in-progress: false
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/metrics.py
+            scripts/ci/pr_lines.py
+
+      - name: Publish delivery metrics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/metrics.py --publish >> "$GITHUB_STEP_SUMMARY"
