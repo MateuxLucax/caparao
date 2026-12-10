@@ -3,6 +3,11 @@ rules:
     ignore:
       # Assigns the owner through the API only; it never checks out or runs pull request code.
       - assign.yml
-      # Reads the pull request body and file list through the API and runs scripts from the base branch only.
+      # Read the pull request body and file list through the API and run scripts from the base branch only.
       - pr-template.yml
       - pr-size.yml
+      # Runs main's verification-delta.py on the uploaded patch and never runs Gradle or Dependabot's code (#742).
+      - dependabot-verification-apply.yml
+  self-repository:
+    # Local reusable workflows keep the ./ path that GitHub's documentation and actionlint understand.
+    disable: true
