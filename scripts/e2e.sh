@@ -45,13 +45,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-scripts/exporter.sh build
+if [ "${E2E_PREBUILT:-0}" != 1 ]; then scripts/exporter.sh build; fi
 AUTH_TOKEN="$token" EXPORTER_PORT="$port" scripts/exporter.sh start "$tmp" &
 pid=$!
 for _ in $(seq 1 50); do curl -fs "http://127.0.0.1:$port/healthz" >/dev/null && break; sleep 0.2; done
 curl -fs "http://127.0.0.1:$port/healthz" >/dev/null || { echo "exporter did not become ready" >&2; cat "$tmp/server.log" >&2; exit 1; }
 
-./gradlew --console=plain -q assembleDebug assembleDebugAndroidTest
+if [ "${E2E_PREBUILT:-0}" != 1 ]; then ./gradlew --console=plain -q :app:assembleDebug :app:assembleDebugAndroidTest; fi
 "$adb" install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
 "$adb" shell pm grant "$app" android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null || true
