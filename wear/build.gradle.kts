@@ -72,6 +72,7 @@ android {
 }
 
 dependencies {
+    lintChecks(libs.compose.lint.checks)
     implementation(project(":wearlink"))
     implementation(libs.activity.compose)
     implementation(platform(libs.compose.bom))

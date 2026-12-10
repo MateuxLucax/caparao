@@ -247,7 +247,7 @@ private fun BrewFacts(brew: Brew, locale: java.util.Locale) {
 }
 
 @Composable
-private fun Fact(label: Int, value: String, modifier: Modifier) {
+private fun Fact(label: Int, value: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     LabeledValue(
         stringResource(label),

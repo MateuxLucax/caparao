@@ -11,6 +11,9 @@ SPEC = importlib.util.spec_from_file_location("pr_template_check", REPO_ROOT / "
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 
+IMAGES = '| <img src="https://github.com/user-attachments/assets/a" /> | <img src="https://github.com/user-attachments/assets/b" /> |'
+UI_FILES = ["app/src/main/java/dev/mateux/caparao/ui/home/HomeScreen.kt", "app/src/main/res/layout/widget_week.xml"]
+
 FILLED = """## Objective
 
 Show one clock on the French press steep screen.
@@ -64,6 +67,33 @@ class PrTemplateCheckTest(unittest.TestCase):
     def test_screenshots_accept_not_applicable(self) -> None:
         body = FILLED.replace('| <img src="https://github.com/user-attachments/assets/a" /> | <img src="https://github.com/user-attachments/assets/b" /> |', "| N/A | N/A |")
         self.assertEqual([], checker.check(body))
+
+    def test_ui_pull_request_accepts_the_ci_screens_link(self) -> None:
+        body = FILLED.replace(IMAGES, "CI screens: https://github.com/o/r/pull/1#issuecomment-2")
+        self.assertEqual([], checker.check(body, files=UI_FILES))
+
+    def test_ui_pull_request_accepts_images_labeled_pt_br_and_dark(self) -> None:
+        body = FILLED.replace(IMAGES, IMAGES + "\n\nEN light | pt-BR dark")
+        self.assertEqual([], checker.check(body, files=UI_FILES))
+
+    def test_ui_pull_request_without_pt_br_or_dark_fails(self) -> None:
+        for label in ("EN light | pt-BR light", "EN light | EN dark"):
+            body = FILLED.replace(IMAGES, IMAGES + "\n\n" + label)
+            self.assertTrue(any("changes the UI" in p for p in checker.check(body, files=UI_FILES)), label)
+
+    def test_ui_pull_request_cannot_write_not_applicable(self) -> None:
+        body = FILLED.replace(IMAGES, "| N/A | N/A |")
+        self.assertTrue(any("changes the UI" in p for p in checker.check(body, files=UI_FILES)))
+
+    def test_non_ui_pull_request_keeps_not_applicable(self) -> None:
+        body = FILLED.replace(IMAGES, "| N/A | N/A |")
+        self.assertEqual([], checker.check(body, files=["scripts/check.sh", "app/src/main/java/dev/mateux/caparao/data/Db.kt"]))
+
+    def test_ui_paths(self) -> None:
+        for name in UI_FILES + ["app/src/main/res/drawable-night/x.xml", "app/src/main/res/values-pt-rBR/strings.xml"]:
+            self.assertTrue(checker.touches_ui([name]), name)
+        for name in ("app/src/main/res/values/colors.xml", "app/src/test/java/dev/mateux/caparao/ui/screens/ScreensCaptureTest.kt"):
+            self.assertFalse(checker.touches_ui([name]), name)
 
     def test_screenshots_need_an_image_or_not_applicable(self) -> None:
         body = FILLED.replace('| <img src="https://github.com/user-attachments/assets/a" /> | <img src="https://github.com/user-attachments/assets/b" /> |', "| | |")

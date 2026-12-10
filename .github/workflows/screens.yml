@@ -1,0 +1,117 @@
+name: Screens
+
+# Renders the Roborazzi captures (#774). main records the reference for each commit that can change a screen; a pull
+# request compares its merge result with that reference. This workflow only reads: screens-comment.yml publishes the
+# result from the base branch with write access. It is not a required check.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "model/**"
+      - "brew/**"
+      - "gradle/libs.versions.toml"
+      - "scripts/screens.sh"
+      - ".github/workflows/screens.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "model/**"
+      - "brew/**"
+      - "gradle/libs.versions.toml"
+      - "scripts/screens.sh"
+      - ".github/workflows/screens.yml"
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Reads main's reference artifact.
+      actions: read
+    env:
+      SCREENS_PATHS: app model brew gradle/libs.versions.toml scripts/screens.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Record the reference
+        if: github.event_name == 'push'
+        run: scripts/screens.sh record
+
+      - name: Upload the reference
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-${{ github.sha }}
+          path: app/build/screens
+          retention-days: 30
+
+      # The newest main commit at or below the base that touched a rendering path has a recorded reference, unless
+      # it expired or predates this workflow: then the reference is recorded from that commit in a worktree.
+      - name: Fetch the reference
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          # shellcheck disable=SC2086
+          ref=$(git log -1 --format=%H "$BASE_SHA" -- $SCREENS_PATHS)
+          echo "Reference commit: $ref"
+          run_id=$(gh api "repos/$REPO/actions/artifacts?name=screens-$ref&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id' | head -n 1)
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --repo "$REPO" -n "screens-$ref" -D app/build/screens
+          else
+            echo "No reference artifact for $ref; recording it."
+            git worktree add -q "$RUNNER_TEMP/reference" "$ref"
+            (cd "$RUNNER_TEMP/reference" && scripts/screens.sh record)
+            mkdir -p app/build
+            cp -r "$RUNNER_TEMP/reference/app/build/screens" app/build/screens
+          fi
+
+      - name: Compare
+        if: github.event_name == 'pull_request'
+        run: scripts/screens.sh compare
+
+      - name: Collect
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 scripts/ci/screens-comment.py collect app/build/test-results/roborazzi/debug/results-summary.json screens-pr
+          echo "$PR_NUMBER" > screens-pr/pr-number
+
+      - name: Upload the comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-pr
+          path: screens-pr
+          retention-days: 7
