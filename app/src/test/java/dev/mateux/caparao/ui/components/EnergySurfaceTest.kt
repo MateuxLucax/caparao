@@ -8,6 +8,7 @@ import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.brew.BrewUiState
+import dev.mateux.caparao.ui.home.HOME_HAZE_STRENGTH
 import dev.mateux.caparao.ui.theme.Palette
 import dev.mateux.caparao.ui.theme.colorScheme
 import dev.mateux.caparao.ui.theme.energyHues
@@ -23,6 +24,16 @@ class EnergySurfaceTest {
         assertEquals(g.targetY, g.y(36.0), 0.01f)
         assertTrue(g.y(18.0) < g.zeroY && g.y(18.0) > g.targetY)
         assertTrue(g.y(500.0) > 0f)
+    }
+
+    @Test
+    fun theHomeHazeIsFaintAndBreathesFasterWhileConnecting() {
+        val times = (0..2_000).map { it / 100f }
+        val thinkPeak = times.maxOf { hazeBreath(HazeState.THINK, it) }
+        assertTrue(HOME_HAZE_STRENGTH * thinkPeak < thinkPeak / 2)
+        fun peaks(state: HazeState) = times.windowed(3).count { (a, b, c) -> hazeBreath(state, b) > hazeBreath(state, a) && hazeBreath(state, b) >= hazeBreath(state, c) }
+        assertTrue(peaks(HazeState.THINK) > peaks(HazeState.IDLE))
+        assertEquals(hazeBreath(HazeState.DONE, 0f), hazeBreath(HazeState.DONE, 7f), 0f)
     }
 
     @Test
