@@ -26,7 +26,7 @@ Closes #<n>
 
 ## Screenshots
 
-<!-- Link the CI screens comment, or attach en and pt-BR, light and dark: "CI screens: <link to the Screens comment>".
+<!-- Link the CI screens comment, or attach EN and pt-BR, light and dark: "CI screens: <link to the Screens comment>".
      Pull requests that touch ui/, res/layout*, res/drawable* or strings.xml need one of the two.
      Write "N/A" for other changes with nothing to show.
      UI work: link the originating issue's Excalidraw source and export here; they are planning, not screenshot evidence. -->

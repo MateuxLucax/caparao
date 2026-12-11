@@ -131,6 +131,6 @@ jobs:
           git fetch -q --depth 1 origin ci-screens || { echo "No ci-screens branch"; exit 0; }
           git checkout -q FETCH_HEAD -- .
           [ -d "screens/pr-$NUMBER" ] || { echo "Nothing to delete for #$NUMBER"; exit 0; }
-          git rm -r -q "screens/pr-$NUMBER"
+          git rm -r -q -f "screens/pr-$NUMBER"
           commit=$(git commit-tree "$(git write-tree)" -m "Remove screens for #$NUMBER")
           git push -q -f origin "$commit:refs/heads/ci-screens"

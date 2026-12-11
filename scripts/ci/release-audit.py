@@ -16,7 +16,7 @@ OK = "✅"
 NONE = "—"
 WAIVER = "audit-ok"
 UI_FILE = re.compile(r"/src/main/(?:(?:java|kotlin)/.*/ui/|res/layout[^/]*/|res/drawable[^/]*/|res/values[^/]*/strings\.xml$)")
-CI_SCREENS = re.compile(r"CI screens:\s*\S+", re.IGNORECASE)
+CI_SCREENS = re.compile(r"CI screens:\s*(\S+)", re.IGNORECASE)
 ENGLISH_MARK = re.compile(r"\bEN\b|\bEnglish\b")
 PORTUGUESE_MARK = re.compile(r"\bpt-BR\b", re.IGNORECASE)
 SKIPPED = ("⏭️", "⏭")
@@ -86,12 +86,26 @@ def skipped_column(body: str) -> str:
 def screens_column(pr: dict) -> tuple[str, bool]:
     if not any(UI_FILE.search(path) for path in paths(pr)):
         return NONE, False
-    shots = TEMPLATE_CHECK.sections(TEMPLATE_CHECK.strip_comments(pr.get("body") or "")).get("Screenshots", "")
+    shots = screenshots(pr)
     if CI_SCREENS.search(shots):
         return f"{OK} CI", False
     if ENGLISH_MARK.search(shots) and PORTUGUESE_MARK.search(shots):
         return f"{OK} EN, pt-BR", False
     return f"{GAP} missing EN or pt-BR", True
+
+
+def screenshots(pr: dict) -> str:
+    return TEMPLATE_CHECK.sections(TEMPLATE_CHECK.strip_comments(pr.get("body") or "")).get("Screenshots", "")
+
+
+def batch_screens(prs: list[dict]) -> str:
+    lines = []
+    for pr in sorted(prs, key=lambda item: item["number"]):
+        if not any(UI_FILE.search(path) for path in paths(pr)):
+            continue
+        link = CI_SCREENS.search(screenshots(pr))
+        lines.append(f"- #{pr['number']}: CI screens: {link.group(1)}" if link else f"- #{pr['number']}: screenshots in the pull request")
+    return "\n".join(lines) if lines else "N/A"
 
 
 def migration_column(pr: dict) -> tuple[str, bool]:
@@ -236,13 +250,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("prs", nargs="*", type=int)
     parser.add_argument("--git-range", help="audit the pull requests merged into this range, such as origin/release..HEAD")
     parser.add_argument("--scenario-out", type=Path, help="write the release scenario's status cell to this file")
+    parser.add_argument("--screens-out", type=Path, help="write the batch's CI screens links to this file")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a gap is open")
     args = parser.parse_args(argv[1:])
     numbers = sorted(set(args.prs) | set(batch(git_log(args.git_range)) if args.git_range else set()))
     if not numbers and not args.git_range:
         parser.error("give pull request numbers or --git-range")
-    found = rows(*fetch(numbers)) if numbers else []
+    prs, issues = fetch(numbers) if numbers else ([], {})
+    found = rows(prs, issues)
     print(render(found))
+    if args.screens_out:
+        args.screens_out.write_text(batch_screens(prs), encoding="utf-8")
     if args.scenario_out:
         args.scenario_out.write_text(scenario(found), encoding="utf-8")
     return 1 if args.strict and open_gaps(found) else 0
