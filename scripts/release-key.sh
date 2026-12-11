@@ -35,11 +35,11 @@ else
   [ -f "$keystore" ] || { echo "error: no keystore at $keystore" >&2; exit 1; }
   SIGNING_PASSWORD="$(security find-generic-password -s "$service" -a "$alias" -w)"
   export SIGNING_PASSWORD
-  base64 -i "$keystore" | tr -d '\n' | gh secret set SIGNING_KEYSTORE_BASE64
-  printf %s "$SIGNING_PASSWORD" | gh secret set SIGNING_STORE_PASSWORD
-  printf %s "$SIGNING_PASSWORD" | gh secret set SIGNING_KEY_PASSWORD
-  printf %s "$alias" | gh secret set SIGNING_KEY_ALIAS
-  echo "Uploaded the four signing secrets to $(gh repo view --json nameWithOwner -q .nameWithOwner)."
+  base64 -i "$keystore" | tr -d '\n' | gh secret set SIGNING_KEYSTORE_BASE64 --env release
+  printf %s "$SIGNING_PASSWORD" | gh secret set SIGNING_STORE_PASSWORD --env release
+  printf %s "$SIGNING_PASSWORD" | gh secret set SIGNING_KEY_PASSWORD --env release
+  printf %s "$alias" | gh secret set SIGNING_KEY_ALIAS --env release
+  echo "Uploaded the four signing secrets to the release environment of $(gh repo view --json nameWithOwner -q .nameWithOwner)."
 fi
 
 echo "Signer certificate SHA-256 (published with each release):"
