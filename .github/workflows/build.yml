@@ -58,8 +58,24 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
+      # setup-gradle caches the configuration cache only with Develocity (#822), so it is cached here. Only main saves it.
+      - name: Restore the configuration cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/configuration-cache
+          key: configuration-cache-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml') }}-${{ github.sha }}
+          restore-keys: |
+            configuration-cache-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml') }}-
+
       - name: Shared local and CI checks
         run: scripts/check.sh all
+
+      - name: Save the configuration cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .gradle/configuration-cache
+          key: configuration-cache-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml') }}-${{ github.sha }}
 
       - name: Upload test and lint reports
         if: failure()
