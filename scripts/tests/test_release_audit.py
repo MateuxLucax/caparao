@@ -97,6 +97,23 @@ class ReleaseAuditTest(unittest.TestCase):
         status = audit.scenario([self.rows[1], self.rows[2]])
         self.assertTrue(any(mark in status for mark in audit.TEMPLATE_CHECK.STATUSES))
 
+    def test_the_batch_screens_link_each_ui_pull_request(self):
+        prs = json.loads((FIXTURES / "prs.json").read_text(encoding="utf-8"))
+        chosen = [pr for pr in prs if pr["number"] in (1, 7, 8, 9)]
+        self.assertEqual(
+            "- #7: screenshots in the pull request\n- #8: CI screens: https://github.com/example/pull/8#issuecomment-1",
+            audit.batch_screens(chosen),
+        )
+
+    def test_a_batch_without_ui_pull_requests_has_no_screens(self):
+        prs = json.loads((FIXTURES / "prs.json").read_text(encoding="utf-8"))
+        self.assertEqual("N/A", audit.batch_screens([pr for pr in prs if pr["number"] in (1, 9)]))
+
+    def test_the_batch_screens_pass_the_template_check(self):
+        prs = json.loads((FIXTURES / "prs.json").read_text(encoding="utf-8"))
+        shots = audit.batch_screens([pr for pr in prs if pr["number"] == 8])
+        self.assertTrue(audit.TEMPLATE_CHECK.CI_SCREENS.search(shots))
+
     def test_an_empty_batch_has_no_gaps(self):
         self.assertEqual("✅ No open gaps in 0 pull request(s)", audit.scenario([]))
 

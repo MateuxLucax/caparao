@@ -68,7 +68,7 @@ jobs:
 
           ## Screenshots
 
-          N/A
+          __SCREENS__
 
           ## Out of scope
 
@@ -77,14 +77,15 @@ jobs:
           sed -i "s|__RUN_URL__|$RUN_URL|" "$body_file"
 
           python3 scripts/ci/release-audit.py --git-range origin/release..HEAD \
-            --scenario-out "$RUNNER_TEMP/audit-status" > "$RUNNER_TEMP/audit-table.md"
-          python3 - "$body_file" "$RUNNER_TEMP/audit-table.md" "$RUNNER_TEMP/audit-status" <<'PY'
+            --scenario-out "$RUNNER_TEMP/audit-status" --screens-out "$RUNNER_TEMP/audit-screens" > "$RUNNER_TEMP/audit-table.md"
+          python3 - "$body_file" "$RUNNER_TEMP/audit-table.md" "$RUNNER_TEMP/audit-status" "$RUNNER_TEMP/audit-screens" <<'PY'
           import sys
           from pathlib import Path
-          body, table, status = (Path(arg) for arg in sys.argv[1:])
+          body, table, status, screens = (Path(arg) for arg in sys.argv[1:])
           text = body.read_text(encoding="utf-8")
           text = text.replace("__AUDIT_TABLE__", table.read_text(encoding="utf-8").strip())
           text = text.replace("__AUDIT_STATUS__", status.read_text(encoding="utf-8").strip())
+          text = text.replace("__SCREENS__", screens.read_text(encoding="utf-8").strip())
           body.write_text(text, encoding="utf-8")
           PY
 
