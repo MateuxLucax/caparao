@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
@@ -177,6 +178,35 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         clickLast(R.string.tab_coffees)
         compose.waitUntilAtLeastOneExists(hasText("Mantiqueira", substring = true), 5_000)
         compose.onNodeWithText("Mantiqueira", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyCoffeeStepStaysVisibleWithTheKeyboardOpen() {
+        open("press-ramp", 38_300)
+        clickLast(R.string.tab_coffees)
+        waitFor(R.string.coffees_empty)
+        compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        val name = compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name)))
+        name.performClick()
+        showKeyboard()
+        compose.onNodeWithTag("coffee-step-progress").assertIsDisplayed()
+        name.assertIsDisplayed()
+        name.performTextReplacement("Mantiqueira")
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
+        compose.onNodeWithTag("coffee-next").assertIsDisplayed()
+        for (step in listOf("origin", "bag", "tasting")) {
+            compose.onNodeWithTag("coffee-next").performClick()
+            compose.waitUntilAtLeastOneExists(hasTestTag("coffee-step-$step"), 5_000)
+            compose.waitForIdle()
+            compose.onNodeWithTag("coffee-step-progress").assertIsDisplayed()
+            compose.onNodeWithTag("coffee-step-$step").assertIsDisplayed()
+            if (step == "tasting") compose.onNodeWithText(text(R.string.coffee_add_other_note)).performScrollTo().performClick()
+            val field = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("coffee-step-$step"))).onLast()
+            field.performScrollTo().performClick()
+            field.assertIsDisplayed()
+        }
     }
 
     @Test

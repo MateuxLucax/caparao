@@ -3,9 +3,11 @@ package dev.mateux.caparao.ui.screens
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -72,6 +74,13 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
         open("idle-5min", 0).state.value = ScaleState.Failed(ScaleError.CONNECTION_LOST, retrying = false)
         waitFor(R.string.home_scale_disconnected)
         shot("home", "disconnected")
+    }
+
+    @Test
+    fun homeWeighing() {
+        open("press-ramp", 42_500)
+        waitFor(R.string.mode_espresso)
+        shot("home", "weighing")
     }
 
     @Test
@@ -266,6 +275,19 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
         click(R.string.tab_coffees)
         waitFor(R.string.coffees_empty)
         shot("coffees", "empty")
+    }
+
+    @Test
+    fun coffeeKeyboard() {
+        open("press-ramp", 38_300)
+        click(R.string.tab_coffees)
+        waitFor(R.string.coffees_empty)
+        compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name))).performClick()
+        showKeyboard()
+        shot("coffees", "keyboard")
     }
 
     @Test
