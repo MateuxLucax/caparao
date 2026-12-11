@@ -39,8 +39,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isNotSelected
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -448,6 +448,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     protected fun espressoSummary() {
         val scale = open("synthetic-espresso", 0)
         click(R.string.mode_espresso)
+        compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable() and isSelected(), 5_000)
         compose.waitForIdle()
         click(R.string.next)
         compose.waitForIdle()
