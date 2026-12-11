@@ -37,6 +37,16 @@ class EnergySurfaceTest {
     }
 
     @Test
+    fun aWaitingSurfaceFollowsTheWeightOnlyWhenAsked() {
+        val g = SurfaceGeometry(width = 400f, height = 1000f, target = 250.0, endMs = 30_000)
+        assertEquals(g.zeroY, surfaceLevel(SurfaceState.WAITING, 188.8, followWeight = false, geometry = g), 0.01f)
+        assertEquals(g.zeroY, surfaceLevel(SurfaceState.WAITING, 0.0, followWeight = true, geometry = g), 0.01f)
+        val level = surfaceLevel(SurfaceState.WAITING, 188.8, followWeight = true, geometry = g)
+        assertEquals(0.755f, (g.zeroY - level) / (g.zeroY - g.targetY), 0.001f)
+        assertEquals(g.y(120.0), surfaceLevel(SurfaceState.POURING, 120.0, followWeight = false, geometry = g), 0.01f)
+    }
+
+    @Test
     fun theTimeAxisLeavesRoomPastThePlanAndThePour() {
         val plan = listOf(PlanPoint(30_000, 320.0))
         assertTrue(SurfaceGeometry.of(400f, 1000f, 320.0, plan, 10_000).endMs > 30_000)

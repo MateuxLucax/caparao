@@ -101,6 +101,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import java.util.TimeZone
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
@@ -331,6 +335,19 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     protected fun play(scale: SessionScale, atMs: Long) = scale.playUntil(atMs) { shadowOf(Looper.getMainLooper()).idle() }
+
+    protected fun showKeyboard(heightDp: Int = 420) {
+        val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single()
+        WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+        val keyboard = Insets.of(0, 0, 0, (heightDp * context.resources.displayMetrics.density).toInt())
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), keyboard)
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+        ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, insets)
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+    }
 
     protected fun playUntilShown(scale: SessionScale, id: Int, untilMs: Long) {
         while (compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().isEmpty()) {
