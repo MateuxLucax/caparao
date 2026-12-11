@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.mateux.caparao.R
 import dev.mateux.caparao.RobolectricTest
+import dev.mateux.caparao.model.ScaleError
+import dev.mateux.caparao.model.ScaleState
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +51,27 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
         open("idle-5min", 0)
         waitFor(R.string.mode_espresso)
         shot("home", "idle")
+    }
+
+    @Test
+    fun homeSearching() {
+        open("idle-5min", 0).state.value = ScaleState.Searching
+        waitFor(R.string.home_scale_searching)
+        shot("home", "searching")
+    }
+
+    @Test
+    fun homeConnecting() {
+        open("idle-5min", 0).state.value = ScaleState.Connecting
+        waitFor(R.string.home_scale_connecting)
+        shot("home", "connecting")
+    }
+
+    @Test
+    fun homeDisconnected() {
+        open("idle-5min", 0).state.value = ScaleState.Failed(ScaleError.CONNECTION_LOST, retrying = false)
+        waitFor(R.string.home_scale_disconnected)
+        shot("home", "disconnected")
     }
 
     @Test

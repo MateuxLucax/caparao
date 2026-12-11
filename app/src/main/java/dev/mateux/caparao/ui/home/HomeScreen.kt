@@ -127,8 +127,8 @@ private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> 
     Box(Modifier.fillMaxSize()) {
         if (connected) {
             EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
-        } else if (searching) {
-            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
+        } else {
+            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomInset + if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
         }
         Column(
             Modifier.fillMaxSize().padding(bottom = bottomInset).padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium),
