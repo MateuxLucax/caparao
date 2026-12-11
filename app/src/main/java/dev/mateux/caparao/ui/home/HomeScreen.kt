@@ -82,6 +82,8 @@ import dev.mateux.caparao.ui.theme.Spacing
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+internal const val HOME_HAZE_STRENGTH = 0.35f
+
 internal fun autoScale(grams: Double): Double = maxOf(250.0, ceil(grams / 250.0) * 250.0)
 
 internal fun suggestedDose(mode: BrewMode, water: Double): Double {
@@ -128,7 +130,11 @@ private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> 
         if (connected) {
             EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
         } else {
-            EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomInset + if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
+            EnergyHaze(
+                scaleHaze(state.scale) ?: HazeState.IDLE,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomInset + 64.dp),
+                strength = HOME_HAZE_STRENGTH,
+            )
         }
         Column(
             Modifier.fillMaxSize().padding(bottom = bottomInset).padding(horizontal = Spacing.extraLarge, vertical = Spacing.medium),

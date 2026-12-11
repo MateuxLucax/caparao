@@ -184,20 +184,21 @@ fun EnergyBrewSurface(
     }
 }
 
+internal fun hazeBreath(state: HazeState, t: Float): Float = when (state) {
+    HazeState.IDLE -> 0.75f + 0.15f * sin(t * 1.6f)
+    HazeState.THINK -> 0.85f + 0.15f * sin(t * 4f)
+    HazeState.DONE -> 0.75f
+}
+
 @Composable
-fun EnergyHaze(state: HazeState, modifier: Modifier = Modifier, fromTop: Boolean = false) {
+fun EnergyHaze(state: HazeState, modifier: Modifier = Modifier, fromTop: Boolean = false, strength: Float = 1f) {
     val hues = LocalEnergyHues.current
     val dark = isSystemInDarkTheme()
     val clock = rememberSurfaceClock()
     Canvas(modifier.testTag("energy-haze")) {
         val t = clock.floatValue
-        val strength = when (state) {
-            HazeState.IDLE -> 0.75f + 0.15f * sin(t * 1.6f)
-            HazeState.THINK -> 0.85f + 0.15f * sin(t * 4f)
-            HazeState.DONE -> 0.75f
-        }
         val speed = if (state == HazeState.THINK) 3f else 1f
-        drawGlow(0f, size.height, fromTop, hues, t * speed, (if (dark) 0.5f else 0.6f) * strength)
+        drawGlow(0f, size.height, fromTop, hues, t * speed, (if (dark) 0.5f else 0.6f) * strength * hazeBreath(state, t))
     }
 }
 
