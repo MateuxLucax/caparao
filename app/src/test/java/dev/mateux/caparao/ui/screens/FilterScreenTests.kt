@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +54,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
@@ -238,11 +241,13 @@ abstract class ScreenFilterTests(lang: String, theme: String) : ScreenTestSuppor
         )
         fun state(elapsedMs: Long, shownRecipe: Recipe = recipe, phase: BrewPhase = BrewPhase.BREWING): BrewUiState {
             val guidedSteps = if (shownRecipe == pouringRecipe) 2 else 1
+            val targetMinMs = shownRecipe.targetMinMs
+            val targetMaxMs = shownRecipe.targetMaxMs
             val drainWindow = when {
-                shownRecipe.mode != BrewMode.FILTER || shownRecipe.targetMinMs == null || shownRecipe.targetMaxMs == null ||
+                shownRecipe.mode != BrewMode.FILTER || targetMinMs == null || targetMaxMs == null ||
                     shownRecipe.steps.size != guidedSteps -> null
-                elapsedMs < shownRecipe.targetMinMs -> BrewUiState.Window.BEFORE
-                elapsedMs <= shownRecipe.targetMaxMs -> BrewUiState.Window.INSIDE
+                elapsedMs < targetMinMs -> BrewUiState.Window.BEFORE
+                elapsedMs <= targetMaxMs -> BrewUiState.Window.INSIDE
                 else -> BrewUiState.Window.PAST
             }
             return BrewUiState(

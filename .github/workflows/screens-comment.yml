@@ -1,0 +1,136 @@
+name: Screens comment
+
+# Publishes the Screens comparison of a pull request (#774). It runs from the base branch with write access and never
+# checks out or runs pull request code: it reads the uploaded images and manifest as data, validates every name with
+# main's screens-comment.py, pushes the images to the orphan ci-screens branch and keeps one comment up to date.
+on:
+  workflow_run:
+    workflows: [Screens]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  # Every job rewrites the single ci-screens commit, so they run one at a time and none is cancelled.
+  group: ci-screens
+  cancel-in-progress: false
+
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: scripts/ci/screens-comment.py
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: screens-pr
+          path: ${{ runner.temp }}/screens-pr
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # The number comes from the artifact, so it must name an open pull request whose head is the compared commit.
+      - name: Check the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ARTIFACT: ${{ runner.temp }}/screens-pr
+        run: |
+          number=$(head -c 16 "$ARTIFACT/pr-number" | tr -d '[:space:]')
+          [[ "$number" =~ ^[0-9]+$ ]] || { echo "Invalid pull request number" >&2; exit 1; }
+          head=$(gh api "repos/$REPO/pulls/$number" --jq '.head.sha')
+          [ "$head" = "$HEAD_SHA" ] || { echo "Pull request #$number is not at $HEAD_SHA" >&2; exit 1; }
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Render the comment
+        env:
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          ARTIFACT: ${{ runner.temp }}/screens-pr
+        run: |
+          python3 scripts/ci/screens-comment.py render "$ARTIFACT/manifest.json" \
+            --base-url "https://raw.githubusercontent.com/$REPO/ci-screens/screens/pr-$NUMBER/$RUN_ID" \
+            --run-url "$RUN_URL" > "$RUNNER_TEMP/comment.md"
+
+      - name: Push the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ARTIFACT: ${{ runner.temp }}/screens-pr
+        run: |
+          site="$RUNNER_TEMP/site"
+          git init -q "$site"
+          cd "$site"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git remote add origin "https://github.com/$REPO.git"
+          if git fetch -q --depth 1 origin ci-screens; then git checkout -q FETCH_HEAD -- .; fi
+          rm -rf "screens/pr-$NUMBER"
+          mkdir -p "screens/pr-$NUMBER/$RUN_ID"
+          (cd "$ARTIFACT" && find . -type f -name '*.png' -print0 | xargs -0 -r cp --parents -t "$site/screens/pr-$NUMBER/$RUN_ID")
+          git add -A
+          commit=$(git commit-tree "$(git write-tree)" -m "Screens for #$NUMBER")
+          git push -q -f origin "$commit:refs/heads/ci-screens"
+
+      - name: Update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- caparao-screens -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api "repos/$REPO/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/comment.md" > /dev/null
+          fi
+
+  clean:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the pull request's images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          git init -q "$site"
+          cd "$site"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git remote add origin "https://github.com/$REPO.git"
+          git fetch -q --depth 1 origin ci-screens || { echo "No ci-screens branch"; exit 0; }
+          git checkout -q FETCH_HEAD -- .
+          [ -d "screens/pr-$NUMBER" ] || { echo "Nothing to delete for #$NUMBER"; exit 0; }
+          git rm -r -q "screens/pr-$NUMBER"
+          commit=$(git commit-tree "$(git write-tree)" -m "Remove screens for #$NUMBER")
+          git push -q -f origin "$commit:refs/heads/ci-screens"

@@ -1,5 +1,7 @@
 package dev.mateux.caparao.data.local
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -12,6 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 class CoffeeBagRepositoryTest {

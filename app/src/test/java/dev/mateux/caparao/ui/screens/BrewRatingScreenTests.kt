@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.screens
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -34,6 +36,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+@Category(RobolectricTest::class)
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalTestApi::class)
@@ -67,7 +71,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
 
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
-        compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
+        waitUntilSettled { notificationPermissionRequests == 1 }
         assertFalse(settings.ratingReminder.remindToRate)
         assertTrue(settings.ratingReminder.ratingNotificationsPermissionAsked)
         compose.onNodeWithTag("remind-to-rate").performClick()
@@ -87,7 +91,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
         compose.waitUntilAtLeastOneExists(hasText(text(R.string.rating_reminder_allow_notifications)), 5_000)
         assertEquals(0, notificationPermissionRequests)
         compose.onNodeWithText(text(R.string.rating_reminder_allow_notifications)).performClick()
-        compose.waitUntil(5_000) { notificationPermissionRequests == 1 }
+        waitUntilSettled { notificationPermissionRequests == 1 }
         assertTrue(settings.ratingReminder.remindToRate)
     }
 
@@ -129,7 +133,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
             .performTextReplacement("Fine")
         compose.onNodeWithText(text(R.string.save)).performScrollTo().performClick()
 
-        compose.waitUntil(5_000) { runBlocking { brews.get("detail-rate")?.grind == "Fine" } }
+        waitUntilSettled { runBlocking { brews.get("detail-rate")?.grind == "Fine" } }
         val saved = runBlocking { brews.get("detail-rate")!! }
         assertEquals("Fine", saved.grind)
         assertEquals(BrewTaste.BALANCED, saved.taste)
@@ -249,7 +253,7 @@ abstract class BrewRatingScreenTests(lang: String, theme: String) : ScreenTestSu
     }
 
     private fun waitForSavedBrewInDatabase() {
-        compose.waitUntil(5_000) { runBlocking { brews.latest() != null } }
+        waitUntilSettled { runBlocking { brews.latest() != null } }
     }
 
     private fun openBrewDetail() {

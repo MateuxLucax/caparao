@@ -1,5 +1,6 @@
 package dev.mateux.caparao
 
+import org.junit.experimental.categories.Category
 import android.content.Context
 import android.content.res.Configuration
 import android.view.View
@@ -22,6 +23,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)

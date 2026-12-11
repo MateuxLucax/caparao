@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,6 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenBrewsTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {

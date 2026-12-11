@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,6 +73,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -172,7 +175,7 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
         ) { padding ->
             if (form == null) return@Scaffold
             Column(
-                Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.extraLarge, vertical = Spacing.small).testTag("recipe-editor"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
@@ -376,13 +379,13 @@ private fun Method(form: RecipeForm, error: Boolean, viewModel: RecipeEditorView
 private fun Steps(form: RecipeForm, error: Boolean, windowError: Boolean, viewModel: RecipeEditorViewModel) {
     val steps = form.steps
     val stepErrors = if (error) form.stepErrors() else steps.map { emptyList() }
-    var open by rememberSaveable { mutableStateOf(-1) }
+    var open by rememberSaveable { mutableIntStateOf(-1) }
     Text(stringResource(R.string.recipe_steps), Modifier.padding(top = Spacing.small).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     Window(form, windowError, viewModel)
     PlanDrawing(form)
-    var dragging by remember { mutableStateOf(-1) }
-    var dragOffset by remember { mutableStateOf(0f) }
-    var rowHeight by remember { mutableStateOf(0) }
+    var dragging by remember { mutableIntStateOf(-1) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var rowHeight by remember { mutableIntStateOf(0) }
     val gap = with(LocalDensity.current) { 2.dp.toPx() }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         steps.forEachIndexed { index, step ->
@@ -530,8 +533,8 @@ private fun StepSummary(
     step: StepForm,
     errors: List<StepError>,
     shape: Shape,
-    modifier: Modifier,
-    handle: Modifier,
+    modifier: Modifier = Modifier,
+    handle: Modifier = Modifier,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onRemove: () -> Unit,
@@ -583,7 +586,7 @@ private val CellShape: Shape @Composable get() = MaterialTheme.shapes.medium
 private enum class Input { TEXT, DECIMAL, INTEGER, CLOCK }
 
 @Composable
-private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit, modifier: Modifier) {
+private fun GrindCell(value: String, isError: Boolean, onValue: (String) -> Unit, modifier: Modifier = Modifier) {
     val valueNumber = value.toIntOrNull()
     val label = stringResource(R.string.recipe_grind)
     val decrease = stringResource(R.string.recipe_grind_decrease)
@@ -615,7 +618,7 @@ private fun Cell(
     label: Int,
     isError: Boolean,
     shape: Shape,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     prefix: String? = null,
     suffix: String? = null,
     input: Input = Input.DECIMAL,
@@ -639,7 +642,7 @@ private fun CellBox(
     label: Int,
     isError: Boolean,
     shape: Shape,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable () -> Unit,
 ) {
@@ -658,7 +661,7 @@ private fun CellInput(
     value: String,
     onValue: (String) -> Unit,
     input: Input,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     description: String? = null,
     singleLine: Boolean = true,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,

@@ -1,4 +1,11 @@
 package dev.mateux.caparao.ui.screens
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.mateux.caparao.ui.theme.LocalWallClock
+import androidx.compose.runtime.CompositionLocalProvider
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.semantics.getOrNull
 import dev.mateux.caparao.model.BrewMode
 import dev.mateux.caparao.model.BrewPhase
@@ -47,6 +54,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import org.junit.rules.ExternalResource
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import kotlin.reflect.KClass
@@ -78,7 +86,7 @@ import kotlinx.coroutines.cancel
 import dev.mateux.caparao.data.local.SettingsStore
 import dev.mateux.caparao.ui.App
 import dev.mateux.caparao.ui.components.AppActions
-import dev.mateux.caparao.brew.BrewSuggestions
+import dev.mateux.caparao.brewSuggestions
 import dev.mateux.caparao.ui.format.Format
 import dev.mateux.caparao.ui.theme.AppTheme
 import dev.mateux.caparao.brew.RatioBand
@@ -93,6 +101,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import java.util.TimeZone
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 internal fun SemanticsNodeInteraction.captureFreshImage(): ImageBitmap {
@@ -109,12 +121,13 @@ class ScreenDatabase(
     configure: RoomDatabase.Builder<BrewDatabase>.() -> RoomDatabase.Builder<BrewDatabase> = { this },
 ) : ExternalResource() {
     private val queries = Executors.newCachedThreadPool() as ThreadPoolExecutor
+    private val slowQueryMs = System.getProperty("screenTests.slowQueryMs")?.toLongOrNull() ?: 0L
     private val viewModels = ViewModelStore()
     private var kept = 0
 
     val db: BrewDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BrewDatabase::class.java)
         .configure()
-        .setQueryExecutor(queries)
+        .setQueryExecutor(if (slowQueryMs > 0) Executor { query -> queries.execute { Thread.sleep(slowQueryMs); query.run() } } else queries)
         .build()
 
     fun <T : ViewModel> keep(type: KClass<T>, create: () -> T): T =
@@ -136,6 +149,7 @@ class ScreenDatabase(
 }
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenTestSupport(protected val lang: String, protected val theme: String) {
@@ -167,7 +181,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected val brews = BrewRepository(db.brews())
     protected val recipes = RecipeRepository(db.recipes())
-    protected val brewSuggestions = BrewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
+    protected val brewSuggestions = brewSuggestions(recipes, BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()))
     protected val settings = SettingsStore(context.getSharedPreferences("screen-tests", Context.MODE_PRIVATE))
     protected var diagnosticsAvailable = true
     protected var diagnosticsSendSucceeds = false
@@ -213,6 +227,27 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun assertWidgetText(root: View, id: Int, expected: String) {
         assertEquals(expected, widgetText(root, id))
+    }
+
+    protected fun shot(screen: String, state: String) {
+        compose.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.onRoot().captureRoboImage(
+            "build/screens/$lang-$theme/$screen-$state.png",
+            roborazziOptions = RoborazziOptions(
+                compareOptions = RoborazziOptions.CompareOptions(
+                    outputDirectoryPath = "build/outputs/roborazzi/$lang-$theme",
+                    changeThreshold = SCREEN_CHANGE_THRESHOLD,
+                ),
+            ),
+        )
+    }
+
+    protected fun waitUntilSettled(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
+        compose.waitUntil(timeoutMillis) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
     }
 
     protected fun waitFor(id: Int) {
@@ -285,12 +320,14 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         )
         scale.start()
         compose.setContent {
-            AppTheme {
-                App(
-                    factory, scale, onboardingDone, actions, BuildConfig.VERSION_NAME,
-                    ratingBrewId = launchRatingBrewId,
-                    onRatingConsumed = { ratingRequestConsumed = true; launchRatingBrewId = null },
-                )
+            CompositionLocalProvider(LocalWallClock provides { FIXED_NOW }) {
+                AppTheme {
+                    App(
+                        factory, scale, onboardingDone, actions, BuildConfig.VERSION_NAME,
+                        ratingBrewId = launchRatingBrewId,
+                        onRatingConsumed = { ratingRequestConsumed = true; launchRatingBrewId = null },
+                    )
+                }
             }
         }
         play(scale, atMs)
@@ -298,6 +335,19 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
     }
 
     protected fun play(scale: SessionScale, atMs: Long) = scale.playUntil(atMs) { shadowOf(Looper.getMainLooper()).idle() }
+
+    protected fun showKeyboard(heightDp: Int = 420) {
+        val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single()
+        WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+        val keyboard = Insets.of(0, 0, 0, (heightDp * context.resources.displayMetrics.density).toInt())
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), keyboard)
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+        ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, insets)
+        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
+    }
 
     protected fun playUntilShown(scale: SessionScale, id: Int, untilMs: Long) {
         while (compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().isEmpty()) {
@@ -330,7 +380,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun seedCoffeeBags() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Chocolate", "Red fruit")))
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-2", "Mantiqueira", weightGrams = 10.0, createdAt = now - day))
@@ -358,7 +408,7 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun openCoffeeBag(withBrew: Boolean = true) {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
         }
@@ -380,10 +430,10 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
 
     protected fun clickLast(id: Int) = compose.onAllNodesWithText(text(id)).onLast().performClick()
 
-    protected fun linkBrew(id: String, bagId: String, dose: Double, rating: Int? = null, recipeId: String? = null) = runBlocking {
+    protected fun linkBrew(id: String, bagId: String, dose: Double, rating: Int? = null, recipeId: String? = null, startedAt: Long = FIXED_NOW) = runBlocking {
         db.brews().insertWithSamples(
             BrewEntity(
-                id = id, mode = "FILTER", startedAt = System.currentTimeMillis(), durationMs = 60_000, doseGrams = dose,
+                id = id, mode = "FILTER", startedAt = startedAt, durationMs = 60_000, doseGrams = dose,
                 yieldGrams = 250.0, timeToFirstDropMs = null, flowAvg = 1.0, flowPeak = 2.0, interrupted = false,
                 syncedAt = null, coffee = null, rating = rating, bagId = bagId, recipeId = recipeId,
             ),
@@ -522,8 +572,10 @@ abstract class ScreenTestSupport(protected val lang: String, protected val theme
         BrewSample(s * 1000, weight, water * 6 * f * (1 - f) / (durationMs / 1000.0))
     }
 
-    private companion object {
+    protected companion object {
         const val BREWED_AT = 1_791_793_800_000L
+        const val FIXED_NOW = BREWED_AT
+        const val SCREEN_CHANGE_THRESHOLD = 0.001f
 
     }
 }

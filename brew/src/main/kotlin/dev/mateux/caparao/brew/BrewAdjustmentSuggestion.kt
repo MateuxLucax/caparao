@@ -39,7 +39,7 @@ fun suggestBrewAdjustment(
 
     val usedAdjustment = (adjustment.grind == null || brewedGrind == null || adjustment.grind == brewedGrind) &&
         (adjustment.waterTempCelsius == null || brewedTemperature == null || adjustment.waterTempCelsius == brewedTemperature) &&
-        (adjustment.doseGrams == null || abs(adjustment.doseGrams - brew.doseGrams) < 0.5)
+        (adjustment.doseGrams?.let { abs(it - brew.doseGrams) < 0.5 } ?: true)
 
     val base = if (usedAdjustment) {
         current
@@ -67,15 +67,15 @@ fun suggestBrewAdjustment(
         brew.durationMs < min && taste == BrewTaste.BITTER -> BrewAdjustmentSuggestion.OppositeSignals
         brew.durationMs > max && taste == BrewTaste.SOUR -> BrewAdjustmentSuggestion.OppositeSignals
         brew.durationMs in min..max && taste == BrewTaste.SOUR -> {
-            recipe.waterTempCelsius ?: return BrewAdjustmentSuggestion.NothingToSuggest
-            val temperature = brewedTemperature ?: adjustment.waterTempCelsius ?: recipe.waterTempCelsius
+            val recipeTemperature = recipe.waterTempCelsius ?: return BrewAdjustmentSuggestion.NothingToSuggest
+            val temperature = brewedTemperature ?: adjustment.waterTempCelsius ?: recipeTemperature
             val hotter = (temperature + 1).coerceAtMost(MAX_WATER_TEMPERATURE_CELSIUS)
             if (hotter == temperature) BrewAdjustmentSuggestion.NothingToSuggest
             else BrewAdjustmentSuggestion.Suggested(base.copy(waterTempCelsius = hotter))
         }
         brew.durationMs in min..max && taste == BrewTaste.BITTER -> {
-            recipe.waterTempCelsius ?: return BrewAdjustmentSuggestion.NothingToSuggest
-            val temperature = brewedTemperature ?: adjustment.waterTempCelsius ?: recipe.waterTempCelsius
+            val recipeTemperature = recipe.waterTempCelsius ?: return BrewAdjustmentSuggestion.NothingToSuggest
+            val temperature = brewedTemperature ?: adjustment.waterTempCelsius ?: recipeTemperature
             val cooler = (temperature - 1).coerceAtLeast(MIN_WATER_TEMPERATURE_CELSIUS)
             if (cooler == temperature) BrewAdjustmentSuggestion.NothingToSuggest
             else BrewAdjustmentSuggestion.Suggested(base.copy(waterTempCelsius = cooler))

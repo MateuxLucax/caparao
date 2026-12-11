@@ -193,11 +193,8 @@
     <string name="label_water">Água</string>
     <string name="label_time">Tempo</string>
     <string name="label_ratio">Razão</string>
-    <string name="label_flow">Fluxo</string>
     <string name="label_flow_avg">Fluxo médio</string>
-    <string name="label_first_drop">Primeira gota</string>
     <string name="ratio_value">1:%1$s</string>
-    <string name="target_ratio_value">Alvo 1:%1$s</string>
     <string name="home_scale_eyebrow">Balança</string>
     <string name="home_scale_searching">Procurando a balança…</string>
     <string name="home_scale_searching_hint">Ligue a Dot e deixe perto do celular.</string>
@@ -216,8 +213,6 @@
     <string name="local_only">Só neste celular</string>
     <string name="synced_at">Sincronizado %1$s</string>
     <string name="delete">Apagar</string>
-    <string name="brew_detail_weight">Peso</string>
-    <string name="brew_detail_flow">Fluxo</string>
     <string name="brew_chart_origin">Curva a partir da primeira gota</string>
     <string name="delete_brew_title">Apagar este preparo?</string>
     <string name="cancel">Cancelar</string>
@@ -258,7 +253,6 @@
 
     <string name="tab_recipes">Receitas</string>
     <string name="coffee_caffeine">Cafeína (mg por grama)</string>
-    <string name="coffee_caffeine_hint">Estimativa para este café. Use 10 mg/g para arábica e cerca de 20 mg/g para robusta.</string>
     <string name="analytics_today_eyebrow">Hoje · agora %1$s</string>
     <string name="analytics_caffeine_now">Cafeína agora</string>
     <string name="analytics_caffeine_short">Cafeína</string>
@@ -279,7 +273,6 @@
     <string name="recipe_not_brewed">Ainda sem preparos</string>
     <string name="recipe_brew">Preparar</string>
     <string name="new_recipe">Nova receita</string>
-    <string name="edit_recipe">Editar receita</string>
     <string name="no_recipes_title">Nenhuma receita ainda.</string>
     <string name="recipe_summary_filter">%1$s g · 1:%2$s · %3$s g de água</string>
     <string name="recipe_summary_espresso">%1$s g → %2$s g · %3$s–%4$s s</string>
@@ -297,8 +290,6 @@
     <string name="recipe_window_min">De</string>
     <string name="recipe_window_max">Até</string>
     <string name="method_other">Outro</string>
-    <string name="recipe_water">Água</string>
-    <string name="recipe_yield">Bebida</string>
     <string name="recipe_temp_short">Temperatura</string>
     <string name="recipe_ideal_time">Tempo ideal</string>
     <string name="recipe_shot_time">Tempo de extração</string>
@@ -356,7 +347,6 @@
     <string name="guide_ahead">%1$d s adiantado</string>
     <string name="guide_behind">%1$d s atrasado</string>
     <string name="guide_over">%1$s g acima do alvo</string>
-    <string name="guide_flow">Fluxo %1$s g/s</string>
     <string name="guide_drawdown">Deixe drenar</string>
     <string name="guide_drawdown_text">Toque em Pronto quando o coador esvaziar, ou tire-o da balança.</string>
     <string name="drain_time_ideal_range">Tempo ideal: %1$s–%2$s</string>
@@ -477,7 +467,6 @@
     <string name="coffee_add">Adicionar café</string>
     <string name="coffee_section">Café</string>
     <string name="coffee_package_section">Pacote</string>
-    <string name="coffee_notes_section">Anotações</string>
     <string name="coffee_edit">Editar café</string>
     <string name="coffee_read_label">Escanear rótulo</string>
     <string name="coffee_label_review">Do rótulo</string>
@@ -656,7 +645,6 @@
         <item quantity="many">Torrado há %1$d dias</item>
         <item quantity="other">Torrado há %1$d dias</item>
     </plurals>
-    <string name="coffee_step_optional">Opcional</string>
     <string name="coffee_step_bag_title">Sobre o pacote</string>
     <string name="coffee_step_tasting_title">Qual é o sabor?</string>
     <string name="coffee_step_tasting">Sabor</string>

@@ -1,0 +1,33 @@
+{
+  "prs": [
+    {"number": 1, "mergedAt": "2026-12-01T10:00:00Z", "baseRefName": "main", "headRefName": "feat/issue-1-big", "labels": [],
+     "files": [{"path": "app/src/main/java/dev/mateux/caparao/brew/StepTracker.kt", "additions": 300, "deletions": 150},
+               {"path": "app/src/main/java/dev/mateux/caparao/ui/BrewScreen.kt", "additions": 10, "deletions": 0},
+               {"path": "app/src/test/java/dev/mateux/caparao/brew/StepTrackerTest.kt", "additions": 900, "deletions": 0}],
+     "body": "## Screenshots\n\nEN light, pt-BR dark\n"},
+    {"number": 2, "mergedAt": "2026-12-01T10:00:30Z", "baseRefName": "main", "headRefName": "fix/issue-2-tracker", "labels": [],
+     "files": [{"path": "app/src/main/java/dev/mateux/caparao/brew/StepTracker.kt", "additions": 150, "deletions": 100}],
+     "body": "## Screenshots\n\nN/A\n"},
+    {"number": 3, "mergedAt": "2026-12-03T09:00:00Z", "baseRefName": "main", "headRefName": "chore/issue-3-move", "labels": [{"name": "large-ok"}],
+     "files": [{"path": "app/src/main/res/values/strings.xml", "additions": 600, "deletions": 0},
+               {"path": "app/src/main/res/values-pt-rBR/strings.xml", "additions": 600, "deletions": 0}],
+     "body": "## Screenshots\n\nCI screens: https://example.com/run\n"},
+    {"number": 4, "mergedAt": "2026-12-08T09:00:00Z", "baseRefName": "main", "headRefName": "docs/readme", "labels": [],
+     "files": [{"path": "README.md", "additions": 900, "deletions": 0}], "body": ""}
+  ],
+  "releases": [
+    {"number": 10, "mergedAt": "2026-12-02T09:00:00Z", "body": "## Audit\n\nall clear"},
+    {"number": 11, "mergedAt": "2026-12-09T09:00:00Z", "body": "## Audit\n\n⚠️ #3 has no checkboxes"}
+  ],
+  "runs": [
+    {"databaseId": 100, "attempt": 2, "conclusion": "success", "event": "pull_request", "headSha": "a", "headBranch": "feat/x", "startedAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T09:06:00Z"},
+    {"databaseId": 101, "attempt": 1, "conclusion": "failure", "event": "pull_request", "headSha": "b", "headBranch": "feat/y", "startedAt": "2026-12-01T09:00:00Z", "updatedAt": "2026-12-01T09:20:00Z"},
+    {"databaseId": 102, "attempt": 1, "conclusion": "success", "event": "pull_request", "headSha": "b", "headBranch": "feat/y", "startedAt": "2026-12-01T10:00:00Z", "updatedAt": "2026-12-01T10:10:00Z"},
+    {"databaseId": 103, "attempt": 1, "conclusion": "failure", "event": "push", "headSha": "c", "headBranch": "main", "startedAt": "2026-12-02T10:00:00Z", "updatedAt": "2026-12-02T10:08:00Z"}
+  ],
+  "jobs": {
+    "100": [{"name": "checks (tests)", "started_at": "2026-12-01T09:00:00Z", "completed_at": "2026-12-01T09:04:00Z", "conclusion": "success"},
+            {"name": "e2e / e2e", "started_at": "2026-12-01T09:00:00Z", "completed_at": "2026-12-01T09:06:00Z", "conclusion": "success"}],
+    "101": [{"name": "e2e / e2e", "started_at": "2026-12-01T09:00:00Z", "completed_at": "2026-12-01T09:20:00Z", "conclusion": "failure"}]
+  }
+}

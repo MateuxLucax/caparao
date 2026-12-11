@@ -8,6 +8,9 @@ on:
         required: false
         default: false
         type: boolean
+    secrets:
+      GRADLE_ENCRYPTION_KEY:
+        required: false
 
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.ref }}
@@ -24,6 +27,8 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      # The emulator build the crash experiment validated with the guest GPU (#747).
+      EMULATOR_BUILD: "16970787"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,11 +40,20 @@ jobs:
           java-version: "21"
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.27.x"
           cache: false
+
+      # Build everything E2E installs before the emulator boots, then stop Gradle so it does not compete for the CPUs.
+      - name: Build E2E APKs
+        run: |
+          scripts/check.sh e2e
+          scripts/exporter.sh build
+          ./gradlew --stop
 
       # Cache the system image installed by android-emulator-runner.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -104,7 +118,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ runner.os }}-api-36-google-apis-x86_64-v1
+          key: avd-${{ runner.os }}-api-36-google-apis-x86_64-emu${{ env.EMULATOR_BUILD }}-v2
 
       - name: Create AVD and generate snapshot for caching
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -117,7 +131,8 @@ jobs:
           force-avd-creation: false
           emulator-boot-timeout: 300
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-build: ${{ env.EMULATOR_BUILD }}
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Generated AVD snapshot for caching."
 
@@ -128,11 +143,12 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ runner.os }}-api-36-google-apis-x86_64-v1
+          key: avd-${{ runner.os }}-api-36-google-apis-x86_64-emu${{ env.EMULATOR_BUILD }}-v2
 
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           E2E_FORCE_FAILURE: ${{ inputs.force_failure || false }}
+          E2E_PREBUILT: "1"
         with:
           # API 36 is above minSdk 31; compileSdk 37 has no published emulator image on the hosted runner yet.
           api-level: 36
@@ -143,12 +159,13 @@ jobs:
           force-avd-creation: false
           emulator-boot-timeout: 300
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-build: ${{ env.EMULATOR_BUILD }}
+          emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           # The action runs its script through sh -c; invoke the pipefail wrapper explicitly with Bash.
           script: bash scripts/ci/e2e-ci.sh
 
       - name: Capture emulator diagnostics
-        if: always()
+        if: failure() || cancelled()
         continue-on-error: true
         shell: bash
         run: |

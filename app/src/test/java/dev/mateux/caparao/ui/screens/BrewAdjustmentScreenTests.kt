@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.screens
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -23,6 +25,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+@Category(RobolectricTest::class)
+
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalTestApi::class)
@@ -42,6 +46,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         compose.waitUntilAtLeastOneExists(hasText("Espresso Oster") and isSelectable(), 5_000)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-adjustment"), 5_000)
         return scale
     }
 
@@ -118,6 +123,7 @@ abstract class BrewAdjustmentScreenTests(lang: String, theme: String) : ScreenTe
         waitFor(R.string.milestone_coffee)
         click(R.string.next)
         waitFor(R.string.coffee_step_title)
+        compose.waitUntilAtLeastOneExists(hasTestTag("coffee-adjustment"), 5_000)
         compose.onNodeWithTag("coffee-adjustment").performScrollTo().assertIsDisplayed()
         toBeans()
         compose.onNodeWithText(weighOf(21.0)).assertIsDisplayed()

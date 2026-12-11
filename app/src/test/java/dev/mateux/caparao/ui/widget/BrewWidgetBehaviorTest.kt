@@ -1,5 +1,7 @@
 package dev.mateux.caparao.ui.widget
 
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +17,8 @@ import androidx.core.graphics.ColorUtils
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+@Category(RobolectricTest::class)
 
 @RunWith(RobolectricTestRunner::class)
 class BrewWidgetBehaviorTest {

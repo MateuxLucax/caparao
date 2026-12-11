@@ -59,16 +59,20 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+            it.maxParallelForks = providers.gradleProperty("caparao.testForks").orNull?.toInt() ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
         }
     }
 
     lint {
-        warningsAsErrors = false
+        warningsAsErrors = true
         abortOnError = true
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        baseline = file("lint-baseline.xml")
     }
 }
 
 dependencies {
+    lintChecks(libs.compose.lint.checks)
     implementation(project(":wearlink"))
     implementation(libs.activity.compose)
     implementation(platform(libs.compose.bom))

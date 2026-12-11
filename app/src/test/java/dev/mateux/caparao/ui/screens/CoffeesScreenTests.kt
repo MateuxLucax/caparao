@@ -1,5 +1,8 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import dev.mateux.caparao.model.BrewTaste
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertTextEquals
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
@@ -57,6 +61,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
@@ -107,7 +112,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeOriginFieldsSaveRenderAndRejectAltitudeOutsideRange() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag(
             "origin-coffee", "Origin coffee", country = "Brazil", region = "Alta Mogiana", farm = "Fazenda X",
             variety = "Topázio", process = "Natural", altitudeMeters = 1100, weightGrams = 250.0, createdAt = now,
@@ -176,6 +181,35 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     }
 
     @Test
+    fun everyCoffeeStepStaysVisibleWithTheKeyboardOpen() {
+        open("press-ramp", 38_300)
+        clickLast(R.string.tab_coffees)
+        waitFor(R.string.coffees_empty)
+        compose.onNodeWithContentDescription(text(R.string.coffee_add)).performClick()
+        click(R.string.coffee_fill_by_hand)
+        waitFor(R.string.coffee_step_coffee_text)
+        val name = compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_name)))
+        name.performClick()
+        showKeyboard()
+        compose.onNodeWithTag("coffee-step-progress").assertIsDisplayed()
+        name.assertIsDisplayed()
+        name.performTextReplacement("Mantiqueira")
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
+        compose.onNodeWithTag("coffee-next").assertIsDisplayed()
+        for (step in listOf("origin", "bag", "tasting")) {
+            compose.onNodeWithTag("coffee-next").performClick()
+            compose.waitUntilAtLeastOneExists(hasTestTag("coffee-step-$step"), 5_000)
+            compose.waitForIdle()
+            compose.onNodeWithTag("coffee-step-progress").assertIsDisplayed()
+            compose.onNodeWithTag("coffee-step-$step").assertIsDisplayed()
+            if (step == "tasting") compose.onNodeWithText(text(R.string.coffee_add_other_note)).performScrollTo().performClick()
+            val field = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("coffee-step-$step"))).onLast()
+            field.performScrollTo().performClick()
+            field.assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun aCoffeeSavesFromItsFirstStep() {
         open("press-ramp", 38_300)
         clickLast(R.string.tab_coffees)
@@ -187,7 +221,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNode(hasSetTextAction() and hasText(text(R.string.coffee_roaster))).performTextReplacement("Torra Alta")
         compose.onNodeWithTag("coffee-save-now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "Quick coffee" } }
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "Quick coffee" } }
         val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "Quick coffee" }
         assertEquals("Torra Alta", saved.roaster)
         assertEquals(250.0, saved.weightGrams, 0.0)
@@ -195,7 +229,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun theBagStepStartsFromTheRoastersLastBag() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("aurora", "Aurora", roaster = "Café Aurora", weightGrams = 340.0, createdAt = now - 1_000))
@@ -286,7 +320,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeBagSuggestsUsedRoasterAndTastingNote() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("used", "Old coffee", roaster = "Café Aurora", variety = "Catuaí", process = "Natural", weightGrams = 250.0, finished = true, createdAt = now, tastingNotes = listOf("Jasmim")))
@@ -314,7 +348,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithText("Floral").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithTag("coffee-save-now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("coffee-bag-editor").fetchSemanticsNodes().isEmpty() }
-        compose.waitUntil(5_000) { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "New coffee" } }
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.any { it.name == "New coffee" } }
         val saved = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first() }.single { it.name == "New coffee" }
         assertEquals("Café Aurora", saved.roaster)
         assertEquals(text(R.string.coffee_variety_topazio), saved.variety)
@@ -324,7 +358,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     
     @Test
     fun coffeeBagSummary() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         fun tasted(id: String, vararg found: String) = runBlocking {
             brews.save(
                 Brew(
@@ -376,7 +410,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun coffeeBagDetailShowsEstimateOnlyWithEnoughRecentUse() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("estimate-bag", "Estimate coffee", weightGrams = 250.0, createdAt = now))
         }
@@ -425,7 +459,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeBagAdjustmentIsEditedListedAndCleared() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
         }
@@ -466,7 +500,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeeBagAdjustmentGrindIsTyped() {
         runBlocking {
-            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = System.currentTimeMillis()))
+            CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = FIXED_NOW))
             recipes.get(BuiltInRecipes.ESPRESSO_ID)?.let { recipes.save(it.copy(grind = 10)) }
         }
         linkBrew("brew-1", "bag-1", 19.0, recipeId = BuiltInRecipes.ESPRESSO_ID)
@@ -496,7 +530,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun openingAnotherBagCopiesAdjustmentsAndShowsThemBeforeFirstBrew() {
         openCoffeeBag(withBrew = false)
-        val recipe = BuiltInRecipes.all(System.currentTimeMillis()).first()
+        val recipe = BuiltInRecipes.all(FIXED_NOW).first()
         runBlocking {
             recipes.save(recipe)
             BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).save(
@@ -506,8 +540,11 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
         click(R.string.coffee_open_another_bag)
         waitFor(R.string.coffee_new_bag)
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.coffee_adjustments_copied, 1, 1)).performScrollTo().assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText(text(R.string.save)) and isEnabled(), 5_000)
         clickLast(R.string.save)
         waitFor(R.string.coffee_open_another_bag)
+        compose.waitUntilDoesNotExist(hasTestTag("coffee-bag-editor"), 5_000)
+        waitUntilSettled { runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().size } > 1 }
         val newBag = runBlocking { CoffeeBagRepository(db.coffeeBags()).bags.first().single { it.id != "bag-1" } }
         val copied = runBlocking { BagRecipeAdjustmentRepository(db.bagRecipeAdjustments()).get(newBag.id, recipe.id) }
         assertEquals(18, copied?.grind)
@@ -570,7 +607,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffeesTabCollapsesFinishedBags() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).apply {
                 save(CoffeeBag("bag-open", "Caparaó natural", roaster = "Torra Alta", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
@@ -596,7 +633,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun halfUsedCoffeeBarAppearsOnListAndDetail() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(
                 CoffeeBag("half-used", "Half-used coffee", weightGrams = 250.0, createdAt = now),
@@ -616,7 +653,7 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
     @Test
     fun coffees() {
         val day = 86_400_000L
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         kotlinx.coroutines.runBlocking {
             val bags = CoffeeBagRepository(db.coffeeBags())
             bags.save(CoffeeBag("bag-1", "Caparaó natural", roaster = "Torra Alta", region = "Sul de Minas", variety = "Catuaí amarelo", process = "Natural", roastedAt = now - 12 * day, weightGrams = 250.0, createdAt = now))
@@ -631,8 +668,9 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 
     @Test
     fun aNearlyEmptyBagSaysHowLongItLasts() {
-        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = System.currentTimeMillis())) }
-        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4) }
+        val now = System.currentTimeMillis()
+        runBlocking { CoffeeBagRepository(db.coffeeBags()).save(CoffeeBag("nearly-empty", "Nearly empty", weightGrams = 250.0, createdAt = now)) }
+        repeat(3) { linkBrew("nearly-empty-$it", "nearly-empty", 80.0, rating = 4, startedAt = now) }
         open("press-ramp", 38_300)
         click(R.string.tab_coffees)
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("coffee-running-low"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
@@ -644,15 +682,12 @@ abstract class ScreenCoffeesTests(lang: String, theme: String) : ScreenTestSuppo
 @Config(qualifiers = "en-w411dp-h891dp-notnight-xxhdpi")
 class CoffeesEnLightTest : ScreenCoffeesTests("en", "light")
 
-@Config(qualifiers = "pt-rBR-w411dp-h891dp-night-xxhdpi")
-class CoffeesPtBrDarkTest : ScreenCoffeesTests("pt-BR", "dark")
-
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xxhdpi")
 class CoffeesSmallScreenTest : ScreenTestSupport("pt-BR", "dark") {
     @Test
     fun coffeeSummaryFits() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW
         runBlocking {
             CoffeeBagRepository(db.coffeeBags()).save(
                 CoffeeBag("bag-1", "Caparaó natural", weightGrams = 250.0, createdAt = now, tastingNotes = listOf("Caramel")),

@@ -18,11 +18,23 @@ decisions and work tracking.
   ADRs.
 - Every PR links the issue it closes and uses `.github/pull_request_template.md`. The Assign workflow assigns
   `MateuxLucax` to new and reopened issues and PRs.
+- Every issue a PR closes has `## Acceptance` with testable checkboxes, including issues created with
+  `gh issue create`; start from `.github/ISSUE_TEMPLATE/work.md`. A screen checkbox asks for both locales. Only the
+  auditor ticks the boxes.
 - Open PRs for the user to review. Never merge them.
+- Slice work into PRs of at most 400 production lines that touch one layer, in layer order model → data → brew →
+  sync → ui. A Room schema change carries its migration and migration test in the same PR. Split a large issue into
+  sub-issues linked with "Depends on #n". Use `large-ok` only for mechanical changes such as renames and moves, with
+  the reason in the PR.
+- Review a PR over 200 production lines against the checklist the size check prints: every acceptance box met, tests
+  cover the new behavior, no import against `LayerDependencyTest`, frozen items, the upload contract and the schema
+  untouched or migrated and tested, and both locales' strings and screens. Merge it alone, after reading the diff in
+  layer order, and leave the checklist on a `large-ok` PR with `gh pr review --comment`.
 - When a batch of PRs has merged, open a PR that updates the README to the new behavior, linked to the issues it
   documents.
 - Before a release, audit every merged PR in the batch against its issue's acceptance criteria (both locales'
   screenshots, tests and migrations, README) and fix the gaps before releasing.
+- The release PR's Audit table is the record; close each gap in the issue or with `audit-ok` and a reason.
 
 ## App copy
 
@@ -71,6 +83,8 @@ the final application id and Kotlin package; the freezes bind from the first Pla
 ## Validation and devices
 
 - Keep screen-flow Robolectric tests feature-scoped under `app/src/test/.../ui/screens/`; shared fixtures live in `ScreenTestSupport`.
+- Mark every Robolectric test class with `@Category(RobolectricTest::class)` next to `@RunWith`; `scripts/check.sh
+  quick` runs only the tests without it.
 - Only one worker may use the emulator at a time. Never install builds on the user's phone without asking first.
 - Preserve real-device calibration and validation needs; scripted scales and replay fixtures do not replace checks with
   the real Dot.

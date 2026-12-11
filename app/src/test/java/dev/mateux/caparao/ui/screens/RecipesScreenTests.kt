@@ -1,4 +1,6 @@
 package dev.mateux.caparao.ui.screens
+import org.junit.experimental.categories.Category
+import dev.mateux.caparao.RobolectricTest
 import androidx.compose.ui.test.assert
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
+@Category(RobolectricTest::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSupport(lang, theme) {
@@ -88,6 +92,17 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("recipe-method").performClick()
         waitFor(R.string.mode_espresso)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun theRecipeEditorStaysVisibleWithTheKeyboardOpen() {
+        openV60Editor()
+        val field = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("recipe-editor"))).onFirst()
+        field.performClick()
+        showKeyboard()
+        compose.onNodeWithTag("recipe-editor").assertIsDisplayed()
+        field.assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.recipe_save)).assertIsDisplayed()
     }
 
     @Test

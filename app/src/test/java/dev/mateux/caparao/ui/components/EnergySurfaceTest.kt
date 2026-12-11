@@ -8,6 +8,7 @@ import dev.mateux.caparao.model.BrewPhase
 import dev.mateux.caparao.model.RecipeStep
 import dev.mateux.caparao.model.StepKind
 import dev.mateux.caparao.ui.brew.BrewUiState
+import dev.mateux.caparao.ui.home.HOME_HAZE_STRENGTH
 import dev.mateux.caparao.ui.theme.Palette
 import dev.mateux.caparao.ui.theme.colorScheme
 import dev.mateux.caparao.ui.theme.energyHues
@@ -23,6 +24,26 @@ class EnergySurfaceTest {
         assertEquals(g.targetY, g.y(36.0), 0.01f)
         assertTrue(g.y(18.0) < g.zeroY && g.y(18.0) > g.targetY)
         assertTrue(g.y(500.0) > 0f)
+    }
+
+    @Test
+    fun theHomeHazeIsFaintAndBreathesFasterWhileConnecting() {
+        val times = (0..2_000).map { it / 100f }
+        val thinkPeak = times.maxOf { hazeBreath(HazeState.THINK, it) }
+        assertTrue(HOME_HAZE_STRENGTH * thinkPeak < thinkPeak / 2)
+        fun peaks(state: HazeState) = times.windowed(3).count { (a, b, c) -> hazeBreath(state, b) > hazeBreath(state, a) && hazeBreath(state, b) >= hazeBreath(state, c) }
+        assertTrue(peaks(HazeState.THINK) > peaks(HazeState.IDLE))
+        assertEquals(hazeBreath(HazeState.DONE, 0f), hazeBreath(HazeState.DONE, 7f), 0f)
+    }
+
+    @Test
+    fun aWaitingSurfaceFollowsTheWeightOnlyWhenAsked() {
+        val g = SurfaceGeometry(width = 400f, height = 1000f, target = 250.0, endMs = 30_000)
+        assertEquals(g.zeroY, surfaceLevel(SurfaceState.WAITING, 188.8, followWeight = false, geometry = g), 0.01f)
+        assertEquals(g.zeroY, surfaceLevel(SurfaceState.WAITING, 0.0, followWeight = true, geometry = g), 0.01f)
+        val level = surfaceLevel(SurfaceState.WAITING, 188.8, followWeight = true, geometry = g)
+        assertEquals(0.755f, (g.zeroY - level) / (g.zeroY - g.targetY), 0.001f)
+        assertEquals(g.y(120.0), surfaceLevel(SurfaceState.POURING, 120.0, followWeight = false, geometry = g), 0.01f)
     }
 
     @Test
