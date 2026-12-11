@@ -54,6 +54,13 @@ abstract class ScreensCapture(lang: String, theme: String) : ScreenTestSupport(l
     }
 
     @Test
+    fun homeWeighing() {
+        open("press-ramp", 42_500)
+        waitFor(R.string.mode_espresso)
+        shot("home", "weighing")
+    }
+
+    @Test
     fun coffeeBagDetail() {
         openCoffeeBag()
         shot("coffees", "detail")

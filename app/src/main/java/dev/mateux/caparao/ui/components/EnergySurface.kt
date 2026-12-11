@@ -3,6 +3,8 @@ package dev.mateux.caparao.ui.components
 import android.graphics.BlurMaskFilter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +92,9 @@ data class SurfaceGeometry(val width: Float, val height: Float, val target: Doub
     }
 }
 
+internal fun surfaceLevel(state: SurfaceState, weight: Double, followWeight: Boolean, geometry: SurfaceGeometry): Float =
+    if (state == SurfaceState.WAITING && !followWeight) geometry.zeroY else geometry.y(weight)
+
 internal fun hazeStrength(state: SurfaceState, t: Float): Float = when (state) {
     SurfaceState.WAITING -> 0.45f + 0.15f * sin(t * 1.6f)
     SurfaceState.POURING -> 1f
@@ -121,8 +126,12 @@ fun EnergyBrewSurface(
     mark: Double = target,
     markLabel: String? = null,
     showMark: Boolean = true,
+    followWeight: Boolean = false,
 ) {
     val hues = LocalEnergyHues.current
+    val still = animationsOff()
+    val easedWeight by animateFloatAsState(weight.toFloat(), if (still) snap() else tween(LEVEL_EASE_MS), label = "surface-level")
+    val levelWeight = if (followWeight) easedWeight.toDouble() else weight
     val colors = accentScheme()
     val dark = isSystemInDarkTheme()
     val clock = rememberSurfaceClock()
@@ -137,7 +146,7 @@ fun EnergyBrewSurface(
         val t = clock.floatValue
         val g = SurfaceGeometry.of(size.width, size.height, target, plan, elapsedMs)
         val hz = hazeStrength(state, t)
-        val level = if (state == SurfaceState.WAITING) g.zeroY else g.y(weight)
+        val level = surfaceLevel(state, levelWeight, followWeight, g)
         val surfacePath = wave(level, t)
         val fill = Path().apply {
             addPath(surfacePath)
@@ -301,6 +310,7 @@ private fun DrawScope.drawTargetPill(
 }
 
 private const val DEFAULT_POUR_GRAMS_PER_SECOND = 5.0
+private const val LEVEL_EASE_MS = 300
 
 fun planOf(steps: List<RecipeStep>): List<PlanPoint> {
     var grams = 0.0

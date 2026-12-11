@@ -126,7 +126,7 @@ private fun Live(state: HomeUiState, actions: AppActions, onBrew: (BrewMode) -> 
     val searching = !connected && failed == null
     Box(Modifier.fillMaxSize()) {
         if (connected) {
-            EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false)
+            EnergyBrewSurface(surface, weight, target, emptyList(), state.curve, Modifier.matchParentSize(), showMark = false, followWeight = true)
         } else if (searching) {
             EnergyHaze(scaleHaze(state.scale) ?: HazeState.IDLE, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset).fillMaxWidth().height(if (state.scale is ScaleState.Connecting) 96.dp else 64.dp))
         }
