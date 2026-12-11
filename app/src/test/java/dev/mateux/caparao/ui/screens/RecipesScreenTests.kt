@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -91,6 +92,17 @@ abstract class ScreenRecipesTests(lang: String, theme: String) : ScreenTestSuppo
         compose.onNodeWithTag("recipe-method").performClick()
         waitFor(R.string.mode_espresso)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun theRecipeEditorStaysVisibleWithTheKeyboardOpen() {
+        openV60Editor()
+        val field = compose.onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("recipe-editor"))).onFirst()
+        field.performClick()
+        showKeyboard()
+        compose.onNodeWithTag("recipe-editor").assertIsDisplayed()
+        field.assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.recipe_save)).assertIsDisplayed()
     }
 
     @Test

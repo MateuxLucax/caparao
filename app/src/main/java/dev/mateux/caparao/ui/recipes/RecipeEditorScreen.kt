@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -174,7 +175,7 @@ fun RecipeEditorScreen(viewModel: RecipeEditorViewModel, onClose: () -> Unit) {
         ) { padding ->
             if (form == null) return@Scaffold
             Column(
-                Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.extraLarge, vertical = Spacing.small).testTag("recipe-editor"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
